@@ -1,0 +1,29 @@
+# Dealbrain v2 SDLC Configuration
+
+language: typescript
+task_management: github
+quality_profile: strict
+commit_style: conventional
+
+stack:
+  backend: NestJS + Drizzle ORM + PostgreSQL
+  package_manager: pnpm
+  formatter_linter: biome
+  test: vitest
+  codegen: "@pattern-stack/codegen-patterns (Clean-Lite-PS)"
+  agents: "@pattern-stack/agentic-patterns-ts (Vercel AI SDK)"
+
+architecture:
+  style: DDD + Hexagonal
+  layers:
+    - repository    # Data access, extends family base (synced, activity, knowledge, metadata)
+    - service       # DDD aggregate, domain logic, convenience methods
+    - use-case      # Business workflows with side effects
+    - controller    # Thin protocol adapter (REST, tRPC, MCP)
+  enforcement: eslint-plugin-boundaries
+  codegen_target: clean-lite-ps
+
+references:
+  codegen: /Users/dug/Projects/sandbox/codegen-patterns
+  agents: /Users/dug/Projects/sandbox/agentic-patterns-ts
+  v1: /Users/dug/Projects/dealbrain
