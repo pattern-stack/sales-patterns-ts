@@ -364,6 +364,22 @@ The codegen generates:
 
 ---
 
+## Dynamic / User-Defined Fields
+
+Dimension sets are **codegen-time** — they are defined in YAML and generated into typed schemas, repositories, and frontend hooks. They cannot be created by end-users at runtime.
+
+However, real CRM customers have custom fields that cannot be anticipated at codegen time. This is an open architectural decision:
+
+| Option | Tradeoffs |
+|--------|-----------|
+| **Slim EAV alongside dimensions** | Keep a FieldDefinition + FieldValue pair for truly custom fields. Dimensions handle known fields, EAV handles unknown. Familiar pattern (v1 uses this). Downside: two query paths for fields. |
+| **JSONB extension columns** | Add a `custom_fields jsonb` column to core entities. Validate at runtime with Zod. Downside: no schema at rest, harder to query/index. |
+| **Fast codegen + migration** | Make codegen fast enough that adding a field is a config-time operation (YAML → generate → migrate → deploy). Downside: requires deployment for new fields, not self-service. |
+
+**Current recommendation:** Start with option 3 (fast codegen) for v2 launch. The canonical model covers the vast majority of CRM fields. If true user-defined fields are needed post-launch, option 1 (slim EAV) is the proven fallback. Do not add JSONB extension columns — they defeat the type safety that dimension sets provide.
+
+---
+
 ## Related Documents
 
 - [Core Philosophy](./00-core-philosophy.md) - Why canonical model, the four pillars

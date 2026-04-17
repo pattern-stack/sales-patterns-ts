@@ -14,6 +14,10 @@
       "Bash(pnpm *)",
       "Bash(bun *)",
       "Bash(just *)",
+      "Bash(docker *)",
+      "Bash(curl *)",
+      "Bash(node *)",
+      "Bash(npx *)",
       "Read",
       "Glob",
       "Grep"

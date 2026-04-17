@@ -280,6 +280,9 @@ Their answers configure the mapping, not the model.
 - [Dimension Sets](./02-dimension-sets.md) - Reusable attribute groups
 - [Relationship Taxonomy](./03-relationship-taxonomy.md) - Complete relationship type catalog
 - [Display System](./04-display-system.md) - Column catalogs and type generation
+- [Sync & Mapping System](./05-sync-mapping-system.md) - CRM bridge and provider adapters
+- [Entity Store](./06-entity-store.md) - Frontend unified data access layer
+- [Knowledge Pipeline](./07-knowledge-pipeline.md) - AI extraction and proposal system
 
 ---
 

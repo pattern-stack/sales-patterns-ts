@@ -126,7 +126,7 @@ For each branch with issues (in stack order, deepest first):
 1. `git checkout <branch>`
 2. Spawn a fixer agent (or fix directly for small changes)
 3. Fix all issues flagged for this branch
-4. Run `bun run build && cd apps/frontend && bun run check` to verify
+4. Run `pnpm run build && pnpm run check` to verify
 5. `git add -A && git commit --amend --no-edit`
 6. `st stack restack --cascade` to propagate to downstream branches
 

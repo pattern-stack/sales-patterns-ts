@@ -10,8 +10,8 @@ stack:
   package_manager: pnpm
   formatter_linter: biome
   test: vitest
-  codegen: "@pattern-stack/codegen-patterns (Clean-Lite-PS)"
-  agents: "@pattern-stack/agentic-patterns-ts (Vercel AI SDK)"
+  codegen: "@pattern-stack/codegen (Clean-Lite-PS)"
+  agents: "@agentic-patterns/core + @agentic-patterns/runtime (Vercel AI SDK)"
 
 architecture:
   style: DDD + Hexagonal

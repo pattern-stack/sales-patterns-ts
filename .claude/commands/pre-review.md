@@ -18,7 +18,7 @@ Run the **exact same review** that the `claude.yml` GitHub Action runs on `ready
 The CI action reviews the full `gh pr diff` with this prompt:
 
 ```
-REPO: Tempo-Systems/dealbrain
+REPO: dealbrain-v2
 PR NUMBER: {N}
 
 Review this pull request for code quality, potential bugs, security issues,
@@ -78,7 +78,7 @@ findings back as text only.
 
 ## Review prompt (exact CI prompt)
 
-REPO: Tempo-Systems/dealbrain
+REPO: dealbrain-v2
 PR NUMBER: <pr-number>
 
 Review this pull request for code quality, potential bugs, security issues,

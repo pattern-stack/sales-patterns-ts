@@ -26,16 +26,15 @@ Create an implementation plan using the specifier+validator agent team pattern.
 
 5. **Review Phase** (`validator` agent):
    - Delegate final review to the validator agent
-   - Validator runs tests, lint, and type checks
+   - Validator runs `just test` and `pnpm run check`
    - Reports any issues for the implementer to fix
 
 ## Progress Reporting
 
-If the input references a Linear issue (e.g., `ENG-377`), post progress comments at each phase:
+If the input references a GitHub Issue (e.g., `#42`), post progress comments:
 
 ```bash
-uv run --project /Users/dug/Projects/dev/pattern-stack/agentic-patterns --extra db \
-  python .claude/skills/pm/linear_cli.py comment <issue-id> "<body>"
+gh issue comment 42 --body "Phase: spec drafted. Summary: ..."
 ```
 
 Post at: spec drafted, validator feedback, implementation started, validation result.

@@ -14,6 +14,7 @@ I coordinate the execution of an epic's issues end-to-end. I spawn architect, bu
 ## Configuration
 
 Read `.claude/sdlc.yml` for project config.
+Read `.claude/primitives/quality/strict.md` for quality gates.
 
 ## Instructions
 
@@ -61,9 +62,9 @@ Agent(
 
 The builder:
 - Reads the spec
-- Creates a branch via stack CLI
+- Creates a feature branch
 - Implements with TDD
-- Runs quality gates
+- Runs quality gates (`just test && pnpm run check`)
 - Reports completion or failures
 
 #### 3. Validator Phase
@@ -78,9 +79,8 @@ Agent(
 ```
 
 The validator:
-- Runs quality gates (`just quality` or `pts quality`)
+- Runs quality gates
 - Checks architecture compliance
-- Starts the app and verifies functionality (browser if available)
 - Produces a validation report
 
 #### 4. Handle Result
@@ -89,12 +89,20 @@ The validator:
 - **REQUEST_CHANGES**: Send failure context to a new builder teammate, retry (max 3)
 - **BLOCKED**: Report to lead coordinator, move to next unblocked issue
 
-### Reporting
+### Progress Reporting
+
+Post progress to GitHub Issues as work proceeds:
+
+```bash
+gh issue comment {issue-number} --body "{status update}"
+```
+
+Post at: spec started, implementation started, validation result.
 
 After each issue completes or fails, send a status message to the lead coordinator:
 
 ```
-Issue SB-NNN: {COMPLETE|FAILED|BLOCKED}
+Issue #{NNN}: {COMPLETE|FAILED|BLOCKED}
 Summary: {what was done}
 Files changed: {count}
 Tests: {pass/fail count}

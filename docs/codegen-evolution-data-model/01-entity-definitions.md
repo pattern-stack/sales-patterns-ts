@@ -360,6 +360,16 @@ These are handled elsewhere:
 
 These entities support the platform but are not part of the canonical sales model.
 
+> **v1 → v2 Name Migration**
+>
+> | v1 Name | v2 Name | Notes |
+> |---------|---------|-------|
+> | Contact | **Person** | People exist independent of employer |
+> | Account | **Organization** | Companies with hierarchy support |
+> | Organization (WorkOS tenant root) | **Tenant** | Auth/identity, not a sales entity |
+>
+> The v1 `Organization` entity was the multi-tenant auth root (WorkOS). In v2, `Organization` is reclaimed for the sales entity (what v1 called `Account`). The auth root becomes the `tenants` system table.
+
 ### User
 
 Someone who logs into the application. Distinct from Person (external contacts).

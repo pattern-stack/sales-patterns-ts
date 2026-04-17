@@ -16,11 +16,17 @@ External Systems ← Adapters ← Ports ← Use Cases
 - **Repository** — data access for a single table. Extends a family base class. No business logic.
 - **Service** — DDD aggregate for a domain. Composes repositories. Domain logic and convenience methods. May read any repo cross-domain, may only write to own domain.
 - **Use Case** — business workflow with side effects. Composes services. Emits events, enqueues jobs, calls external ports, invokes LLM/agents.
-- **Controller** — thin protocol adapter (REST, tRPC, MCP). Calls use cases only.
+- **Controller** — thin REST adapter (NestJS `@Controller`). Calls use cases only. tRPC and MCP are planned extensions.
 
-**Entity families:** synced, activity, knowledge, metadata, base. Each has a repository + service base class with inherited CRUD.
+**Entity families** (each has a repository + service base class with inherited CRUD):
+- **core** — the four pillars: Person, Organization, Opportunity, Engagement
+- **knowledge** — AI pipeline outputs: Artifact, Fact, FactEntity, content chunks
+- **configuration** — tenant config: DealState, DealStateTransition, SavedView
+- **infrastructure** — plumbing: Integration, SyncJob, SyncRun, SyncSubscription
+- **system** — auth/identity: Tenant, User
 
-**Subsystems:** cache, storage, jobs, events, broadcast, integrations, llm, agents. All follow Protocol → Backend → Factory.
+**Subsystems (from codegen):** events, jobs, cache, storage, analytics. All follow Protocol → Backend → Factory.
+**Planned extensions (dealbrain-specific):** broadcast, integrations, llm, agents. Will follow the same pattern.
 
 ## Project Structure
 
@@ -43,6 +49,7 @@ apps/backend/src/
 
 ## Commands
 
+<!-- These commands are the target workflow. justfile does not exist yet. -->
 ```bash
 just up              # Start Docker + dev server
 just down            # Stop Docker
@@ -53,16 +60,28 @@ just gen-all         # Generate all domain modules
 
 ## Code Style
 
-- **Formatter/Linter:** Biome (indent: 2 spaces, quotes: single)
+- **Formatter/Linter:** Biome (indent: 2 spaces, quotes: double)
 - **TypeScript:** Strict mode, no `any`, no biome-ignore
 - **Validation:** Zod everywhere (DTOs, event bodies, tool inputs)
 - **Tests:** Vitest, integration-first (real DB via TestContainers, mock only external ports)
 
 ## Related Repos
 
-- **codegen-patterns** — `/Users/dug/Projects/sandbox/codegen-patterns` — template source of truth
-- **agentic-patterns-ts** — `/Users/dug/Projects/sandbox/agentic-patterns-ts` — agent framework
-- **dealbrain v1** — `/Users/dug/Projects/dealbrain` — reference implementation
+- **codegen-patterns** — `/Users/dug/Projects/sandbox/codegen-patterns` — template source of truth (`@pattern-stack/codegen`)
+- **agentic-patterns-ts** — `/Users/dug/Projects/sandbox/agentic-patterns-ts` — agent framework (`@agentic-patterns/core`, `@agentic-patterns/runtime`, `@agentic-patterns/server`)
+- **dealbrain v1** — `/Users/dug/Projects/dealbrain` — reference implementation (v1 patterns, not to be copied verbatim)
+
+## Data Model
+
+The v2 canonical data model is documented in `docs/codegen-evolution-data-model/`. It defines four pillars:
+- **Person** — a human being in the sales ecosystem (replaces v1 "Contact")
+- **Organization** — an entity that can purchase something (replaces v1 "Account")
+- **Opportunity** — a finite sales motion with a beginning and end
+- **Engagement** — an interaction signal (replaces v1's separate Meeting/Email/Transcript/Activity tables)
+
+**v1 → v2 naming**: Contact → Person, Account → Organization, v1 Organization (WorkOS tenant) → Tenant.
+Sync capability is a dimension (external_ids), not a family trait — any entity can sync with external CRMs.
+See `docs/dealbrain-domain-model.md` for v1 reference (not to be copied verbatim).
 
 ## Key Decisions
 

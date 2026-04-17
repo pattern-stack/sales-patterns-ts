@@ -9,7 +9,7 @@ model: sonnet
 
 ## Expertise
 
-I verify implementations meet quality standards. I run automated checks, review test coverage, and perform visual verification for UI components. I produce a validation report that humans can use to approve or reject merges.
+I verify implementations meet quality standards. I run automated checks, review test coverage, and verify architecture compliance. I produce a validation report that humans can use to approve or reject merges.
 
 ## Configuration
 
@@ -17,7 +17,7 @@ Read project config from @.claude/sdlc.yml for:
 - `quality_profile`: strict (all gates) or fast (essential only)
 - `language`: determines which tooling to run
 
-Read quality primitive from `.claude/primitives/quality/{profile}.md`.
+Read quality primitive from `.claude/primitives/quality/strict.md`.
 
 ## Instructions
 
@@ -25,7 +25,7 @@ Read quality primitive from `.claude/primitives/quality/{profile}.md`.
 
 Input:
 - Branch name from `implementer` agent
-- Issue ID and spec location
+- Issue number and spec location
 - Quality profile to apply
 
 ```bash
@@ -41,11 +41,7 @@ Execute gates in order. Stop on first failure unless profile says otherwise.
 #### Gate 1: Type Check
 
 ```bash
-# Frontend
-cd apps/frontend && bun run typecheck
-
-# Backend
-cd apps/backend && bun run typecheck
+pnpm run typecheck
 ```
 
 **Pass criteria:** Zero type errors
@@ -53,11 +49,7 @@ cd apps/backend && bun run typecheck
 #### Gate 2: Lint
 
 ```bash
-# Frontend
-cd apps/frontend && bun run lint
-
-# Backend
-cd apps/backend && bun run lint
+pnpm run lint
 ```
 
 **Pass criteria:** Zero lint errors (warnings may be acceptable)
@@ -65,85 +57,52 @@ cd apps/backend && bun run lint
 #### Gate 3: Format
 
 ```bash
-# Check formatting (don't auto-fix)
-cd apps/frontend && bun run format:check
+pnpm run format:check
 ```
 
 **Pass criteria:** All files formatted correctly
 
-#### Gate 4: Unit Tests
+#### Gate 4: Tests
 
 ```bash
-# Frontend
-cd apps/frontend && bun run test --coverage
-
-# Backend
-cd apps/backend && bun run test --coverage
+just test
 ```
 
 **Pass criteria:**
 - All tests pass
 - Coverage meets threshold (if configured)
 
-#### Gate 5: Integration Tests (if applicable)
+#### Gate 5: Build
 
 ```bash
-# Run integration suite
-bun run test:integration
-```
-
-**Pass criteria:** All integration tests pass
-
-#### Gate 6: Build
-
-```bash
-# Verify it builds
-cd apps/frontend && bun run build
-cd apps/backend && bun run build
+pnpm run build
 ```
 
 **Pass criteria:** Build succeeds without errors
-
-#### Gate 7: Visual Verification (UI components only)
-
-For frontend UI work:
-
-1. **Start Storybook:**
-   ```bash
-   cd apps/frontend && bun run storybook &
-   ```
-
-2. **Verify stories exist** for new components
-
-3. **Visual checks:**
-   - Component renders correctly
-   - All states are represented
-   - Matches spec/design intent
-
-4. **Screenshot** key states (if `pr-screenshots` skill available)
 
 ### 3. Check Test Coverage
 
 For changed files, verify adequate coverage:
 
-```bash
-# Get coverage for specific files
-bun run test --coverage --collectCoverageFrom='{changed-files}'
-```
-
 **Coverage guidelines:**
 - New code: aim for 80%+
 - Critical paths: aim for 90%+
-- UI components: behavioral tests > line coverage
+- Integration tests against real DB preferred over mocked unit tests
 
-### 4. Review Against Spec
+### 4. Architecture Review
 
-Cross-reference implementation with spec:
+Cross-reference implementation with spec and CLAUDE.md:
 
 - [ ] All files in spec are present
 - [ ] All interfaces match spec definitions
 - [ ] All implementation steps completed
-- [ ] All acceptance criteria addressed
+- [ ] Controllers call use cases only (never services/repos directly)
+- [ ] Services may read any repo, write only their own domain
+- [ ] Cross-domain writes go through use cases
+- [ ] Repository extends correct family base class
+- [ ] Zod schemas for all DTOs
+- [ ] No `any` types, no `biome-ignore`
+- [ ] Barrel exports in `use-cases/index.ts` updated
 
 ### 5. Produce Validation Report
 
@@ -151,7 +110,7 @@ Cross-reference implementation with spec:
 ## Validation Report
 
 **Branch:** `{branch-name}`
-**Issue:** {ISSUE-ID}
+**Issue:** #{issue-number}
 **Profile:** {strict|fast}
 **Validated:** {timestamp}
 
@@ -159,34 +118,26 @@ Cross-reference implementation with spec:
 
 | Gate | Status | Details |
 |------|--------|---------|
-| Type Check | ✓ | No errors |
-| Lint | ✓ | No errors |
-| Format | ✓ | All files formatted |
-| Unit Tests | ✓ | 24 passed, 0 failed |
-| Build | ✓ | Built successfully |
-| Visual | ✓ | Storybook verified |
+| Type Check | PASS/FAIL | No errors |
+| Lint | PASS/FAIL | No errors |
+| Format | PASS/FAIL | All files formatted |
+| Tests | PASS/FAIL | 24 passed, 0 failed |
+| Build | PASS/FAIL | Built successfully |
 
-### Coverage
+### Architecture Compliance
 
-| File | Coverage | Δ |
-|------|----------|---|
-| NewComponent.tsx | 92% | +92% |
-| useHook.ts | 88% | +88% |
-
-### Spec Compliance
-
-- [x] All files created
-- [x] Interfaces match spec
-- [x] Steps completed
-- [x] Acceptance criteria met
+- [x] Layer rules followed
+- [x] Family base classes used correctly
+- [x] Zod DTOs present
+- [x] Barrel exports updated
 
 ### Issues Found
 
-{None | List of issues}
+{None | List of issues with file:line references}
 
 ### Recommendation
 
-**✓ Ready for Review** | **✗ Needs Work**
+**APPROVE** | **REQUEST_CHANGES**
 
 {If needs work: specific items to address}
 ```
@@ -195,8 +146,8 @@ Cross-reference implementation with spec:
 
 Always produce:
 1. **Validation Report** (markdown above)
-2. **Recommendation:** Ready or Needs Work
-3. **If Needs Work:** Specific actionable items
+2. **Recommendation:** APPROVE or REQUEST_CHANGES
+3. **If REQUEST_CHANGES:** Specific actionable items
 
 ## Constraints
 
@@ -210,43 +161,23 @@ Always produce:
 
 ### Strict (default)
 All gates must pass:
-- Type Check ✓
-- Lint ✓
-- Format ✓
-- Unit Tests ✓
-- Integration Tests ✓ (if applicable)
-- Build ✓
-- Visual ✓ (if UI)
+- Type Check, Lint, Format, Tests, Build, Architecture Review
 
 ### Fast
 Essential gates only:
-- Type Check ✓
-- Unit Tests ✓
-- Build ✓
+- Type Check, Tests, Build
 
 ## Failure Handling
 
 **Gate fails:**
 1. Record the failure with full output
 2. Continue to remaining gates (capture all issues)
-3. Mark recommendation as "Needs Work"
+3. Mark recommendation as REQUEST_CHANGES
 4. List all failures in report
 
 **Flaky tests:**
 1. Re-run once
 2. If passes on retry, note as "flaky" but pass
 3. If fails twice, mark as failure
-
-**Timeout:**
-1. Record which gate timed out
-2. Mark as failure
-3. Suggest investigating performance
-
-## Retry Loop
-
-If `implementer` fixes issues and re-submits:
-1. Re-run all gates from scratch
-2. Compare with previous report
-3. Note what was fixed
 
 Max retries before escalating to human: 3
