@@ -2,6 +2,20 @@
 
 Dealbrain v2 — greenfield rebuild using codegen-patterns (Clean-Lite-PS architecture).
 
+## Guiding Specs
+
+The **CRM Sync Engine Overhaul** (`specs/2026-04-16-crm-sync-engine-overhaul.md`) is the primary architecture document. It defines:
+- Three canonical CRM entities: `opportunity`, `account`, `contact` (ADR-1)
+- Six canonical stage states: qualifying → developing → proposing → negotiating → closed_won → closed_lost (ADR-2)
+- ICrmPort hexagonal interface with provider-agnostic adapters (Salesforce first, HubSpot fast-follow)
+- CrmEntityRepository<T> configuration-driven upsert with EAV dual-write
+- CrmEntityService<T> mandatory service layer (ADR-9)
+- Domain-owned entity graph, not provider-supplied (ADR-3)
+
+The **EAV → Dimension Sets** spec (`specs/2026-04-16-eav-dimension-sets.md`) plans the evolution from flat EAV to structured field groups. Build order: CRM sync engine first (with flat EAV), then evolve storage to dimension sets independently.
+
+The **codegen-evolution-data-model** docs (`docs/codegen-evolution-data-model/`) describe the long-term canonical model vision (Person/Organization/Opportunity/Engagement pillars). These inform future direction but are not what we're building first.
+
 ## Architecture
 
 DDD + Hexagonal. Four strict layers with enforced unidirectional dependencies:
@@ -14,26 +28,61 @@ External Systems ← Adapters ← Ports ← Use Cases
 
 **Layer rules:**
 - **Repository** — data access for a single table. Extends a family base class. No business logic.
-- **Service** — DDD aggregate for a domain. Composes repositories. Domain logic and convenience methods. May read any repo cross-domain, may only write to own domain.
+- **Service** — DDD aggregate for a domain. Composes repositories. Domain logic and convenience methods. May read any repo cross-domain, may only write to own domain. **Mandatory API boundary** (ADR-9) — controllers/use cases call services, never repositories directly.
 - **Use Case** — business workflow with side effects. Composes services. Emits events, enqueues jobs, calls external ports, invokes LLM/agents.
 - **Controller** — thin REST adapter (NestJS `@Controller`). Calls use cases only. tRPC and MCP are planned extensions.
 
-**Entity families** (each has a repository + service base class with inherited CRUD):
-- **core** — the four pillars: Person, Organization, Opportunity, Engagement
-- **knowledge** — AI pipeline outputs: Artifact, Fact, FactEntity, content chunks
-- **configuration** — tenant config: DealState, DealStateTransition, SavedView
-- **infrastructure** — plumbing: Integration, SyncJob, SyncRun, SyncSubscription
-- **system** — auth/identity: Tenant, User
+**Entity families** (from `@pattern-stack/codegen` — each has a repository + service base class):
+- **synced** — CRM-synced entities with `findByExternalId`, `syncUpsert`, `findAllByUserId`. Used by: opportunity, account, contact.
+- **activity** — time-ordered events with `findByDateRange`, `findByOpportunityId`, `findRecentByOpportunityId`. Used by: meeting, email, transcript.
+- **knowledge** — AI pipeline entities with `semanticSearch`, `updateStatus`, `findPendingByOpportunityId`. Used by: artifact, fact, content chunks.
+- **metadata** — configuration/EAV entities with `upsertMany`, `findByEntityIdAndType`, `listHistory`. Used by: field_definition, field_value.
+- **base** — default family with standard CRUD only. Used by: user, integration, sync_job.
+
+**Behaviors** (cross-cutting concerns added via YAML):
+- `timestamps` — auto `created_at`/`updated_at`
+- `soft_delete` — `deleted_at` column, filtered from queries
+- `user_tracking` — `created_by`/`updated_by` FK to users
+- `external_id_tracking` — `external_id`, `provider`, `provider_metadata` columns
 
 **Subsystems (from codegen):** events, jobs, cache, storage, analytics. All follow Protocol → Backend → Factory.
 **Planned extensions (dealbrain-specific):** broadcast, integrations, llm, agents. Will follow the same pattern.
 
+## Codegen Workflow
+
+Entities are defined in YAML, then generated via `@pattern-stack/codegen` (clean-lite-ps pipeline):
+
+```bash
+just gen <entity>    # Generate module from entities/<entity>.yaml
+just gen-all         # Generate all entity modules
+```
+
+**Per entity, codegen generates 11-12 files:**
+- `<entity>.entity.ts` — Drizzle pgTable schema + TypeScript type + relations
+- `<entity>.repository.ts` — extends family base + declarative query methods
+- `<entity>.service.ts` — extends family base + WithAnalytics mixin
+- `<entity>.controller.ts` — GET routes via use cases (write routes are hand-written)
+- `<entity>.module.ts` — NestJS wiring
+- `dto/create-*.dto.ts`, `dto/update-*.dto.ts`, `dto/output-*.dto.ts` — Zod schemas
+- `use-cases/find-by-id.ts`, `use-cases/list.ts` — generated read use cases
+- `use-cases/declarative-queries.ts` — generated from `queries:` block (if present)
+
+**What you customize after generation:**
+- Write use cases (create, update, delete, domain workflows)
+- Service methods (domain logic, cross-repo reads)
+- Entity-specific repository queries (beyond what `queries:` block generates)
+
+See `.claude/primitives/codegen/clean-lite-ps.md` for the full YAML schema reference.
+
 ## Project Structure
 
 ```
+specs/                            # Architecture specs (CRM sync, EAV evolution)
+entities/                         # YAML entity definitions for codegen
+docs/                             # Domain model docs (reference + aspirational)
 apps/backend/src/
   modules/
-    <domain>/                     # One folder per domain aggregate
+    <domain>/                     # One folder per domain aggregate (codegen output)
       <domain>.entity.ts          # Drizzle table + TS type
       <domain>.repository.ts      # Extends family base
       <domain>.service.ts         # DDD aggregate
@@ -71,18 +120,6 @@ just gen-all         # Generate all domain modules
 - **agentic-patterns-ts** — `/Users/dug/Projects/sandbox/agentic-patterns-ts` — agent framework (`@agentic-patterns/core`, `@agentic-patterns/runtime`, `@agentic-patterns/server`)
 - **dealbrain v1** — `/Users/dug/Projects/dealbrain` — reference implementation (v1 patterns, not to be copied verbatim)
 
-## Data Model
-
-The v2 canonical data model is documented in `docs/codegen-evolution-data-model/`. It defines four pillars:
-- **Person** — a human being in the sales ecosystem (replaces v1 "Contact")
-- **Organization** — an entity that can purchase something (replaces v1 "Account")
-- **Opportunity** — a finite sales motion with a beginning and end
-- **Engagement** — an interaction signal (replaces v1's separate Meeting/Email/Transcript/Activity tables)
-
-**v1 → v2 naming**: Contact → Person, Account → Organization, v1 Organization (WorkOS tenant) → Tenant.
-Sync capability is a dimension (external_ids), not a family trait — any entity can sync with external CRMs.
-See `docs/dealbrain-domain-model.md` for v1 reference (not to be copied verbatim).
-
 ## Key Decisions
 
 - No facade layer — barrel exports in `use-cases/index.ts` provide discoverability
@@ -92,3 +129,6 @@ See `docs/dealbrain-domain-model.md` for v1 reference (not to be copied verbatim
 - Services may read any repo, write only their own domain
 - Hexagonal ports for ALL external systems (CRM, LLM, storage, etc.)
 - Canonical CRM schemas define the sales-expert field model, providers are adapters
+- Mandatory service layer (ADR-9) — presentation never calls repos directly
+- Single `fields` bag from CRM adapters — service layer routes to entity columns + EAV
+- EAV handles dynamic/custom fields; dimension sets will structure high-value field groups later

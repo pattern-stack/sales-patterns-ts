@@ -1,8 +1,16 @@
 # Data Model Philosophy
 
-> **Status:** Living Document
+> **Status:** Living Document — Long-Term Vision
 > **Owner:** Data Architecture
 > **Last Updated:** 2025-01-27
+>
+> **Note (2026-04-16):** This document describes the aspirational canonical model
+> (Person/Organization/Opportunity/Engagement pillars). The **immediate build**
+> follows `specs/2026-04-16-crm-sync-engine-overhaul.md` which uses pragmatic
+> naming: `opportunity`, `account`, `contact` (ADR-1). The concepts in this doc
+> inform long-term direction — relationships-as-first-class, temporal tracking,
+> dimension sets, display system — but the entity naming and build order follow
+> the CRM sync spec.
 
 ---
 

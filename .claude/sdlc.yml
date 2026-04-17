@@ -23,6 +23,12 @@ architecture:
   enforcement: eslint-plugin-boundaries
   codegen_target: clean-lite-ps
 
+build_direction:
+  primary_spec: specs/2026-04-16-crm-sync-engine-overhaul.md
+  eav_evolution: specs/2026-04-16-eav-dimension-sets.md
+  canonical_entities: [opportunity, account, contact]
+  canonical_stages: [qualifying, developing, proposing, negotiating, closed_won, closed_lost]
+
 references:
   codegen: /Users/dug/Projects/sandbox/codegen-patterns
   agents: /Users/dug/Projects/sandbox/agentic-patterns-ts
