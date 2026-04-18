@@ -1,8 +1,20 @@
+/**
+ * HAND-EXTENDED GENERATED FILE
+ *
+ * Codegen produced the base table definition. Hand-added: the composite
+ * unique index `(entity_type, entity_id, field_definition_id)` that
+ * backs FieldValueRepository.upsertCurrentValues. First-cut: one current
+ * row per (entity_type, entity_id, field_def_id); a partial unique index
+ * keyed on `WHERE valid_to IS NULL` is the later temporal-aware step.
+ *
+ * See: docs/hand-extended-generated-files.md
+ */
 import {
   jsonb,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { relations, type InferSelectModel } from 'drizzle-orm';
@@ -22,6 +34,16 @@ export const field_values = pgTable(
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
+  (t) => ({
+    // Composite uniqueness for the current-value upsert path. Keep this
+    // name stable — FieldValueRepository.upsertCurrentValues names it as
+    // the ON CONFLICT target.
+    uxCurrentCell: uniqueIndex('field_values_entity_type_entity_id_field_def_id_uq').on(
+      t.entityType,
+      t.entityId,
+      t.fieldDefinitionId,
+    ),
+  }),
 );
 
 export const field_valuesRelations = relations(field_values, ({ one }) => ({

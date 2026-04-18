@@ -80,11 +80,7 @@ export class FieldValueService extends WithAnalytics(
     const rows = toEavRows(entityId, entityType, userId, fields, defIds);
     if (rows.length === 0) return;
 
-    await this.repository.upsertMany(
-      rows as Array<Partial<FieldValue>>,
-      'fieldDefinitionId',
-      tx,
-    );
+    await this.repository.upsertCurrentValues(rows, tx);
   }
 
   /**
