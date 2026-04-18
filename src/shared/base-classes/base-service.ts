@@ -18,6 +18,7 @@
  */
 
 import type { IEventBus } from '../subsystems/events/event-bus.protocol';
+import type { DrizzleTx } from '../types/drizzle';
 import {
   entitySnapshot,
   diffSnapshots,
@@ -41,9 +42,9 @@ export interface IBaseRepository<TEntity> {
   list(options?: unknown): Promise<TEntity[]>;
   count(where?: unknown): Promise<number>;
   exists(id: string): Promise<boolean>;
-  create(input: Partial<TEntity>): Promise<TEntity>;
-  update(id: string, input: Partial<TEntity>): Promise<TEntity>;
-  delete(id: string): Promise<void>;
+  create(input: Partial<TEntity>, tx?: DrizzleTx): Promise<TEntity>;
+  update(id: string, input: Partial<TEntity>, tx?: DrizzleTx): Promise<TEntity>;
+  delete(id: string, tx?: DrizzleTx): Promise<void>;
 }
 
 // ============================================================================
@@ -111,9 +112,10 @@ export abstract class BaseService<TRepo extends IBaseRepository<TEntity>, TEntit
   /**
    * Insert a new entity.
    * Emits a LIFECYCLE 'created' event with entity snapshot.
+   * Pass `tx` to run inside a caller-owned Drizzle transaction.
    */
-  async create(input: Partial<TEntity>): Promise<TEntity> {
-    const result = await this.repository.create(input);
+  async create(input: Partial<TEntity>, tx?: DrizzleTx): Promise<TEntity> {
+    const result = await this.repository.create(input, tx);
 
     if (this._shouldEmit()) {
       const snap = entitySnapshot(result as Record<string, unknown>);
@@ -128,8 +130,9 @@ export abstract class BaseService<TRepo extends IBaseRepository<TEntity>, TEntit
   /**
    * Update an existing entity by id.
    * Emits a LIFECYCLE 'updated' event + CHANGE events for each modified field.
+   * Pass `tx` to run inside a caller-owned transaction.
    */
-  async update(id: string, input: Partial<TEntity>): Promise<TEntity> {
+  async update(id: string, input: Partial<TEntity>, tx?: DrizzleTx): Promise<TEntity> {
     // Snapshot before for change diffing
     let before: Record<string, unknown> | undefined;
     if (this._shouldEmit()) {
@@ -139,7 +142,7 @@ export abstract class BaseService<TRepo extends IBaseRepository<TEntity>, TEntit
       }
     }
 
-    const result = await this.repository.update(id, input);
+    const result = await this.repository.update(id, input, tx);
 
     if (this._shouldEmit()) {
       const after = entitySnapshot(result as Record<string, unknown>);
@@ -162,9 +165,10 @@ export abstract class BaseService<TRepo extends IBaseRepository<TEntity>, TEntit
   /**
    * Delete an entity by id.
    * Emits a LIFECYCLE 'deleted' event.
+   * Pass `tx` to run inside a caller-owned transaction.
    */
-  async delete(id: string): Promise<void> {
-    await this.repository.delete(id);
+  async delete(id: string, tx?: DrizzleTx): Promise<void> {
+    await this.repository.delete(id, tx);
 
     if (this._shouldEmit()) {
       const event = buildLifecycleEvent(this.entityName!, 'deleted', id);

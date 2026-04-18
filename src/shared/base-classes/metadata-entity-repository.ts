@@ -9,28 +9,38 @@
 import { eq, and, desc } from 'drizzle-orm';
 import type { PgTableWithColumns } from 'drizzle-orm/pg-core';
 import { BaseRepository } from './base-repository';
+import type { DrizzleTx } from '../types/drizzle';
 
 export abstract class MetadataEntityRepository<TEntity> extends BaseRepository<TEntity> {
   /**
    * Bulk upsert with a caller-specified conflict target.
    * Uses Drizzle's onConflictDoUpdate to merge records.
+   * Pass `tx` to run inside a caller-owned Drizzle transaction.
    */
   async upsertMany(
     inputs: Array<Partial<TEntity>>,
-    conflictTarget?: keyof PgTableWithColumns<any>['_']['columns'], // eslint-disable-line @typescript-eslint/no-explicit-any
+    conflictTargetOrTx?: keyof PgTableWithColumns<any>['_']['columns'] | DrizzleTx, // eslint-disable-line @typescript-eslint/no-explicit-any
+    tx?: DrizzleTx,
   ): Promise<TEntity[]> {
+    // Support both signatures: (inputs, tx?) from the base class contract,
+    // and (inputs, conflictTarget, tx?) which callers in this family use.
+    const conflictTarget =
+      typeof conflictTargetOrTx === 'string' || typeof conflictTargetOrTx === 'symbol'
+        ? (conflictTargetOrTx as keyof PgTableWithColumns<any>['_']['columns']) // eslint-disable-line @typescript-eslint/no-explicit-any
+        : undefined;
+    const runTx = conflictTarget ? tx : (conflictTargetOrTx as DrizzleTx | undefined);
+
     if (inputs.length === 0) return [];
 
-    // Fall back to base class naive upsert when no conflict target provided
     if (!conflictTarget) {
-      return super.upsertMany(inputs);
+      return super.upsertMany(inputs, runTx);
     }
 
     const data = inputs.map((input) =>
       this.withTimestamps(input as Record<string, unknown>, 'create'),
     );
 
-    const rows = await this.db
+    const rows = await this.runner(runTx)
       .insert(this.table)
       .values(data as any) // eslint-disable-line @typescript-eslint/no-explicit-any
       .onConflictDoUpdate({

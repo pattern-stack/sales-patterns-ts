@@ -6,12 +6,17 @@
  * lookups, history, and bulk upsert.
  */
 import { BaseService, type IBaseRepository } from './base-service';
+import type { DrizzleTx } from '../types/drizzle';
 
 export interface IMetadataEntityRepository<TEntity> extends IBaseRepository<TEntity> {
   findByEntityIdAndType(entityId: string, entityType: string): Promise<TEntity[]>;
   listByEntityId(entityId: string): Promise<TEntity[]>;
   listHistoryByEntityId(entityId: string): Promise<TEntity[]>;
-  upsertMany(inputs: Array<Partial<TEntity>>, conflictTarget: string): Promise<TEntity[]>;
+  upsertMany(
+    inputs: Array<Partial<TEntity>>,
+    conflictTarget: string,
+    tx?: DrizzleTx,
+  ): Promise<TEntity[]>;
 }
 
 export abstract class MetadataEntityService<
@@ -40,9 +45,14 @@ export abstract class MetadataEntityService<
   }
 
   /**
-   * Bulk upsert metadata values.
+   * Bulk upsert metadata values. Pass `tx` to run inside a caller-owned
+   * Drizzle transaction.
    */
-  upsertValues(inputs: Array<Partial<TEntity>>, conflictTarget: string): Promise<TEntity[]> {
-    return this.repository.upsertMany(inputs, conflictTarget);
+  upsertMany(
+    inputs: Array<Partial<TEntity>>,
+    conflictTarget: string,
+    tx?: DrizzleTx,
+  ): Promise<TEntity[]> {
+    return this.repository.upsertMany(inputs, conflictTarget, tx);
   }
 }

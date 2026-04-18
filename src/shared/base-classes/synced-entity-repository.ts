@@ -8,6 +8,7 @@
  */
 import { eq, inArray } from 'drizzle-orm';
 import { BaseRepository } from './base-repository';
+import type { DrizzleTx } from '../types/drizzle';
 
 export abstract class SyncedEntityRepository<TEntity> extends BaseRepository<TEntity> {
   /**
@@ -42,8 +43,9 @@ export abstract class SyncedEntityRepository<TEntity> extends BaseRepository<TEn
   /**
    * Sync upsert — bulk insert-or-update from external CRM data.
    * Concrete repositories must implement with the appropriate conflict target.
+   * Pass `tx` to run inside a caller-owned Drizzle transaction.
    */
-  async syncUpsert(_inputs: Array<Partial<TEntity>>): Promise<TEntity[]> {
+  async syncUpsert(_inputs: Array<Partial<TEntity>>, _tx?: DrizzleTx): Promise<TEntity[]> {
     throw new Error('syncUpsert not implemented — override in concrete repository');
   }
 

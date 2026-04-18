@@ -6,13 +6,14 @@
  * and user-scoped queries.
  */
 import { BaseService, type IBaseRepository } from './base-service';
+import type { DrizzleTx } from '../types/drizzle';
 
 export interface ISyncedEntityRepository<TEntity> extends IBaseRepository<TEntity> {
   findByExternalId(externalId: string): Promise<TEntity | null>;
   findManyByExternalIds(externalIds: string[]): Promise<TEntity[]>;
   findAllByUserId(userId: string): Promise<TEntity[]>;
   findVisibleByUserId(userId: string): Promise<TEntity[]>;
-  syncUpsert(inputs: Array<Partial<TEntity>>): Promise<TEntity[]>;
+  syncUpsert(inputs: Array<Partial<TEntity>>, tx?: DrizzleTx): Promise<TEntity[]>;
 }
 
 export abstract class SyncedEntityService<
