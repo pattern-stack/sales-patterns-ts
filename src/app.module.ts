@@ -1,28 +1,25 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from './shared/database/database.module';
 import { GENERATED_MODULES } from './generated/modules';
-import { AccountsHandModule } from './modules/accounts/accounts.hand.module';
-import { ContactsHandModule } from './modules/contacts/contacts.hand.module';
-import { OpportunitiesHandModule } from './modules/opportunities/opportunities.hand.module';
 import { OpportunityContactsHandModule } from './modules/opportunity_contacts/opportunity_contacts.hand.module';
+import { SearchModule } from './modules/search/search.module';
 
 /**
  * AppModule — wires DatabaseModule (global) + the GENERATED_MODULES barrel
- * + hand-authored companion modules that layer write routes, filtered search,
- * and EAV-merged reads onto the codegen output.
+ * + SearchModule (filter-aware /search routes not yet in codegen)
+ * + OpportunityContactsHandModule (write routes; opportunity_contact has no
+ * generated POST/PATCH/DELETE because it lacks eav:true and hand write
+ * use-cases).
  *
  * DatabaseModule must come first — it provides the DRIZZLE token that every
- * generated repository depends on.
+ * generated repository depends on. SearchModule + OpportunityContactsHandModule
+ * come BEFORE generated modules so their specific routes (e.g.
+ * GET /accounts/search) are matched ahead of generated `:id` catch-alls.
  */
 @Module({
   imports: [
     DatabaseModule,
-    // Hand modules come BEFORE generated modules so their specific routes
-    // (e.g. GET /accounts/search, GET /opportunities/with-fields) are matched
-    // ahead of the generated catch-all `:id` routes.
-    AccountsHandModule,
-    ContactsHandModule,
-    OpportunitiesHandModule,
+    SearchModule,
     OpportunityContactsHandModule,
     ...GENERATED_MODULES,
   ],
