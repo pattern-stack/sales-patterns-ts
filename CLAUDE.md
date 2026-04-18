@@ -8,9 +8,9 @@ The **CRM Sync Engine Overhaul** (`specs/2026-04-16-crm-sync-engine-overhaul.md`
 - Three canonical CRM entities: `opportunity`, `account`, `contact` (ADR-1)
 - Six canonical stage states: qualifying → developing → proposing → negotiating → closed_won → closed_lost (ADR-2)
 - ICrmPort hexagonal interface with provider-agnostic adapters (Salesforce first, HubSpot fast-follow)
-- CrmEntityRepository<T> configuration-driven upsert with EAV dual-write
-- CrmEntityService<T> mandatory service layer (ADR-9)
+- Mandatory service layer at the API boundary (ADR-9)
 - Domain-owned entity graph, not provider-supplied (ADR-3)
+- EAV dual-write orchestrated in use cases that compose the entity service + `FieldValueService` (ADR-13 revised — see `specs/2026-04-18-adr-13-14-eav-and-patterns.md`)
 
 The **EAV → Dimension Sets** spec (`specs/2026-04-16-eav-dimension-sets.md`) plans the evolution from flat EAV to structured field groups. Build order: CRM sync engine first (with flat EAV), then evolve storage to dimension sets independently.
 
@@ -26,11 +26,18 @@ Controller → Use Case → Service → Repository → Database
 External Systems ← Adapters ← Ports ← Use Cases
 ```
 
-**Layer rules:**
+**Layer rules** (aligned with codegen-patterns ADR-003 + ADR-004):
 - **Repository** — data access for a single table. Extends a family base class. No business logic.
-- **Service** — DDD aggregate for a domain. Composes repositories. Domain logic and convenience methods. May read any repo cross-domain, may only write to own domain. **Mandatory API boundary** (ADR-9) — controllers/use cases call services, never repositories directly.
-- **Use Case** — business workflow with side effects. Composes services. Emits events, enqueues jobs, calls external ports, invokes LLM/agents.
+- **Service** — DDD aggregate for a domain. Composes one or more repositories. Domain logic and convenience methods.
+  - **May** read any repository (cross-domain reads allowed — ADR-004).
+  - **May** call other services **in the same domain**.
+  - **May NOT** write to repositories outside its own domain.
+  - **May NOT** emit events, enqueue jobs, call external systems (those are use-case concerns — ADR-003).
+  - **Mandatory API boundary** (ADR-9) — controllers/use cases call services, never repositories directly.
+- **Use Case** — business workflow with side effects. Composes multiple services (including across domains). Owns the transaction for cross-domain writes. Emits events, enqueues jobs, calls external ports, invokes LLM/agents.
 - **Controller** — thin REST adapter (NestJS `@Controller`). Calls use cases only. tRPC and MCP are planned extensions.
+
+**Cross-domain write pattern (EAV, junctions, workflows):** Use case composes service A + service B, opens a `db.transaction`, passes the same `tx` handle to each service call. Each service still only writes its own domain; atomicity comes from the shared transaction. This is why `CrmEntityService<T>` was dropped — EAV dual-write belongs in a use case composing `OpportunityService + FieldValueService`, not in a service-layer mixin that would reach across domains.
 
 **Entity families** (from `@pattern-stack/codegen` — each has a repository + service base class):
 - **synced** — CRM-synced entities with `findByExternalId`, `syncUpsert`, `findAllByUserId`. Used by: opportunity, account, contact.
@@ -125,10 +132,12 @@ just gen-all         # Generate all domain modules
 - No facade layer — barrel exports in `use-cases/index.ts` provide discoverability
 - Every operation (read + write) goes through a use case — uniform contract
 - Read use cases are generated one-liners — codegen handles the boilerplate
-- Cross-domain writes MUST go through use cases composing multiple services
-- Services may read any repo, write only their own domain
+- **Cross-domain writes MUST go through use cases composing multiple services** (no service-to-service cross-domain writes; no service-to-repo cross-domain writes). Use case opens the transaction and passes `tx` to each service call.
+- **Services: multi-repo reads OK; same-domain service-to-service OK; cross-domain writes never.**
 - Hexagonal ports for ALL external systems (CRM, LLM, storage, etc.)
 - Canonical CRM schemas define the sales-expert field model, providers are adapters
 - Mandatory service layer (ADR-9) — presentation never calls repos directly
-- Single `fields` bag from CRM adapters — service layer routes to entity columns + EAV
+- Single `fields` bag from CRM adapters — **the use case** splits `{ fields, ...core }` and routes to the entity service + `FieldValueService` in one transaction (ADR-13 revised)
+- **EAV reads live on the service as paired methods** (`findById` / `findByIdWithFields`, `list` / `listWithFields`). Service reads `FieldValueRepository` directly (cross-domain read is allowed at the service layer per ADR-004). Two concrete return types beat one method with a flag — better autocomplete, cleaner codegen.
 - EAV handles dynamic/custom fields; dimension sets will structure high-value field groups later
+- YAML drives everything: `eav: true` on an entity makes codegen emit the paired read methods + the compound-write use cases automatically (pairs with upstream codegen-patterns PR #52's `generate.writes` flag)

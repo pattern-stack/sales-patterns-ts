@@ -143,7 +143,7 @@ We display their stage in the UI (it's what they know). We use our canonical sta
 
 **Decision:** Adapters produce `fields: Record<string, unknown>` — one unified bag of all provider-keyed fields. No coreFields/customFields split.
 
-**Reasoning:** The adapter doesn't know about our storage model. It maps CRM fields to canonical properties (typed) and passes everything else through. The service layer handles routing: core fields go to entity table columns AND EAV (because the frontend reads from EAV), everything else goes to EAV only.
+**Reasoning:** The adapter doesn't know about our storage model. It maps CRM fields to canonical properties (typed) and passes everything else through. **A use case splits `{ fields, ...core }` and routes core fields to the entity service (table columns) and the rest to `FieldValueService` (EAV), both in one transaction.** Services stay within their own domain; the use case is the cross-domain write coordinator (see ADR-13 revised for why this moved out of the service layer, and codegen-patterns ADR-003 + ADR-004 for the general rule).
 
 **Could revisit when:** We need the adapter to distinguish between "fields I'm confident about" and "fields I'm just passing through." But that's a confidence/quality concern, not a routing concern.
 
@@ -325,50 +325,73 @@ Both achieve the goal of eliminating duplicated upsert/EAV code. Option A feels 
 
 ## Layer 2: Domain Services
 
-### `CrmEntityService<T>`
+**REVISED 2026-04-18** — the earlier draft introduced `CrmEntityService<T>` that injected `EavFieldService` to perform dual-writes from the service. That violates codegen-patterns ADR-004 (services may not write to repositories outside their own domain, including via a sibling service). EAV dual-write is a cross-domain write; it belongs in a **use case** that composes the entity service and `FieldValueService`. See ADR-13 (revised) in `specs/2026-04-18-adr-13-14-eav-and-patterns.md`.
 
-The mandatory API boundary. Controllers and use cases call services, never repositories.
+### Concrete services stay single-domain (for writes)
+
+Each CRM service extends the generated `SyncedEntityService` from codegen, adds entity-specific write operations that only touch its own domain, and may also inject `FieldValueRepository` for merged reads (cross-domain reads are allowed at the service layer — see codegen-patterns ADR-004).
 
 ```typescript
-abstract class CrmEntityService<T, TRepo extends CrmEntityRepository<T>> {
+class OpportunityService extends SyncedEntityService<OpportunityRepository, Opportunity> {
   constructor(
-    protected readonly repo: TRepo,
-    protected readonly eavService: EavFieldService,
-    protected readonly entityType: FieldEntityType,
-  ) {}
+    repo: OpportunityRepository,
+    private readonly fieldValueRepo: FieldValueRepository,   // cross-domain READ — allowed
+  ) { super(repo); }
 
-  // ── Reads (with EAV merge) ──────────────────────────────
-  async findById(id: string): Promise<T | null>;
-  async findByIdWithFields(id: string, userId: string): Promise<(T & { fields: Record<string, unknown> }) | null>;
-  async listByUser(userId: string): Promise<T[]>;
-  async listByUserWithFields(userId: string): Promise<(T & { fields: Record<string, unknown> })[]>;
-
-  // ── Writes (delegates to repo, which handles EAV) ───────
-  async upsertFromSync(userId: string, records: unknown[]): Promise<T[]>;
-  async delete(id: string, userId: string): Promise<T | null>;
-}
-```
-
-**Concrete services add entity-specific operations:**
-
-```typescript
-class OpportunityService extends CrmEntityService<Opportunity, OpportunityRepository> {
+  // Plain reads (typed only) — inherited from base + entity-specific
   async findVisible(userId: string): Promise<Opportunity[]>;
+  // Merged reads (typed + EAV bag) — paired methods for autocomplete + concrete return types
+  async findByIdWithFields(id: string): Promise<(Opportunity & { fields: Record<string, unknown> }) | null>;
+  async listByUserWithFields(userId: string): Promise<(Opportunity & { fields: Record<string, unknown> })[]>;
+  // Own-aggregate writes
   async linkContacts(opportunityId: string, contactIds: string[], roles?: string[]): Promise<void>;
   async updateVisibility(userId: string, externalIds: string[], visible: boolean): Promise<void>;
   async appendEmailDomain(id: string, domain: string): Promise<void>;
 }
 
-class ContactService extends CrmEntityService<Contact, ContactRepository> {
+class ContactService extends SyncedEntityService<ContactRepository, Contact> {
   async findByEmails(emails: string[], userId: string): Promise<Contact[]>;
   async findByOpportunity(opportunityId: string): Promise<Contact[]>;
-  async linkToOpportunity(contactId: string, opportunityId: string, role?: string): Promise<void>;
+  async findByIdWithFields(id: string): Promise<(Contact & { fields: Record<string, unknown> }) | null>;
 }
 
-class AccountService extends CrmEntityService<Account, AccountRepository> {
+class AccountService extends SyncedEntityService<AccountRepository, Account> {
   async findOrCreate(userId: string, externalId: string, data: unknown): Promise<Account>;
+  async findByIdWithFields(id: string): Promise<(Account & { fields: Record<string, unknown> }) | null>;
 }
 ```
+
+**Two read methods, not one with a flag.** `findById` returns a typed `Opportunity`; `findByIdWithFields` returns `Opportunity & { fields }`. Concrete return types, clean autocomplete, no conditional-type gymnastics. Codegen emits the `WithFields` pair automatically when `eav: true` is set on the entity YAML.
+
+### EAV dual-write lives in use cases
+
+Writes cross domains (`opportunities` + `field_values`), so they require a use case:
+
+```typescript
+@Injectable()
+export class CreateOpportunityUseCase {
+  constructor(
+    private readonly opportunities: OpportunityService,
+    private readonly fields: FieldValueService,
+    @Inject(DRIZZLE_DB) private readonly db: DrizzleDB,
+  ) {}
+
+  async execute(dto: CreateOpportunityDto & { fields?: Record<string, unknown> }) {
+    return this.db.transaction(async (tx) => {
+      const { fields, ...core } = dto;
+      const opp = await this.opportunities.create(core, tx);
+      if (fields) {
+        await this.fields.upsertValues(toEavRows(opp.id, 'opportunity', fields), tx);
+      }
+      return opp;
+    });
+  }
+}
+```
+
+Same shape for `UpdateOpportunityUseCase`. EAV merge on reads (e.g. `FindOpportunityWithFieldsUseCase`) follows the same pattern — the use case reads both services and merges.
+
+**Codegen YAML drives this.** Declaring `eav: true` + `use_cases: { create: { compose: [opportunity, field_value], transactional: true, eav_bag_field: fields } }` makes codegen emit the compound-write use case above. Pairs with upstream PR `pattern-stack/codegen-patterns#52` (`generate.writes` flag).
 
 ---
 
