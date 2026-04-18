@@ -9,6 +9,10 @@ entity:
   family: synced
   folder_structure: nested
 
+# EAV dual-write (ADR-13) — codegen emits compound create/update use cases
+# + paired findByIdWithFields/listWithFields reads + /with-fields routes.
+eav: true
+
 fields:
   user_id:
     type: uuid
