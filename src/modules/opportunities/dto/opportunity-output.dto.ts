@@ -7,7 +7,7 @@ export const OpportunityOutputSchema = z.object({
   name: z.string(),
   stageName: z.string().nullable(),
   canonicalState: z.enum(['qualifying', 'developing', 'proposing', 'negotiating', 'closed_won', 'closed_lost']).nullable(),
-  amount: z.coerce.number().nullable(),
+  amount: z.coerce.string().nullable(),
   currency: z.string().nullable(),
   closeDate: z.coerce.date().nullable(),
   closedAt: z.coerce.date().nullable(),

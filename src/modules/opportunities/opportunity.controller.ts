@@ -60,7 +60,7 @@ export class OpportunityController {
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string): Promise<Opportunity | null> {
+  async remove(@Param('id') id: string): Promise<void> {
     return this.deleteUseCase.execute(id);
   }
 

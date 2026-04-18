@@ -60,7 +60,7 @@ export class ContactController {
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string): Promise<Contact | null> {
+  async remove(@Param('id') id: string): Promise<void> {
     return this.deleteUseCase.execute(id);
   }
 

@@ -60,7 +60,7 @@ export class AccountController {
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string): Promise<Account | null> {
+  async remove(@Param('id') id: string): Promise<void> {
     return this.deleteUseCase.execute(id);
   }
 
