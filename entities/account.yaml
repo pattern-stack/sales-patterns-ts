@@ -1,0 +1,82 @@
+# Canonical CRM entity: Account (company)
+# Per CRM Sync Engine Overhaul ADR-1.
+# Self-referencing parent_account_id supports unlimited account hierarchy (ADR-5).
+
+entity:
+  name: account
+  plural: accounts
+  table: accounts
+  family: synced
+  folder_structure: nested
+
+fields:
+  user_id:
+    type: uuid
+    required: true
+    index: true
+
+  name:
+    type: string
+    required: true
+    max_length: 255
+    index: true
+    ui_label: "Account Name"
+    ui_importance: primary
+
+  website:
+    type: string
+    nullable: true
+    max_length: 512
+    ui_label: "Website"
+    ui_type: url
+
+  industry:
+    type: string
+    nullable: true
+    max_length: 128
+
+  email_domain:
+    type: string
+    nullable: true
+    max_length: 255
+    index: true
+
+  parent_account_id:
+    type: uuid
+    nullable: true
+    index: true
+    foreign_key: accounts.id
+    ui_label: "Parent Account"
+
+  is_visible:
+    type: boolean
+    required: true
+    default: true
+
+behaviors:
+  - timestamps
+  - soft_delete
+  - external_id_tracking
+
+relationships:
+  parent_account:
+    type: belongs_to
+    target: account
+    foreign_key: parent_account_id
+
+  contacts:
+    type: has_many
+    target: contact
+    foreign_key: account_id
+
+  opportunities:
+    type: has_many
+    target: opportunity
+    foreign_key: account_id
+
+queries:
+  - by: [user_id]
+  - by: [user_id, parent_account_id]
+  - by: [user_id, email_domain]
+  - by: [user_id, external_id]
+    unique: true

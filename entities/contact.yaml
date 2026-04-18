@@ -1,0 +1,67 @@
+# Canonical CRM entity: Contact (person stakeholder)
+# Per CRM Sync Engine Overhaul ADR-1.
+
+entity:
+  name: contact
+  plural: contacts
+  table: contacts
+  family: synced
+  folder_structure: nested
+
+fields:
+  user_id:
+    type: uuid
+    required: true
+    index: true
+
+  account_id:
+    type: uuid
+    nullable: true
+    index: true
+    foreign_key: accounts.id
+
+  first_name:
+    type: string
+    nullable: true
+    max_length: 128
+
+  last_name:
+    type: string
+    required: true
+    max_length: 128
+    ui_importance: primary
+
+  email:
+    type: string
+    nullable: true
+    max_length: 255
+    index: true
+    ui_type: email
+
+  phone:
+    type: string
+    nullable: true
+    max_length: 64
+
+  title:
+    type: string
+    nullable: true
+    max_length: 255
+
+behaviors:
+  - timestamps
+  - soft_delete
+  - external_id_tracking
+
+relationships:
+  account:
+    type: belongs_to
+    target: account
+    foreign_key: account_id
+
+queries:
+  - by: [user_id]
+  - by: [user_id, account_id]
+  - by: [user_id, email]
+  - by: [user_id, external_id]
+    unique: true

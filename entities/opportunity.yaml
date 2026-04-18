@@ -1,0 +1,97 @@
+# Canonical CRM entity: Opportunity (deal)
+# Per CRM Sync Engine Overhaul ADR-1.
+# canonical_state preserves our 6-state taxonomy (ADR-2). stage_name is the provider's exact stage.
+
+entity:
+  name: opportunity
+  plural: opportunities
+  table: opportunities
+  family: synced
+  folder_structure: nested
+
+fields:
+  user_id:
+    type: uuid
+    required: true
+    index: true
+
+  account_id:
+    type: uuid
+    nullable: true
+    index: true
+    foreign_key: accounts.id
+
+  name:
+    type: string
+    required: true
+    max_length: 255
+    ui_importance: primary
+
+  stage_name:
+    type: string
+    nullable: true
+    max_length: 128
+    ui_label: "CRM Stage"
+
+  canonical_state:
+    type: enum
+    choices: [qualifying, developing, proposing, negotiating, closed_won, closed_lost]
+    nullable: true
+    index: true
+
+  amount:
+    type: decimal
+    nullable: true
+    ui_type: money
+
+  currency:
+    type: string
+    nullable: true
+    max_length: 3
+    default: "USD"
+
+  close_date:
+    type: date
+    nullable: true
+
+  closed_at:
+    type: datetime
+    nullable: true
+
+  is_closed:
+    type: boolean
+    required: true
+    default: false
+
+  is_won:
+    type: boolean
+    required: true
+    default: false
+
+  owner_external_id:
+    type: string
+    nullable: true
+    max_length: 64
+
+  is_visible:
+    type: boolean
+    required: true
+    default: true
+
+behaviors:
+  - timestamps
+  - soft_delete
+  - external_id_tracking
+
+relationships:
+  account:
+    type: belongs_to
+    target: account
+    foreign_key: account_id
+
+queries:
+  - by: [user_id]
+  - by: [user_id, account_id]
+  - by: [user_id, canonical_state]
+  - by: [user_id, external_id]
+    unique: true

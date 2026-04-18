@@ -1,0 +1,52 @@
+# Opportunity ↔ Contact Junction (Stakeholder Map)
+# Per ADR-6 (associations are first-class) and ADR-11 (temporal junctions).
+# A contact's role on a deal is deal-specific — same person can be champion on
+# one opportunity and end-user on another. Temporal bounds enable Jolt Effect
+# engagement-drop detection.
+
+relationship:
+  name: opportunity_contact
+  table: opportunity_contacts
+  from: contact
+  to: opportunity
+
+  # Deal role types — nouns describing the contact's role in this opportunity.
+  types:
+    - champion
+    - blocker
+    - decision_maker
+    - influencer
+    - evaluator
+    - economic_buyer
+    - end_user
+    - coach
+
+  temporal: true
+  sourced: true
+
+fields:
+  is_primary:
+    type: boolean
+    nullable: true
+    default: false
+
+  engagement_level:
+    type: enum
+    choices: [active, passive, ghosting, unknown]
+    nullable: true
+
+  sentiment:
+    type: enum
+    choices: [supportive, neutral, resistant, unknown]
+    nullable: true
+
+  external_id:
+    type: string
+    nullable: true
+    max_length: 128
+
+queries:
+  - by: [contact_id]
+  - by: [opportunity_id]
+  - by: [opportunity_id, type]
+  - by: [contact_id, type]
