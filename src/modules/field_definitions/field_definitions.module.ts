@@ -1,3 +1,14 @@
+/**
+ * HAND-EXTENDED GENERATED FILE
+ *
+ * Codegen generates this module. Hand-added: `FieldDefinitionRepository`
+ * to the `exports` array so FieldValuesModule can import this module and
+ * resolve the repo via normal DI — the EAV subsystem has a legitimate
+ * cross-module read dependency (FieldValueService -> FieldDefinitionRepository)
+ * that ADR-002's "only service is exported" rule does not anticipate.
+ *
+ * See: docs/hand-extended-generated-files.md
+ */
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@shared/database/database.module';
 
@@ -9,11 +20,7 @@ import { ListFieldDefinitionsUseCase } from './use-cases/list-field_definitions.
 import { declarativeQueryClasses } from './use-cases/declarative-queries';
 
 @Module({
-  imports: [
-    DatabaseModule,
-    // TODO: Add subsystem modules as needed (EventsSubsystemModule, IntegrationsSubsystemModule, etc.)
-    // Cross-domain modules from relationships:
-  ],
+  imports: [DatabaseModule],
   controllers: [FieldDefinitionController],
   providers: [
     FieldDefinitionRepository,
@@ -22,6 +29,8 @@ import { declarativeQueryClasses } from './use-cases/declarative-queries';
     ListFieldDefinitionsUseCase,
     ...declarativeQueryClasses,
   ],
-  exports: [FieldDefinitionService],  // Only service is exported (ADR-002)
+  // Repository is exported so FieldValuesModule can inject it into the
+  // extended FieldValueService (A0.5). Service still exported per ADR-002.
+  exports: [FieldDefinitionService, FieldDefinitionRepository],
 })
 export class FieldDefinitionsModule {}
