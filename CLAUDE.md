@@ -81,6 +81,8 @@ just gen-all         # Generate all entity modules
 
 See `.claude/primitives/codegen/clean-lite-ps.md` for the full YAML schema reference.
 
+Generated files that have been hand-extended (preserved on regen) are tracked in `docs/hand-extended-generated-files.md`. Add an entry there when you extend a generated file, and put a `HAND-EXTENDED GENERATED FILE` banner at the top of the file.
+
 ## Project Structure
 
 ```
