@@ -23,7 +23,7 @@ export const opportunities = pgTable(
     canonicalState: text('canonical_state'),
     amount: numeric('amount'),
     currency: text('currency'),
-    closeDate: date('close_date'),
+    closeDate: date('close_date', { mode: 'date' }),
     closedAt: timestamp('closed_at'),
     isClosed: boolean('is_closed').notNull().default(false),
     isWon: boolean('is_won').notNull().default(false),
