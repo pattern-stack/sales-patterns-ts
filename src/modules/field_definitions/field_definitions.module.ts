@@ -21,7 +21,6 @@ import { declarativeQueryClasses } from './use-cases/declarative-queries';
     FindFieldDefinitionByIdUseCase,
     ListFieldDefinitionsUseCase,
     ...declarativeQueryClasses,
-    // TODO: Register hand-written use cases here
   ],
   exports: [FieldDefinitionService],  // Only service is exported (ADR-002)
 })

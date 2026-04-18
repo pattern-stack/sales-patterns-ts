@@ -1,22 +1,45 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
+import { DRIZZLE } from '@shared/constants/tokens';
+import type { DrizzleClient } from '@shared/types/drizzle';
+import { FieldValueService } from '../../field_values/field_value.service';
 import { OpportunityService } from '../opportunity.service';
-import type { Opportunity } from '../opportunity.entity';
 import type { CreateOpportunityDto } from '../dto/create-opportunity.dto';
+import type { Opportunity } from '../opportunity.entity';
 
+/**
+ * EAV compound-write use case (ADR-13).
+ *
+ * Splits `{ fields, ...core }` from the DTO and persists both halves in a
+ * single transaction: core columns go to the opportunity table via
+ * OpportunityService, dynamic `fields` go to `field_values` via
+ * FieldValueService.upsertFieldsTransactional (which owns the
+ * FieldDefinition lookup internally). Atomicity comes from the shared tx;
+ * each service still only writes its own domain.
+ */
 @Injectable()
 export class CreateOpportunityUseCase {
-  constructor(private readonly service: OpportunityService) {}
+  constructor(
+    private readonly opportunities: OpportunityService,
+    private readonly fields: FieldValueService,
+    @Inject(DRIZZLE) private readonly db: DrizzleClient,
+  ) {}
 
-  execute(input: CreateOpportunityDto): Promise<Opportunity> {
-    // Drizzle `numeric` round-trips as a string; `date` round-trips as an
-    // ISO date string. The generated DTO coerces to number/Date respectively,
-    // so we normalize here before handing to the repository.
-    const { amount, closeDate, ...rest } = input;
-    const normalized: Partial<Opportunity> = {
-      ...rest,
-      amount: amount === null || amount === undefined ? null : String(amount),
-      closeDate: closeDate === null || closeDate === undefined ? null : closeDate.toISOString().slice(0, 10),
-    };
-    return this.service.create(normalized);
+  async execute(
+    dto: CreateOpportunityDto & { fields?: Record<string, unknown> },
+  ): Promise<Opportunity> {
+    return this.db.transaction(async (tx) => {
+      const { fields, ...core } = dto;
+      const entity = await this.opportunities.create(core as CreateOpportunityDto, tx);
+      if (fields && Object.keys(fields).length > 0) {
+        await this.fields.upsertFieldsTransactional(
+          'opportunity',
+          entity.id,
+          core.userId,
+          fields,
+          tx,
+        );
+      }
+      return entity;
+    });
   }
 }

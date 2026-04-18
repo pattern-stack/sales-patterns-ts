@@ -1,0 +1,35 @@
+# Pattern Stack Configuration
+# Project: dealbrain-v2
+
+project: dealbrain-v2
+
+# Port offset is auto-assigned from global registry
+# Override with: port_offset: 100
+
+services:
+  postgres:
+    enabled: true
+  redis:
+    enabled: true
+  minio:
+    enabled: false
+
+apps:
+  backend:
+    command: "bun src/main.ts"
+    port: 8000
+  frontend:
+    command: "npm run dev"
+    working_dir: "frontend"
+    port: 3000
+
+# secrets:
+#   backend: local  # "local" | "keychain" | "1password"
+#   # onepassword:
+#   #   vault: Development
+
+codegen:
+  engine: ../../Projects/codegen-patterns
+  runtime: bun
+  entities_dir: entities
+  templates_dir: ../../Projects/codegen-patterns/templates

@@ -1,13 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { AccountService } from '../account.service';
+import type { Account } from '../account.entity';
 
 @Injectable()
 export class DeleteAccountUseCase {
   constructor(private readonly service: AccountService) {}
 
-  async execute(id: string): Promise<void> {
-    const existing = await this.service.findById(id);
-    if (!existing) throw new NotFoundException(`Account ${id} not found`);
-    await this.service.delete(id);
+  async execute(id: string): Promise<Account | null> {
+    return this.service.delete(id);
   }
 }

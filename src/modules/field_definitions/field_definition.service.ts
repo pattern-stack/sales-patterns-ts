@@ -15,7 +15,9 @@ export class FieldDefinitionService extends WithAnalytics(
   @Optional() @Inject(EVENT_BUS)
   protected override eventBus: any = undefined;
 
-  constructor(protected readonly repository: FieldDefinitionRepository) {
+  constructor(
+    protected readonly repository: FieldDefinitionRepository,
+  ) {
     super(repository);
   }
 
@@ -25,4 +27,5 @@ export class FieldDefinitionService extends WithAnalytics(
   // Inherited from MetadataEntityService:
   //   findById, findByIds, list, count, exists, create, update, delete
   //   findByEntityIdAndType, listByEntityId, listHistoryByEntityId
+
 }

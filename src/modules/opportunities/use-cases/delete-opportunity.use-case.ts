@@ -1,13 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { OpportunityService } from '../opportunity.service';
+import type { Opportunity } from '../opportunity.entity';
 
 @Injectable()
 export class DeleteOpportunityUseCase {
   constructor(private readonly service: OpportunityService) {}
 
-  async execute(id: string): Promise<void> {
-    const existing = await this.service.findById(id);
-    if (!existing) throw new NotFoundException(`Opportunity ${id} not found`);
-    await this.service.delete(id);
+  async execute(id: string): Promise<Opportunity | null> {
+    return this.service.delete(id);
   }
 }

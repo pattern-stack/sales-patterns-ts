@@ -9,6 +9,11 @@ entity:
   family: metadata
   folder_structure: nested
 
+# EAV metadata — no REST write endpoints; writes flow through the
+# compound FieldValueService methods (upsertFieldsTransactional).
+generate:
+  writes: false
+
 fields:
   entity_type:
     type: enum
