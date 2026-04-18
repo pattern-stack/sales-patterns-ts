@@ -14,7 +14,7 @@
       "@modules/*": ["./src/modules/*"],
       "@generated/*": ["./src/generated/*"]
     },
-    "types": ["node", "bun"]
+    "types": ["node"]
   },
   "include": [
     "src/**/*",
