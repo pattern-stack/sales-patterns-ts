@@ -48,3 +48,32 @@ export {
   CRM_ADAPTER_DOMAINS,
   type CrmAdapterDomain,
 } from './constants/adapter-domains';
+
+// ── Provider clients (B2) ────────────────────────────────────────
+export {
+  SalesforceRestClient,
+  SalesforceBulkClient,
+  SalesforceSessionExpiredError,
+  SalesforceApiException,
+} from './clients';
+export type {
+  SalesforceRestClientOptions,
+  QueryOptions,
+  SalesforceBulkClientOptions,
+  CreateJobInput,
+  SalesforceCredentials,
+  SalesforceRecord,
+  SalesforceQueryResponse,
+  SalesforceDescribeResponse,
+  SalesforceDescribeGlobalResponse,
+  SalesforceFieldDescriptor,
+  SalesforceRecordTypeInfo,
+  SalesforceChildRelationship,
+  SalesforceCreateResponse,
+  SalesforceApiError,
+  BulkJob,
+  BulkJobStatus,
+  BulkJobState,
+  BulkOperation,
+  BulkResult,
+} from './clients';
