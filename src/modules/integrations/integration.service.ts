@@ -57,6 +57,23 @@ export class IntegrationService extends WithAnalytics(
     return { ...row, accessToken, refreshToken };
   }
 
+  /**
+   * Fetch by id with tokens decrypted. Sister of
+   * findByUserAndProviderDecrypted — auth strategy calls this path because
+   * IAuthStrategy.resolve takes integrationId.
+   */
+  async findByIdDecrypted(
+    integrationId: string,
+  ): Promise<DecryptedIntegration | null> {
+    const row = await this.repository.findById(integrationId);
+    if (!row) return null;
+    const accessToken = await this.encryptionKey.decrypt(row.accessToken);
+    const refreshToken = row.refreshToken
+      ? await this.encryptionKey.decrypt(row.refreshToken)
+      : null;
+    return { ...row, accessToken, refreshToken };
+  }
+
   /** Encrypt a token for storage. Use cases call this before persisting. */
   async encryptToken(plaintext: string): Promise<string> {
     return this.encryptionKey.encrypt(plaintext);
