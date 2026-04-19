@@ -1,27 +1,38 @@
 /**
  * Write surface for the generic orchestrator. One per canonical entity type.
  *
- * Implementations compose the entity's service + (when `eav: true`)
- * FieldValueService inside a single transaction, splitting `{ fields, ...core }`
- * as the adapter delivered it. Per spec §3 and ADR-13-revised.
+ * **Shape contract:** the sink speaks the *canonical* T externally —
+ * `findByExternalId` returns a canonical-shaped view of local state (columns
+ * projected to canonical field names) so the differ compares like-for-like
+ * against `change.record` from the adapter. Internal DB mapping
+ * (canonical → local write, EAV dual-write, FK resolution) stays inside
+ * the sink implementation.
  *
- * The orchestrator calls `findByExternalId` for the diff, then
- * `upsertByExternalId` to apply. Both must address rows by provider id,
- * not local uuid.
+ * Implementations compose the entity's service + (when the entity has EAV)
+ * FieldValueService inside a single transaction. Per spec §3 and ADR-13-revised.
  */
-export interface ISyncSink<T extends { externalId?: string | null }> {
-  /** Local state or null. Used by the differ. */
-  findByExternalId(externalId: string): Promise<T | null>;
+export interface ISyncSink<TCanonical> {
+  /**
+   * Canonical-shaped view of local state, or null when no local row exists.
+   * Called once per change to source the diff's "before" side.
+   */
+  findByExternalId(userId: string, externalId: string): Promise<TCanonical | null>;
 
   /**
-   * Insert or update by external_id. Returns the saved canonical record.
-   * Implementations must:
-   *   - run inside a single DB transaction when the entity has EAV fields
-   *   - split `{ fields, ...core }` from `record` if T has the `fields` bag
-   *   - set `provider` / `external_id` / `user_id` from the record
+   * Insert-or-update by external_id. Must:
+   *   - run its EAV dual-write in a single transaction when the entity has `fields`
+   *   - resolve FK references (e.g. account_id from accountExternalId) via a repository lookup
+   *   - stamp `user_id` and `provider` from caller / context
+   *   - tolerate re-entry (same record twice in a window = noop)
+   *
+   * Returns the local row id and the canonical projection of the saved row
+   * (so the orchestrator can record it on `sync_run_items.local_id`).
    */
-  upsertByExternalId(record: T & { userId: string }): Promise<T>;
+  upsertByExternalId(
+    userId: string,
+    record: TCanonical,
+  ): Promise<{ id: string; saved: TCanonical }>;
 
-  /** Soft-delete by external_id. Called on `Change.operation === 'deleted'`. */
-  softDeleteByExternalId(externalId: string, userId: string): Promise<void>;
+  /** Soft-delete by external_id. Called when Change.operation === 'deleted'. */
+  softDeleteByExternalId(userId: string, externalId: string): Promise<{ id: string } | null>;
 }

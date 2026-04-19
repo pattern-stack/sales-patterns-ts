@@ -16,7 +16,7 @@ import type { SyncAction, SyncRunRecorderService } from './sync-run-recorder.ser
  */
 type CrmEntityType = 'opportunity' | 'account' | 'contact';
 
-export interface ExecuteSyncInput<T extends { externalId?: string | null; userId?: string }> {
+export interface ExecuteSyncInput<T> {
   /** The subscription row that owns this run's cursor. */
   subscription: SyncSubscription;
   /** Typed change stream — where the data comes from. */
@@ -77,9 +77,7 @@ export interface ExecuteSyncResult {
  * transactional outbox pattern (events subsystem), emitted on commit by the
  * sink/service layer. Phase 2+ wires the emit.
  */
-export class ExecuteSyncUseCase<
-  T extends { externalId?: string | null; userId?: string },
-> {
+export class ExecuteSyncUseCase<T extends Record<string, unknown>> {
   async execute(input: ExecuteSyncInput<T>): Promise<ExecuteSyncResult> {
     const {
       subscription,
@@ -145,8 +143,8 @@ export class ExecuteSyncUseCase<
 
           // 2. Delete path
           if (change.operation === 'deleted') {
-            const existing = await sink.findByExternalId(change.externalId);
-            if (existing === null) {
+            const deleted = await sink.softDeleteByExternalId(userId, change.externalId);
+            if (deleted === null) {
               counts.noop += 1;
               await recorder.recordItem(run.id, {
                 entityType,
@@ -157,45 +155,37 @@ export class ExecuteSyncUseCase<
               });
               continue;
             }
-            await sink.softDeleteByExternalId(change.externalId, userId);
             counts.deleted += 1;
             await recorder.recordItem(run.id, {
               entityType,
               externalId: change.externalId,
-              localId: (existing as { id?: string }).id ?? null,
+              localId: deleted.id,
               operation: 'deleted',
-              changedFields: deleteDiffFromExisting(existing),
-              title: extractTitle(existing),
+              changedFields: deleteDiffFromExisting(change.record as Record<string, unknown>),
+              title: extractTitle(change.record),
             });
             continue;
           }
 
           // 3. Diff new-vs-existing
-          const existing = await sink.findByExternalId(change.externalId);
-          const diffOrNoop = differ.diff(
-            existing as T | null,
-            change.record,
-            change.providerChangedFields,
-          );
+          const existing = await sink.findByExternalId(userId, change.externalId);
+          const diffOrNoop = differ.diff(existing, change.record, change.providerChangedFields);
 
           if (diffOrNoop === 'noop') {
             counts.noop += 1;
             await recorder.recordItem(run.id, {
               entityType,
               externalId: change.externalId,
-              localId: (existing as { id?: string } | null)?.id ?? null,
+              localId: null,
               operation: 'noop',
               changedFields: {},
-              title: extractTitle(existing),
+              title: extractTitle(existing ?? change.record),
             });
             continue;
           }
 
           // 4. Apply
-          const saved = await sink.upsertByExternalId({
-            ...change.record,
-            userId,
-          } as T & { userId: string });
+          const { id: localId, saved } = await sink.upsertByExternalId(userId, change.record);
 
           const operation = existing === null ? 'created' : 'updated';
           if (operation === 'created') counts.created += 1;
@@ -204,7 +194,7 @@ export class ExecuteSyncUseCase<
           await recorder.recordItem(run.id, {
             entityType,
             externalId: change.externalId,
-            localId: (saved as { id?: string }).id ?? null,
+            localId,
             operation,
             changedFields: diffOrNoop,
             title: extractTitle(saved),

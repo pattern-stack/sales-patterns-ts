@@ -5,6 +5,7 @@ import { GENERATED_MODULES } from './generated/modules';
 import { OpportunityContactsHandModule } from './modules/opportunity_contacts/opportunity_contacts.hand.module';
 import { SearchModule } from './modules/search/search.module';
 import { CrmModule } from './modules/crm/crm.module';
+import { CrmSyncModule } from './modules/crm/sync/crm-sync.module';
 
 /**
  * AppModule — wires DatabaseModule (global) + the GENERATED_MODULES barrel
@@ -26,6 +27,7 @@ import { CrmModule } from './modules/crm/crm.module';
     OpportunityContactsHandModule,
     ...GENERATED_MODULES,
     CrmModule,
+    CrmSyncModule,
   ],
 })
 export class AppModule {}

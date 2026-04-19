@@ -329,6 +329,7 @@ import {
     SYNC_SUBSCRIPTION_STORE,
     LOOPBACK_FINGERPRINT_STORE,
     CRM_AUTH_STRATEGY,
+    SalesforceCrmAdapter,
     SyncCrmEntitiesUseCase,
     WriteCrmFieldUseCase,
     SyncCrmSchemaUseCase,

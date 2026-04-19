@@ -22,6 +22,13 @@ const DEFAULT_IGNORE = [
   'updatedAt',
   'deletedAt',
   'providerMetadata',
+  'providerMetadataRaw',
+  // Canonical-sync metadata — bumps on every sync even when no semantic change
+  'type',
+  'lastModifiedAt',
+  // Phase 1 scope: skip EAV bag diffing; covered once schema-sync + EAV merge
+  // lands (see smoke-test findings D13)
+  'fields',
 ] as const;
 
 export class DeepEqualDiffer<T extends Record<string, unknown>> implements IFieldDiffer<T> {

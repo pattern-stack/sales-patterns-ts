@@ -1,60 +1,81 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { sql } from 'drizzle-orm';
 import { AppModule } from '../src/app.module';
-import { DRIZZLE, type DrizzleDB } from '../src/shared/database/database.module';
-import { SyncCrmEntitiesUseCase } from '../src/modules/crm/use-cases/sync-crm-entities.use-case';
+import { SyncSubscriptionService } from '../src/modules/sync_subscriptions/sync_subscription.service';
+import { SyncSubscriptionRepository } from '../src/modules/sync_subscriptions/sync_subscription.repository';
+import {
+  SalesforceAccountPollStrategy,
+  SalesforceContactPollStrategy,
+  SalesforceOpportunityPollStrategy,
+} from '../src/modules/crm/sync/strategies/salesforce-poll.strategy';
+import {
+  AccountSyncSink,
+  ContactSyncSink,
+  OpportunitySyncSink,
+} from '../src/modules/crm/sync/sinks';
+import { PostgresCursorStore } from '../src/modules/crm/sync/stores/postgres-cursor.store';
+import { SyncRunRecorderService } from '../src/modules/crm/sync/orchestration/sync-run-recorder.service';
+import { ExecuteSyncUseCase } from '../src/modules/crm/sync/orchestration/execute-sync.use-case';
+import { DeepEqualDiffer } from '../src/modules/crm/sync/orchestration/deep-equal-differ';
+import type { SyncSubscription } from '../src/modules/sync_subscriptions/sync_subscription.entity';
+import type { IChangeSource, ISyncSink } from '../src/modules/crm/sync/protocols';
 
 const USER_ID = process.env.SYNC_USER_ID ?? '11111111-1111-1111-1111-111111111111';
-const INTEGRATION_ID = process.env.SYNC_INTEGRATION_ID ?? 'stub-integration';
+const INTEGRATION_ID =
+  process.env.SYNC_INTEGRATION_ID ?? 'd67f5a3c-0b92-443f-970f-6058a3fea242';
 const PROVIDER = process.env.SYNC_PROVIDER ?? 'salesforce-crm';
+const ADAPTER = 'salesforce-poll';
+const DOMAINS = ['account', 'contact', 'opportunity'] as const;
 
-type Row = Record<string, unknown>;
-
-const IGNORE_FIELDS = new Set(['updated_at', 'created_at', 'provider_metadata']);
-
-const TABLES = [
-  { label: 'opportunity', table: 'opportunities', titleCol: 'name' },
-  { label: 'account', table: 'accounts', titleCol: 'name' },
-  { label: 'contact', table: 'contacts', titleCol: 'first_name' },
-] as const;
-
-async function snapshot(db: DrizzleDB, table: string): Promise<Map<string, Row>> {
-  const result = await db.execute(
-    sql.raw(`SELECT * FROM ${table} WHERE provider = '${PROVIDER}'`),
+async function ensureSubscription(
+  subRepo: SyncSubscriptionRepository,
+  subSvc: SyncSubscriptionService,
+  domain: string,
+  integrationId: string,
+): Promise<SyncSubscription> {
+  const existing = await subRepo.findByIntegrationIdAndAdapterAndDomain(
+    integrationId,
+    ADAPTER,
+    domain,
   );
-  const list = (result as { rows?: Row[] }).rows ?? (result as unknown as Row[]);
-  const map = new Map<string, Row>();
-  for (const r of list) {
-    const ext = r.external_id as string | null;
-    if (ext) map.set(ext, r);
-  }
-  return map;
+  if (existing.length > 0) return existing[0];
+  return subSvc.create({
+    integrationId,
+    adapter: ADAPTER,
+    domain,
+    enabled: true,
+  });
 }
 
-function diffRow(before: Row | undefined, after: Row): Record<string, { from: unknown; to: unknown }> {
-  const diff: Record<string, { from: unknown; to: unknown }> = {};
-  if (!before) return diff;
-  for (const key of Object.keys(after)) {
-    if (IGNORE_FIELDS.has(key)) continue;
-    const a = after[key];
-    const b = before[key];
-    if (a instanceof Date || b instanceof Date) {
-      if (String(a) !== String(b)) diff[key] = { from: b, to: a };
-      continue;
-    }
-    if (JSON.stringify(a) !== JSON.stringify(b)) {
-      diff[key] = { from: b, to: a };
-    }
-  }
-  return diff;
-}
+async function runDomain<T extends Record<string, unknown>>(
+  app: Awaited<ReturnType<typeof NestFactory.createApplicationContext>>,
+  domain: string,
+  source: IChangeSource<T>,
+  sink: ISyncSink<T>,
+  integrationId: string,
+): Promise<void> {
+  const subRepo = app.get(SyncSubscriptionRepository);
+  const subSvc = app.get(SyncSubscriptionService);
+  const recorder = app.get(SyncRunRecorderService);
+  const cursors = app.get(PostgresCursorStore);
+  const sub = await ensureSubscription(subRepo, subSvc, domain, integrationId);
 
-function formatValue(v: unknown): string {
-  if (v === null || v === undefined) return 'null';
-  if (v instanceof Date) return v.toISOString();
-  if (typeof v === 'string') return `"${v}"`;
-  return JSON.stringify(v);
+  console.log(`\n--- ${source.label} ---`);
+  const orchestrator = new ExecuteSyncUseCase<T>();
+  const result = await orchestrator.execute({
+    subscription: sub,
+    source,
+    sink,
+    differ: new DeepEqualDiffer<T>(),
+    recorder,
+    cursors,
+    action: 'manual',
+    provider: PROVIDER,
+    integrationId,
+    userId: USER_ID,
+  });
+  console.log(`  run_id=${result.runId}  status=${result.status}`);
+  console.log(`  counts: ${JSON.stringify(result.counts)}`);
 }
 
 async function main() {
@@ -62,85 +83,21 @@ async function main() {
     logger: ['error', 'warn'],
   });
   try {
-    const db = app.get<DrizzleDB>(DRIZZLE);
+    console.log(`\n[Phase 1 sync] user=${USER_ID} integration=${INTEGRATION_ID} provider=${PROVIDER}`);
 
-    console.log(`\n[phase 0 smoke] Sync for integration=${INTEGRATION_ID} provider=${PROVIDER}\n`);
+    const oppSrc = app.get(SalesforceOpportunityPollStrategy);
+    const accSrc = app.get(SalesforceAccountPollStrategy);
+    const conSrc = app.get(SalesforceContactPollStrategy);
+    const oppSink = app.get(OpportunitySyncSink);
+    const accSink = app.get(AccountSyncSink);
+    const conSink = app.get(ContactSyncSink);
 
-    const before = new Map<string, Map<string, Row>>();
-    for (const { label, table } of TABLES) {
-      before.set(label, await snapshot(db, table));
-    }
+    // Topological order: accounts first so contact.account_id / opp.account_id resolve
+    await runDomain(app, 'account', accSrc, accSink, INTEGRATION_ID);
+    await runDomain(app, 'contact', conSrc, conSink, INTEGRATION_ID);
+    await runDomain(app, 'opportunity', oppSrc, oppSink, INTEGRATION_ID);
 
-    const useCase = app.get(SyncCrmEntitiesUseCase);
-    const result = await useCase.execute({
-      integrationId: INTEGRATION_ID,
-      userId: USER_ID,
-      provider: PROVIDER,
-    });
-
-    const after = new Map<string, Map<string, Row>>();
-    for (const { label, table } of TABLES) {
-      after.set(label, await snapshot(db, table));
-    }
-
-    console.log('=== Upstream counts (adapter reported) ===');
-    console.log(JSON.stringify(result.counts, null, 2));
-
-    console.log('\n=== Local deltas (before → after) ===');
-    let totalCreated = 0;
-    let totalUpdated = 0;
-    let totalNoChange = 0;
-
-    for (const { label, titleCol } of TABLES) {
-      const b = before.get(label)!;
-      const a = after.get(label)!;
-
-      const created: string[] = [];
-      const updatedPairs: Array<{ ext: string; title: string; diff: Record<string, { from: unknown; to: unknown }> }> = [];
-      let noChange = 0;
-
-      for (const [ext, row] of a) {
-        const prev = b.get(ext);
-        if (!prev) {
-          created.push(ext);
-          continue;
-        }
-        const diff = diffRow(prev, row);
-        if (Object.keys(diff).length === 0) {
-          noChange += 1;
-        } else {
-          updatedPairs.push({ ext, title: String(row[titleCol] ?? ''), diff });
-        }
-      }
-
-      totalCreated += created.length;
-      totalUpdated += updatedPairs.length;
-      totalNoChange += noChange;
-
-      console.log(`\n${label}:  created=${created.length}  updated=${updatedPairs.length}  no_change=${noChange}`);
-
-      if (created.length > 0 && created.length <= 10) {
-        for (const ext of created) {
-          const row = a.get(ext)!;
-          console.log(`  + ${ext}  ${String(row[titleCol] ?? '')}`);
-        }
-      } else if (created.length > 10) {
-        console.log(`  + (${created.length} new rows — first 3)`);
-        for (const ext of created.slice(0, 3)) {
-          const row = a.get(ext)!;
-          console.log(`    ${ext}  ${String(row[titleCol] ?? '')}`);
-        }
-      }
-
-      for (const { ext, title, diff } of updatedPairs) {
-        console.log(`  ~ ${ext}  ${title}`);
-        for (const [field, { from, to }] of Object.entries(diff)) {
-          console.log(`      ${field}: ${formatValue(from)} → ${formatValue(to)}`);
-        }
-      }
-    }
-
-    console.log(`\nSummary: +${totalCreated} created   ~${totalUpdated} updated   =${totalNoChange} no_change`);
+    console.log('\n[Phase 1 sync] complete');
   } finally {
     await app.close();
   }
