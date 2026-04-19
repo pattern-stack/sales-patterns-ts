@@ -1,0 +1,51 @@
+# CRM reference data: Pipeline
+# Ordered sales pipeline container for stages (ADR-2).
+# Synced via adapter.describeStages() during schema sync (B6).
+
+entity:
+  name: pipeline
+  plural: pipelines
+  table: pipelines
+  family: base
+  folder_structure: nested
+
+fields:
+  user_id:
+    type: uuid
+    required: true
+    index: true
+
+  name:
+    type: string
+    required: true
+    max_length: 255
+    ui_label: "Pipeline Name"
+    ui_importance: primary
+
+  external_id:
+    type: string
+    required: false
+    max_length: 255
+    index: true
+    ui_label: "External ID"
+
+  provider:
+    type: string
+    required: false
+    max_length: 64
+    index: true
+
+  is_default:
+    type: boolean
+    required: false
+    default: false
+
+  display_order:
+    type: integer
+    required: false
+    default: 0
+
+behaviors:
+  - timestamps
+  - soft_delete
+  - user_tracking

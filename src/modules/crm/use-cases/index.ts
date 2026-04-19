@@ -32,3 +32,21 @@ export {
   type UpdateManyInput,
   type WriteCrmFieldUseCaseOptions,
 } from './write-crm-field.use-case';
+
+export {
+  SyncCrmSchemaUseCase,
+  type SyncCrmSchemaInput,
+  type SyncCrmSchemaResult,
+  type SyncCrmSchemaUseCaseOptions,
+} from './sync-crm-schema.use-case';
+
+export {
+  descriptorToFieldDefinition,
+  mapFieldDataType,
+  type FieldDataType,
+  type FieldDefinitionUpsertInput,
+  type FieldDefinitionSyncPort,
+  type PipelineSyncPort,
+  type StageSyncPort,
+  type RecordTypeSyncPort,
+} from './sync-crm-schema.contracts';

@@ -144,3 +144,21 @@ export type {
   LoopbackFingerprint,
   StubLoopbackFingerprintStoreOptions,
 } from './loopback';
+
+// ── Schema sync use case (B6) ────────────────────────────────────
+export {
+  SyncCrmSchemaUseCase,
+  descriptorToFieldDefinition,
+  mapFieldDataType,
+} from './use-cases';
+export type {
+  SyncCrmSchemaInput,
+  SyncCrmSchemaResult,
+  SyncCrmSchemaUseCaseOptions,
+  FieldDataType,
+  FieldDefinitionUpsertInput,
+  FieldDefinitionSyncPort,
+  PipelineSyncPort,
+  StageSyncPort,
+  RecordTypeSyncPort,
+} from './use-cases';

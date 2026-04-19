@@ -1,0 +1,68 @@
+# CRM reference data: Stage
+# Pipeline position with canonical state mapping (ADR-2, ADR-7).
+# Provider's exact name preserved for UI; canonical_state used for
+# analytics and cross-CRM comparison. Many-to-one mapping at onboarding.
+
+entity:
+  name: stage
+  plural: stages
+  table: stages
+  family: base
+  folder_structure: nested
+
+fields:
+  user_id:
+    type: uuid
+    required: true
+    index: true
+
+  pipeline_id:
+    type: uuid
+    required: true
+    index: true
+    ui_label: "Pipeline"
+
+  name:
+    type: string
+    required: true
+    max_length: 255
+    ui_label: "Stage Name"
+    ui_importance: primary
+
+  external_id:
+    type: string
+    required: false
+    max_length: 255
+    index: true
+    ui_label: "External ID"
+
+  canonical_state:
+    type: enum
+    choices: [qualifying, developing, proposing, negotiating, closed_won, closed_lost]
+    required: false
+    index: true
+    ui_label: "Canonical State"
+
+  display_order:
+    type: integer
+    required: true
+    default: 0
+
+  is_closed:
+    type: boolean
+    required: false
+    default: false
+
+  is_won:
+    type: boolean
+    required: false
+    default: false
+
+  probability:
+    type: decimal
+    required: false
+
+behaviors:
+  - timestamps
+  - soft_delete
+  - user_tracking
