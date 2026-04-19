@@ -9,6 +9,10 @@ import { ListIntegrationsUseCase } from './use-cases/list-integrations.use-case'
 import { CreateIntegrationUseCase } from './use-cases/create-integration.use-case';
 import { UpdateIntegrationUseCase } from './use-cases/update-integration.use-case';
 import { DeleteIntegrationUseCase } from './use-cases/delete-integration.use-case';
+import { ConnectIntegrationUseCase } from './use-cases/connect-integration.use-case';
+import { DisconnectIntegrationUseCase } from './use-cases/disconnect-integration.use-case';
+import { RefreshIntegrationUseCase } from './use-cases/refresh-integration.use-case';
+import { ListUserIntegrationsUseCase } from './use-cases/list-user-integrations.use-case';
 
 @Module({
   imports: [
@@ -25,7 +29,18 @@ import { DeleteIntegrationUseCase } from './use-cases/delete-integration.use-cas
     CreateIntegrationUseCase,
     UpdateIntegrationUseCase,
     DeleteIntegrationUseCase,
+    ConnectIntegrationUseCase,
+    DisconnectIntegrationUseCase,
+    RefreshIntegrationUseCase,
+    ListUserIntegrationsUseCase,
   ],
-  exports: [IntegrationService],  // Only service is exported (ADR-002)
+  exports: [
+    IntegrationService,
+    IntegrationRepository,
+    ConnectIntegrationUseCase,
+    DisconnectIntegrationUseCase,
+    RefreshIntegrationUseCase,
+    ListUserIntegrationsUseCase,
+  ],  // Only service is exported (ADR-002)
 })
 export class IntegrationsModule {}
