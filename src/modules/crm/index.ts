@@ -1,9 +1,10 @@
 /**
- * CRM port & canonical model surface (Stack B1).
+ * CRM port & canonical model surface (Stack B1) + Salesforce clients (B2).
  *
- * The entity graph, canonical models, and ICrmPort interface live here as the
- * domain contract. Provider adapters (Salesforce, HubSpot) implement ICrmPort
- * in their own modules. The NestJS CrmModule wiring lands in Stack B7.
+ * The entity graph, canonical models, and ICrmPort interface define the
+ * domain contract. Provider adapters (Salesforce B3, HubSpot Stack 3)
+ * implement ICrmPort in their own modules and consume the thin clients.
+ * The NestJS CrmModule wiring lands in Stack B7.
  */
 export type {
   CrmEntityType,
@@ -48,3 +49,27 @@ export {
   CRM_ADAPTER_DOMAINS,
   type CrmAdapterDomain,
 } from './constants/adapter-domains';
+
+// ── Provider clients (B2) ────────────────────────────────────────
+export {
+  SalesforceRestClient,
+  SalesforceBulkClient,
+  SalesforceSessionExpiredError,
+  SalesforceRateLimitError,
+  SalesforceApiException,
+  wrapJsforceError,
+} from './clients';
+export type {
+  SalesforceRestClientOptions,
+  QueryOptions,
+  SalesforceBulkClientOptions,
+  CreateJobInput,
+  BulkResult,
+  SalesforceCredentials,
+  ConnectionFactory,
+  SalesforceRecord,
+  SalesforceFieldDescriptor,
+  SalesforceSaveResult,
+  DescribeSObjectResult,
+  DescribeGlobalResult,
+} from './clients';
