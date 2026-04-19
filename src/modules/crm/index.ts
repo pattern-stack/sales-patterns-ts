@@ -123,3 +123,24 @@ export {
 } from './subscriptions';
 export { withAuthRetry } from './auth/with-auth-retry';
 export { topologicalSort } from './graph/topological-sort';
+
+// ── Write use case + loopback (B5) ───────────────────────────────
+export {
+  WriteCrmFieldUseCase,
+  isOwnEcho,
+} from './use-cases';
+export type {
+  CreateInput,
+  UpdateInput,
+  UpdateManyInput,
+  WriteCrmFieldUseCaseOptions,
+} from './use-cases';
+export {
+  StubLoopbackFingerprintStore,
+  fingerprintFields,
+} from './loopback';
+export type {
+  ILoopbackFingerprintStore,
+  LoopbackFingerprint,
+  StubLoopbackFingerprintStoreOptions,
+} from './loopback';

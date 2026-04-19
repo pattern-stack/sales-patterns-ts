@@ -23,3 +23,12 @@ export {
   canonicalToContactWrite,
   isOpportunityContactAssociation,
 } from './sync-crm-entities.contracts';
+
+export {
+  WriteCrmFieldUseCase,
+  isOwnEcho,
+  type CreateInput,
+  type UpdateInput,
+  type UpdateManyInput,
+  type WriteCrmFieldUseCaseOptions,
+} from './write-crm-field.use-case';
