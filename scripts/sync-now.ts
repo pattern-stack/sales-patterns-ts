@@ -22,7 +22,7 @@ import type { IChangeSource, ISyncSink } from '../src/modules/crm/sync/protocols
 
 const USER_ID = process.env.SYNC_USER_ID ?? '11111111-1111-1111-1111-111111111111';
 const INTEGRATION_ID =
-  process.env.SYNC_INTEGRATION_ID ?? 'd67f5a3c-0b92-443f-970f-6058a3fea242';
+  process.env.SYNC_INTEGRATION_ID ?? '300937f6-39cd-4120-8f91-b8ef27e8c483';
 const PROVIDER = process.env.SYNC_PROVIDER ?? 'salesforce-crm';
 const ADAPTER = 'salesforce-poll';
 const DOMAINS = ['account', 'contact', 'opportunity'] as const;
