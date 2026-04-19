@@ -36,6 +36,6 @@ import { declarativeQueryClasses } from './use-cases/declarative-queries';
     DeleteAccountUseCase,
     ...declarativeQueryClasses,
   ],
-  exports: [AccountService],  // Only service is exported (ADR-002)
+  exports: [AccountService, AccountRepository],
 })
 export class AccountsModule {}

@@ -36,6 +36,6 @@ import { declarativeQueryClasses } from './use-cases/declarative-queries';
     DeleteContactUseCase,
     ...declarativeQueryClasses,
   ],
-  exports: [ContactService],  // Only service is exported (ADR-002)
+  exports: [ContactService, ContactRepository],
 })
 export class ContactsModule {}

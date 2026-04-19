@@ -2,22 +2,27 @@
 
 Items deferred by the CRM Sync Engine Overhaul epic (2026-04-18).
 
-## Stack D — Integrations entity + real auth strategy (task #22)
+## Stack D remaining (partial — auth + OAuth + encryption landed 2026-04-19)
 
-Replaces every `Stub*` in `src/modules/crm/`:
+**Done in Stack D:**
+- `integrations` codegen entity with encrypted token storage (D1)
+- AES-256-GCM `EnvEncryptionKey` + swappable `IEncryptionKey` port (D2)
+- Integration lifecycle use cases (D3): connect / disconnect / refresh / list
+- `SalesforceAuthStrategy` with auto-refresh + `IntegrationBrokenError` (D4)
+- OAuth initiate + callback controller with single-use CSRF state (D5)
+- `CrmModule` env-gated auth strategy: real in prod, stub in dev/test (D6)
 
-- `integrations` codegen entity (credential storage, OAuth tokens encrypted)
-- `sync_subscriptions` entity for cursor persistence (one per integration × entityType)
-- `SalesforceAuthStrategy` — DB-backed, handles token refresh + rotation
-- Redis-backed `LoopbackFingerprintStore`
-- Per-integration provider dispatch (replace `STUB_PROVIDER`)
-- Onboarding flow for `CrmObjectMapping` (custom SFDC object names per ADR-4)
-
-Downstream stubs to replace:
-- `src/modules/crm/auth/stub-auth.strategy.ts`
-- `src/modules/crm/subscriptions/sync-subscription.store.ts` (StubSyncSubscriptionStore)
-- `src/modules/crm/loopback/loopback-fingerprint.store.ts` (StubLoopbackFingerprintStore)
-- `src/modules/crm/wiring/constants.ts` (STUB_PROVIDER)
+**Still stubbed after Stack D (Stack D prod follow-ups):**
+- `StubSyncSubscriptionStore` — cursor persistence. Needs a
+  `sync_subscriptions` codegen entity or JSON column on `integrations`.
+- `StubLoopbackFingerprintStore` — swap for Redis for cross-process safety.
+- `InMemoryOAuthStateStore` — swap for Redis in prod; CSRF state leakage
+  if the process restarts mid-flow.
+- `STUB_PROVIDER` hardcode in `wiring/constants.ts` — replace with
+  per-integration dispatch keyed on `integrations.provider`.
+- `SALESFORCE_CLIENT_ID` query-string `userId` on `/start` — replace
+  with session-auth'd `req.user` once auth middleware lands.
+- Onboarding flow for `CrmObjectMapping` (custom SFDC object names per ADR-4).
 
 ## HubSpot adapter — Stack 3 of original spec
 

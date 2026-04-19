@@ -36,6 +36,6 @@ import { declarativeQueryClasses } from './use-cases/declarative-queries';
     DeleteOpportunityUseCase,
     ...declarativeQueryClasses,
   ],
-  exports: [OpportunityService],  // Only service is exported (ADR-002)
+  exports: [OpportunityService, OpportunityRepository],
 })
 export class OpportunitiesModule {}

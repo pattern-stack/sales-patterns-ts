@@ -22,6 +22,6 @@ import { declarativeQueryClasses } from './use-cases/declarative-queries';
     ...declarativeQueryClasses,
     // TODO: Register hand-written use cases here
   ],
-  exports: [OpportunityContactService],  // Only service is exported (ADR-002)
+  exports: [OpportunityContactService, OpportunityContactRepository],
 })
 export class OpportunityContactsModule {}

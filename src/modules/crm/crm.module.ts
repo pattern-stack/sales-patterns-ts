@@ -27,10 +27,29 @@ import { RecordTypesModule } from '@modules/record_types/record_types.module';
 import { RecordTypeRepository } from '@modules/record_types/record_type.repository';
 import { RecordTypeService } from '@modules/record_types/record_type.service';
 import { OpportunityContactsModule } from '@modules/opportunity_contacts/opportunity_contacts.module';
+import { IntegrationsModule } from '@modules/integrations/integrations.module';
+import { IntegrationService } from '@modules/integrations/integration.service';
+import { ConnectIntegrationUseCase } from '@modules/integrations/use-cases/connect-integration.use-case';
+import { RefreshIntegrationUseCase } from '@modules/integrations/use-cases/refresh-integration.use-case';
 import { OpportunityContactRepository } from '@modules/opportunity_contacts/opportunity_contact.repository';
 import { OpportunityContactService } from '@modules/opportunity_contacts/opportunity_contact.service';
 
 import { SalesforceCrmAdapter } from './adapters';
+import { SalesforceAuthStrategy } from './auth/salesforce-auth.strategy';
+import {
+  SALESFORCE_OAUTH_CONFIG,
+  loadSalesforceOAuthConfigFromEnv,
+  type SalesforceOAuthConfig,
+} from './auth/salesforce-oauth-config';
+import {
+  CRM_OAUTH_SUCCESS_REDIRECT,
+  InMemoryOAuthStateStore,
+  OAUTH_STATE_STORE,
+  SALESFORCE_OAUTH_REDIRECT,
+  SalesforceOAuthController,
+  SalesforceOAuthUseCase,
+  type SalesforceOAuthRedirects,
+} from './auth/oauth';
 import { StubAuthStrategy } from './auth';
 import { StubLoopbackFingerprintStore } from './loopback';
 import { StubSyncSubscriptionStore } from './subscriptions';
@@ -94,15 +113,81 @@ import {
     StagesModule,
     RecordTypesModule,
     OpportunityContactsModule,
+    IntegrationsModule,
   ],
   providers: [
     SalesforceCrmAdapter,
+
+    // OAuth config + redirects — sourced from env at module boot
+    {
+      provide: SALESFORCE_OAUTH_CONFIG,
+      useFactory: (): SalesforceOAuthConfig => {
+        // In dev/test mode (no SFDC creds set) we emit a harmless placeholder
+        // config so the module boots; the stub auth strategy wins the
+        // CRM_AUTH_STRATEGY factory below and never reaches this config.
+        if (!process.env.SALESFORCE_CLIENT_ID || !process.env.SALESFORCE_CLIENT_SECRET) {
+          return {
+            clientId: 'dev-placeholder',
+            clientSecret: 'dev-placeholder',
+            authDomain: process.env.SALESFORCE_AUTH_DOMAIN ?? 'login.salesforce.com',
+            apiVersion: process.env.SALESFORCE_API_VERSION ?? '60.0',
+          };
+        }
+        return loadSalesforceOAuthConfigFromEnv();
+      },
+    },
+    {
+      provide: SALESFORCE_OAUTH_REDIRECT,
+      useFactory: (): SalesforceOAuthRedirects => ({
+        redirectUri:
+          process.env.SALESFORCE_REDIRECT_URI ??
+          'http://localhost:3000/crm/oauth/salesforce/callback',
+        successRedirect: process.env.CRM_OAUTH_SUCCESS_REDIRECT ?? '/integrations',
+      }),
+    },
+    // Single source of truth for the auth-strategy choice. Real strategy when
+    // SFDC creds are present; StubAuthStrategy when they're not (dev/test).
+    // Documented in CLAUDE.md "CRM Sync Engine v2 — What's Stubbed".
     {
       provide: CRM_AUTH_STRATEGY,
-      useFactory: (): IAuthStrategy => new StubAuthStrategy(),
+      useFactory: (
+        integrationService: IntegrationService,
+        refreshUseCase: RefreshIntegrationUseCase,
+        config: SalesforceOAuthConfig,
+      ): IAuthStrategy => {
+        if (!isRealAuthConfigured()) {
+          return new StubAuthStrategy();
+        }
+        return new SalesforceAuthStrategy({
+          integrationService,
+          refreshUseCase,
+          config,
+        });
+      },
+      inject: [IntegrationService, RefreshIntegrationUseCase, SALESFORCE_OAUTH_CONFIG],
     },
-    // Wire the adapter's authStrategy from the DI-provided stub. Required
-    // because SalesforceCrmAdapter's constructor options expect it.
+    // OAuth state store — in-memory today, Redis via Stack D prod work.
+    {
+      provide: OAUTH_STATE_STORE,
+      useFactory: () => new InMemoryOAuthStateStore(),
+    },
+    // OAuth flow use case (doesn't depend on auth strategy).
+    {
+      provide: SalesforceOAuthUseCase,
+      useFactory: (
+        config: SalesforceOAuthConfig,
+        redirects: SalesforceOAuthRedirects,
+        stateStore: InMemoryOAuthStateStore,
+        connect: ConnectIntegrationUseCase,
+      ) => new SalesforceOAuthUseCase(config, redirects, stateStore, connect),
+      inject: [
+        SALESFORCE_OAUTH_CONFIG,
+        SALESFORCE_OAUTH_REDIRECT,
+        OAUTH_STATE_STORE,
+        ConnectIntegrationUseCase,
+      ],
+    },
+    // Wire the adapter's authStrategy from the DI-chosen strategy.
     {
       provide: SalesforceCrmAdapter,
       useFactory: (authStrategy: IAuthStrategy) =>
@@ -247,11 +332,19 @@ import {
     SyncCrmEntitiesUseCase,
     WriteCrmFieldUseCase,
     SyncCrmSchemaUseCase,
+    SalesforceOAuthUseCase,
   ],
+  controllers: [SalesforceOAuthController],
 })
 export class CrmModule {}
 
 function parseFlag(value: string | undefined, defaultValue: boolean): boolean {
   if (value === undefined) return defaultValue;
   return value === 'true' || value === '1';
+}
+
+function isRealAuthConfigured(): boolean {
+  return Boolean(
+    process.env.SALESFORCE_CLIENT_ID && process.env.SALESFORCE_CLIENT_SECRET,
+  );
 }

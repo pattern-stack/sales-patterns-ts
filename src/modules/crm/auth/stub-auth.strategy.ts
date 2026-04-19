@@ -23,7 +23,7 @@ export interface StubAuthStrategyOptions {
  *   SALESFORCE_INSTANCE_URL  — e.g. https://acme.my.salesforce.com (required)
  *   SALESFORCE_API_VERSION   — optional; defaults to 60.0
  */
-// TODO(Stack D / task #22): replace with SalesforceAuthStrategy reading from integrations table
+// Dev/test fallback — CrmModule selects SalesforceAuthStrategy in prod when SFDC OAuth creds are present.
 export class StubAuthStrategy implements IAuthStrategy {
   private readonly env: NodeJS.ProcessEnv;
 

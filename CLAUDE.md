@@ -147,16 +147,30 @@ just gen-all         # Generate all domain modules
 ## CRM Sync Engine v2 — What's Stubbed
 
 The CRM sync engine (`src/modules/crm/`) landed via the CRM Sync Engine
-Overhaul epic (2026-04-18). Four components are stubbed pending Stack D:
+Overhaul epic (2026-04-18) with Stack D (2026-04-19) replacing the auth
+path. Remaining stubs:
 
-| Stub | Location | Replaces with (Stack D / task #22) |
-|------|----------|-----------------------------------|
-| `STUB_PROVIDER = 'salesforce-crm'` | `wiring/constants.ts` | Per-integration provider dispatch from integrations table |
-| `StubAuthStrategy` | `auth/stub-auth.strategy.ts` | `SalesforceAuthStrategy` reading DB + refreshing OAuth tokens |
-| `StubSyncSubscriptionStore` | `subscriptions/sync-subscription.store.ts` | DB-backed cursor persistence (sync_subscriptions table) |
-| `StubLoopbackFingerprintStore` | `loopback/loopback-fingerprint.store.ts` | Redis-backed store for cross-process loopback suppression |
+| Stub | Location | Replaces with |
+|------|----------|---------------|
+| `STUB_PROVIDER = 'salesforce-crm'` | `wiring/constants.ts` | Per-integration provider dispatch from integrations table (follow-up) |
+| `StubSyncSubscriptionStore` | `subscriptions/sync-subscription.store.ts` | DB-backed cursor persistence (follow-up) |
+| `StubLoopbackFingerprintStore` | `loopback/loopback-fingerprint.store.ts` | Redis-backed store for cross-process loopback suppression (follow-up) |
+| `InMemoryOAuthStateStore` | `auth/oauth/oauth-state.store.ts` | Redis-backed state store (follow-up) |
 
-See `docs/b8-smoke-recipe.md` for manual verification and
-`docs/post-crm-sync-followups.md` for the full deferred-work list
-(HubSpot adapter, temporal stage history, UI sync status, etc.).
+**Auth strategy is now env-gated** (Stack D / D6): CrmModule picks
+`SalesforceAuthStrategy` when `SALESFORCE_CLIENT_ID` + `SALESFORCE_CLIENT_SECRET`
+are present, else falls back to `StubAuthStrategy` for dev/test. The real
+strategy is backed by the `integrations` codegen entity and refreshes
+OAuth tokens automatically on expiry. AES-256-GCM at rest via
+`EnvEncryptionKey` (`TOKEN_ENCRYPTION_KEY` env var).
+
+Stack D env vars:
+- `TOKEN_ENCRYPTION_KEY` — 32-byte base64 (required for encryption; generate with `openssl rand -base64 32`)
+- `SALESFORCE_CLIENT_ID`, `SALESFORCE_CLIENT_SECRET` — connected-app credentials
+- `SALESFORCE_AUTH_DOMAIN` — `login.salesforce.com` (prod, default) or `test.salesforce.com` (sandbox)
+- `SALESFORCE_REDIRECT_URI` — matches registered connected-app redirect
+- `CRM_OAUTH_SUCCESS_REDIRECT` — UI landing URL after successful connect
+
+See `docs/b8-smoke-recipe.md` for manual verification (OAuth flow + sync)
+and `docs/post-crm-sync-followups.md` for the full deferred-work list.
 

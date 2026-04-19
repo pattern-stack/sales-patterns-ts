@@ -26,6 +26,6 @@ import { DeleteStageUseCase } from './use-cases/delete-stage.use-case';
     UpdateStageUseCase,
     DeleteStageUseCase,
   ],
-  exports: [StageService],  // Only service is exported (ADR-002)
+  exports: [StageService, StageRepository],
 })
 export class StagesModule {}

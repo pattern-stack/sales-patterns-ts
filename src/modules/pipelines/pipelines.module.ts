@@ -26,6 +26,6 @@ import { DeletePipelineUseCase } from './use-cases/delete-pipeline.use-case';
     UpdatePipelineUseCase,
     DeletePipelineUseCase,
   ],
-  exports: [PipelineService],  // Only service is exported (ADR-002)
+  exports: [PipelineService, PipelineRepository],
 })
 export class PipelinesModule {}
