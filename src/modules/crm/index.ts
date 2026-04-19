@@ -162,3 +162,15 @@ export type {
   StageSyncPort,
   RecordTypeSyncPort,
 } from './use-cases';
+
+// ── Module + wiring (B7) ─────────────────────────────────────────
+export { CrmModule } from './crm.module';
+export {
+  CRM_PORT_REGISTRY,
+  CRM_SYNC_V2_FLAG,
+  SYNC_SUBSCRIPTION_STORE,
+  LOOPBACK_FINGERPRINT_STORE,
+  CRM_AUTH_STRATEGY,
+  CRM_TX_RUNNER,
+  STUB_PROVIDER,
+} from './wiring/constants';

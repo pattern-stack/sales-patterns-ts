@@ -16,6 +16,8 @@ import type {
 } from '../ports/crm.port';
 import type { CrmEntityType, CrmSyncCursor } from '../ports/crm-types';
 import type { ISyncSubscriptionStore } from '../subscriptions';
+import type { ILoopbackFingerprintStore } from '../loopback';
+import { isOwnEcho } from './write-crm-field.use-case';
 import {
   canonicalToAccountWrite,
   canonicalToContactWrite,
@@ -50,6 +52,12 @@ export interface SyncCrmEntitiesUseCaseOptions {
   contacts: ContactSyncPort;
   fieldValues: FieldValueSyncPort;
   opportunityContacts: OpportunityContactAssociationSyncPort;
+  /**
+   * Optional loopback store. When present, inbound records whose fingerprint
+   * matches a recent outbound write are skipped (single-shot clear on hit).
+   * Wired at B7; absent in unit tests that don't exercise the write path.
+   */
+  fingerprints?: ILoopbackFingerprintStore;
   /** Override for tests. Production uses CRM_ENTITY_GRAPH. */
   graph?: CrmEntityGraph;
 }
@@ -82,6 +90,7 @@ export class SyncCrmEntitiesUseCase {
   private readonly contacts: ContactSyncPort;
   private readonly fieldValues: FieldValueSyncPort;
   private readonly opportunityContacts: OpportunityContactAssociationSyncPort;
+  private readonly fingerprints: ILoopbackFingerprintStore | undefined;
   private readonly graph: CrmEntityGraph;
 
   constructor(opts: SyncCrmEntitiesUseCaseOptions) {
@@ -94,6 +103,7 @@ export class SyncCrmEntitiesUseCase {
     this.contacts = opts.contacts;
     this.fieldValues = opts.fieldValues;
     this.opportunityContacts = opts.opportunityContacts;
+    this.fingerprints = opts.fingerprints;
     this.graph = opts.graph ?? CRM_ENTITY_GRAPH;
   }
 
@@ -170,6 +180,7 @@ export class SyncCrmEntitiesUseCase {
 
     await this.tx.run(async () => {
       for (const record of page.records) {
+        if (await this.isOwnEchoRecord(entityType, record)) continue;
         await this.persistRecord(entityType, record, input, accountIdMap);
       }
     });
@@ -310,5 +321,20 @@ export class SyncCrmEntitiesUseCase {
       }
     });
     return { count: page.records.length, cursor: page.cursor };
+  }
+
+  /**
+   * Loopback suppression (spec Layer 3): if the adapter just handed us back
+   * the exact payload we pushed moments ago, it's our own echo via SFDC's
+   * LastModifiedDate bump — skip persistence. isOwnEcho clears the fingerprint
+   * on match (single-shot) so a legitimate user edit immediately after our
+   * write still syncs normally.
+   */
+  private async isOwnEchoRecord(
+    entityType: CrmEntityType,
+    record: CanonicalCrmRecordFor<CrmEntityType>,
+  ): Promise<boolean> {
+    if (!this.fingerprints) return false;
+    return isOwnEcho(this.fingerprints, entityType, record.externalId, record.fields);
   }
 }
