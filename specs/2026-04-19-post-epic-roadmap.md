@@ -110,15 +110,37 @@ crm_providers:
 
 **Input:** existing draft at `/Users/dug/Projects/codegen-patterns/docs/RFC-app-defined-patterns.md` (2026-04-18, well-developed).
 
-**Six open questions in the RFC that need decisions:**
-1. Pattern discovery: scan `src/patterns/` vs explicit manifest in `codegen.config.yaml`
-2. Config surface: YAML-only vs YAML + TS inner class (Pattern Stack Python uses inner class)
-3. Repo/service/entity ownership — explicit `definePattern()` API surface
-4. Generated-vs-hand-written boundary when Pattern needs entity-specific metadata
-5. Backward compat aggressiveness for `family:` → `pattern:` migration
-6. Pattern Stack parity — full semantics (change tracking, event emission, reference numbers) or TS-idiomatic subset
+**Six open questions in the RFC — pre-resolved positions (to bring to Stack H for final lock-in):**
 
-**Deliverables:** RFC v2 with open questions resolved, primitive interface frozen, migration path locked.
+1. **Pattern discovery: scan `src/patterns/*.pattern.ts`** — zero-config, matches the existing convention for `entities/` and `relationships/`. Manifest is redundant.
+
+2. **Config surface: YAML + TS (hybrid) — Zod schema as the contract, YAML as the input, generated `.config.ts` as the output.**
+   - Pattern author writes a Zod schema on `definePattern({ config: z.object({...}) })`. That schema is BOTH the design-time type (via `z.infer`) AND the runtime validator.
+   - Entity YAML provides values in `config: { PatternName: { ... } }` blocks.
+   - Codegen validates YAML against the Zod schema at generation time (errors are clear and locational), then emits `src/modules/<entity>/<entity>.config.ts` with `as const satisfies z.infer<typeof Pattern.config>` — a typed literal the rest of the codebase imports.
+   - Pattern base classes read config as `protected config!: z.infer<typeof Pattern.config>`; generated concrete classes inject the typed constant via `protected override config = OpportunityEventConfig`.
+   - This is the honest TS port of Pattern Stack Python's `class Config:` inner-class idiom (Pydantic → Zod). Python does one class that serves as design-time type + runtime validator; Zod does the same in TS. One definition, both jobs.
+   - **Why not YAML-only:** loses static type safety; hand-written use cases can't `import` config with autocomplete; typos compile. **Why not TS-only:** loses declarative author surface; entities feel anemic; not agent-friendly.
+   - **Composition:** patterns each get their own config slot (`config: { CrmEntity: {...}, Event: {...} }`) — no key collisions. Generated repo has each injected as a separate protected property (`crmEntityConfig`, `eventConfig`).
+
+3. **Ownership:** make `definePattern()` explicit with optional keys — `definePattern({ entity?, repository?, service?, behaviors? })`. Omitting a key means that layer is untouched. EventPattern owns repo+service but not entity (it adds a column to whatever entity uses it). CrmEntityPattern owns repo+service+module. Hypothetical AuditablePattern owns service only.
+
+4. **Generated-vs-hand-written boundary:** generated repo declares entity-specific metadata (conflict target, column refs); Pattern base uses it generically via `this.conflictTarget`, `this.columnRefs`. Pattern is pure TS inheritance; concrete generated class is config injection.
+
+5. **Backward-compat for `family:`:** soft alias for two minor versions (v0.3, v0.4), deprecation warning on first resolved, removal in v0.5. `family: synced` resolves to `pattern: Synced` under the hood.
+
+6. **Pattern Stack parity:** subset first. Port `BasePattern`, `SyncedPattern`, `EventPattern` in the initial library. Hold `change_tracking`, `reference_numbers via DB sequence`, and the more esoteric Python semantics until a second consumer needs them.
+
+**Four additional refinements surfaced in review:**
+
+- **`extends:` directive:** `extends: [SyncedPattern]` in TS (Pattern object ref), `extends: [Synced]` in YAML (string resolves to registered Pattern name).
+- **Inherited-pattern config scoping:** flatten via MRO (Python-compatible). When `CrmEntity extends Synced`, `config.CrmEntity` contains the merged CrmEntity+Synced shape; `config.Synced` is NOT a separate slot.
+- **Transactional method composition:** when multiple patterns each wrap `create`/`syncUpsert`, use an explicit `@beforeWrite` / `@afterWrite` hook API or decorator-based compose. Python's `super()` chain doesn't port cleanly to TS mixin — hooks are the TS-idiomatic replacement.
+- **Tooling from v0:** `codegen pattern list`, `codegen pattern suggest <yaml>`, `codegen pattern validate` ship with the primitive, not in a later phase. Pull forward from RFC's Phase 3.
+
+**Dogfood coverage revision:** Phase 1 should port **two** library patterns (`SyncedPattern` + `EavPattern`), not one. Proves composition in Phase 1. Phase 2 then consumes them via `patterns: [CrmEntity, Eav]` on dealbrain-v2's entities.
+
+**Deliverables:** RFC v2 with the above positions codified + any pushback resolved; primitive interface frozen; migration path locked. Open as a PR on codegen-patterns for review.
 
 **Estimate:** ~1 week.
 **Parallel with:** Stacks F + G.
