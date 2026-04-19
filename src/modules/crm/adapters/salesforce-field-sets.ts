@@ -20,7 +20,6 @@ export const SALESFORCE_CORE_FIELDS: Record<CrmEntityType, readonly string[]> = 
     'IsWon',
     'OwnerId',
     'AccountId',
-    'RecordTypeId',
     'LastModifiedDate',
     'SystemModstamp',
   ],
