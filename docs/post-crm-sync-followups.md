@@ -65,18 +65,22 @@ sandbox test:
 - Gated by env vars (org URL + test user credentials)
 - Nightly CI only (slow + rate-limited)
 
-## Upstream codegen template improvements (tracked in this repo)
+## Upstream codegen template improvements — LANDED (2026-04-19)
 
-- **#16** — YAML filter query generation (support `queries:` block with
-  composite where-clause helpers)
-- **#18** — Wire ZodValidationPipe into generated controllers (currently
-  `@Body()` bypasses Zod DTOs at runtime)
-- **#19** — 404 on GET after soft-delete (currently 200 null)
-- **#20** — Codegen controller should pipe `@Body()` through Zod
-- **#21** — Soft-deleted GET:id should 404, not 200 null
+All five items merged upstream via stacked PRs #53 → #54 → #55 on
+`pattern-stack/codegen-patterns`:
 
-Patched locally in B6 commit for pipeline/stage/record_type/delete
-use-cases + stage probability coercion; upstream fixes track in `@pattern-stack/codegen`.
+- ✅ YAML filter query generation (PR #54, task #16)
+- ✅ ZodValidationPipe wired into generated controllers (PR #54, task #18)
+- ✅ 404 on GET after soft-delete (PR #54, task #19) — duplicates of 20/21 cleaned up
+- ✅ `eav: true` paired-read + compound-write templates (PR #53) — the primary EAV work
+- ✅ `eav_value_table: true` flag lifts compound methods into generated services (PR #55) — slims consumer contract
+
+**Follow-up in this repo:** once a release tag cuts containing #53–#55,
+bump `@pattern-stack/codegen` + rerun `pts codegen init && pts codegen gen-all`.
+Regenerated output will supersede A0/A0.5/A0.6 hand work in
+`src/shared/base-classes/*` and `src/modules/field_values/` — pure cleanup,
+current hand-extended files still function identically.
 
 ## Event bus integration (B7 deferred)
 
