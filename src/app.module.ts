@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from './shared/database/database.module';
+import { CryptoModule } from './shared/crypto/crypto.module';
 import { GENERATED_MODULES } from './generated/modules';
 import { OpportunityContactsHandModule } from './modules/opportunity_contacts/opportunity_contacts.hand.module';
 import { SearchModule } from './modules/search/search.module';
@@ -20,6 +21,7 @@ import { CrmModule } from './modules/crm/crm.module';
 @Module({
   imports: [
     DatabaseModule,
+    CryptoModule,
     SearchModule,
     OpportunityContactsHandModule,
     ...GENERATED_MODULES,

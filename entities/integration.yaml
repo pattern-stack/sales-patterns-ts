@@ -1,0 +1,60 @@
+# CRM/external provider connection.
+#
+# One row per user × provider (at most one active salesforce-crm per user,
+# enforced via application-layer check in the connect use case). Access and
+# refresh tokens are stored encrypted at rest via IEncryptionKey; this table
+# holds only opaque ciphertext strings.
+#
+# Replaces the STUB_PROVIDER + StubAuthStrategy wiring from the CRM Sync
+# Engine epic (Stack B). See docs/post-crm-sync-followups.md.
+
+entity:
+  name: integration
+  plural: integrations
+  table: integrations
+  family: base
+  folder_structure: nested
+
+fields:
+  user_id:
+    type: uuid
+    required: true
+    index: true
+
+  provider:
+    type: enum
+    choices: [salesforce-crm, hubspot-crm]
+    required: true
+    index: true
+    ui_label: "Provider"
+
+  external_account_id:
+    type: string
+    required: false
+    max_length: 255
+    index: true
+    ui_label: "External Account ID"
+
+  access_token:
+    type: string
+    required: true
+    max_length: 4096
+    ui_label: "Access Token"
+
+  refresh_token:
+    type: string
+    required: false
+    max_length: 4096
+
+  expires_at:
+    type: datetime
+    required: false
+
+  provider_metadata:
+    type: json
+    required: false
+
+behaviors:
+  - timestamps
+  - soft_delete
+  - user_tracking

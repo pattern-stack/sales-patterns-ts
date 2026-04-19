@@ -3,6 +3,7 @@
 
 import { FieldDefinitionsModule } from '../modules/field_definitions/field_definitions.module';
 import { FieldValuesModule } from '../modules/field_values/field_values.module';
+import { IntegrationsModule } from '../modules/integrations/integrations.module';
 import { OpportunityContactsModule } from '../modules/opportunity_contacts/opportunity_contacts.module';
 import { PipelinesModule } from '../modules/pipelines/pipelines.module';
 import { RecordTypesModule } from '../modules/record_types/record_types.module';
@@ -11,6 +12,7 @@ import { StagesModule } from '../modules/stages/stages.module';
 export const GENERATED_MODULES = [
 	FieldDefinitionsModule,
 	FieldValuesModule,
+	IntegrationsModule,
 	OpportunityContactsModule,
 	PipelinesModule,
 	RecordTypesModule,

@@ -3,6 +3,7 @@
 
 export * from '../modules/field_definitions/field_definition.entity';
 export * from '../modules/field_values/field_value.entity';
+export * from '../modules/integrations/integration.entity';
 export * from '../modules/opportunity_contacts/opportunity_contact.entity';
 export * from '../modules/pipelines/pipeline.entity';
 export * from '../modules/record_types/record_type.entity';
