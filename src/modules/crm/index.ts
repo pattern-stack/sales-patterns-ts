@@ -94,3 +94,32 @@ export {
   SALESFORCE_CORE_FIELDS,
 } from './adapters';
 export type { SalesforceCrmAdapterOptions } from './adapters';
+
+// ── Sync use case + deps (B4) ────────────────────────────────────
+export {
+  SyncCrmEntitiesUseCase,
+  canonicalToOpportunityWrite,
+  canonicalToAccountWrite,
+  canonicalToContactWrite,
+  isOpportunityContactAssociation,
+} from './use-cases';
+export type {
+  SyncCrmEntitiesInput,
+  SyncCrmEntitiesResult,
+  SyncCrmEntitiesUseCaseOptions,
+  OpportunitySyncPort,
+  AccountSyncPort,
+  ContactSyncPort,
+  FieldValueSyncPort,
+  OpportunityContactAssociationSyncPort,
+  TransactionRunner,
+  OpportunityWriteInput,
+  AccountWriteInput,
+  ContactWriteInput,
+} from './use-cases';
+export {
+  StubSyncSubscriptionStore,
+  type ISyncSubscriptionStore,
+} from './subscriptions';
+export { withAuthRetry } from './auth/with-auth-retry';
+export { topologicalSort } from './graph/topological-sort';

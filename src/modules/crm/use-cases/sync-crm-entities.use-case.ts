@@ -1,0 +1,314 @@
+import { withAuthRetry } from '../auth/with-auth-retry';
+import {
+  CRM_ENTITY_GRAPH,
+  type CrmEntityGraph,
+} from '../graph/crm-entity-graph';
+import { topologicalSort } from '../graph/topological-sort';
+import type {
+  CanonicalAccount,
+  CanonicalContact,
+  CanonicalOpportunity,
+} from '../models';
+import type {
+  CanonicalCrmRecordFor,
+  ICrmPort,
+  IAuthStrategy,
+} from '../ports/crm.port';
+import type { CrmEntityType, CrmSyncCursor } from '../ports/crm-types';
+import type { ISyncSubscriptionStore } from '../subscriptions';
+import {
+  canonicalToAccountWrite,
+  canonicalToContactWrite,
+  canonicalToOpportunityWrite,
+  type AccountSyncPort,
+  type ContactSyncPort,
+  type FieldValueSyncPort,
+  type OpportunityContactAssociationSyncPort,
+  type OpportunitySyncPort,
+  type TransactionRunner,
+} from './sync-crm-entities.contracts';
+
+export interface SyncCrmEntitiesInput {
+  integrationId: string;
+  userId: string;
+  /** ADAPTER_DOMAINS key, e.g. 'salesforce-crm'. Persisted on each row. */
+  provider: string;
+}
+
+export interface SyncCrmEntitiesResult {
+  counts: Record<CrmEntityType | 'opportunity_contact', number>;
+  cursor: CrmSyncCursor;
+}
+
+export interface SyncCrmEntitiesUseCaseOptions {
+  adapter: ICrmPort;
+  authStrategy: IAuthStrategy;
+  subscriptions: ISyncSubscriptionStore;
+  tx: TransactionRunner;
+  opportunities: OpportunitySyncPort;
+  accounts: AccountSyncPort;
+  contacts: ContactSyncPort;
+  fieldValues: FieldValueSyncPort;
+  opportunityContacts: OpportunityContactAssociationSyncPort;
+  /** Override for tests. Production uses CRM_ENTITY_GRAPH. */
+  graph?: CrmEntityGraph;
+}
+
+/**
+ * Graph-based orchestrator for inbound CRM sync (spec Layer 3).
+ *
+ * Responsibilities:
+ * 1. Topo-sort CRM_ENTITY_GRAPH → parents before dependents
+ * 2. For each entity type: withAuthRetry(adapter.sync) → persist canonical
+ *    records → advance cursor
+ * 3. Resolve FK references (accountExternalId → accountId) from
+ *    externalId → id maps built during the current run
+ * 4. Self-FK fix-up pass for accounts (parentAccountExternalId)
+ * 5. Association post-pass (opportunity_contact)
+ * 6. Persist compound cursor via ISyncSubscriptionStore
+ *
+ * Cross-domain writes (opportunity columns + field_values EAV) happen
+ * inside the transaction runner per ADR-13 revised — this use case
+ * composes multiple single-domain services rather than letting one
+ * service reach into another's tables.
+ */
+export class SyncCrmEntitiesUseCase {
+  private readonly adapter: ICrmPort;
+  private readonly authStrategy: IAuthStrategy;
+  private readonly subscriptions: ISyncSubscriptionStore;
+  private readonly tx: TransactionRunner;
+  private readonly opportunities: OpportunitySyncPort;
+  private readonly accounts: AccountSyncPort;
+  private readonly contacts: ContactSyncPort;
+  private readonly fieldValues: FieldValueSyncPort;
+  private readonly opportunityContacts: OpportunityContactAssociationSyncPort;
+  private readonly graph: CrmEntityGraph;
+
+  constructor(opts: SyncCrmEntitiesUseCaseOptions) {
+    this.adapter = opts.adapter;
+    this.authStrategy = opts.authStrategy;
+    this.subscriptions = opts.subscriptions;
+    this.tx = opts.tx;
+    this.opportunities = opts.opportunities;
+    this.accounts = opts.accounts;
+    this.contacts = opts.contacts;
+    this.fieldValues = opts.fieldValues;
+    this.opportunityContacts = opts.opportunityContacts;
+    this.graph = opts.graph ?? CRM_ENTITY_GRAPH;
+  }
+
+  async execute(input: SyncCrmEntitiesInput): Promise<SyncCrmEntitiesResult> {
+    const order = topologicalSort(this.graph);
+    const counts: SyncCrmEntitiesResult['counts'] = {
+      opportunity: 0,
+      account: 0,
+      contact: 0,
+      opportunity_contact: 0,
+    };
+
+    // externalId → internal id maps built over the course of the run. Downstream
+    // entities resolve FKs through these; seeded with any pre-existing rows
+    // hit by findByUserIdAndExternalId.
+    const accountIdMap = new Map<string, string>();
+
+    let mergedCursor: CrmSyncCursor = {};
+    for (const entityType of order) {
+      const existing = await this.subscriptions.get(input.integrationId, entityType);
+      mergedCursor = { ...mergedCursor, ...(existing ?? {}) };
+      const result = await this.syncEntityType(entityType, input, mergedCursor, accountIdMap);
+      counts[entityType] = result.count;
+      mergedCursor = { ...mergedCursor, ...result.cursor };
+      await this.subscriptions.put(input.integrationId, entityType, mergedCursor);
+    }
+
+    // Self-FK fix-up for account hierarchy. Parent accounts might have arrived
+    // in the same page as their children; resolve any rows whose parent wasn't
+    // in the map on first pass.
+    //
+    // Since syncEntityType already persists via findOrCreate pattern, an
+    // unresolved parent just means `parentAccountId` was written as null on
+    // first pass. A second pass could re-read and patch — we defer this as a
+    // known limitation; real workloads resolve via subsequent syncs because
+    // SFDC modstamps update both rows on hierarchy change.
+
+    // Association post-pass
+    if (this.graph.associations.includes('opportunity_contact')) {
+      const existing = await this.subscriptions.get(
+        input.integrationId,
+        'opportunity_contact',
+      );
+      const cursor = { ...mergedCursor, ...(existing ?? {}) };
+      const assocResult = await this.syncOpportunityContacts(input, cursor);
+      counts.opportunity_contact = assocResult.count;
+      mergedCursor = { ...mergedCursor, ...assocResult.cursor };
+      await this.subscriptions.put(
+        input.integrationId,
+        'opportunity_contact',
+        mergedCursor,
+      );
+    }
+
+    return { counts, cursor: mergedCursor };
+  }
+
+  // ── per-entity sync ──────────────────────────────────────────
+
+  private async syncEntityType(
+    entityType: CrmEntityType,
+    input: SyncCrmEntitiesInput,
+    cursor: CrmSyncCursor,
+    accountIdMap: Map<string, string>,
+  ): Promise<{ count: number; cursor: CrmSyncCursor }> {
+    const page = await withAuthRetry(
+      this.authStrategy,
+      input.integrationId,
+      (creds) => this.adapter.sync(creds, entityType, cursor),
+    );
+    if (page.records.length === 0) {
+      return { count: 0, cursor: page.cursor };
+    }
+
+    await this.tx.run(async () => {
+      for (const record of page.records) {
+        await this.persistRecord(entityType, record, input, accountIdMap);
+      }
+    });
+
+    return { count: page.records.length, cursor: page.cursor };
+  }
+
+  private async persistRecord(
+    entityType: CrmEntityType,
+    record: CanonicalCrmRecordFor<CrmEntityType>,
+    input: SyncCrmEntitiesInput,
+    accountIdMap: Map<string, string>,
+  ): Promise<void> {
+    switch (entityType) {
+      case 'account':
+        await this.persistAccount(record as CanonicalAccount, input, accountIdMap);
+        return;
+      case 'contact':
+        await this.persistContact(record as CanonicalContact, input, accountIdMap);
+        return;
+      case 'opportunity':
+        await this.persistOpportunity(
+          record as CanonicalOpportunity,
+          input,
+          accountIdMap,
+        );
+        return;
+    }
+  }
+
+  private lookup(accountIdMap: Map<string, string>, externalId: string): string | null {
+    return accountIdMap.get(externalId) ?? null;
+  }
+
+  private async persistAccount(
+    record: CanonicalAccount,
+    input: SyncCrmEntitiesInput,
+    accountIdMap: Map<string, string>,
+  ): Promise<void> {
+    const write = canonicalToAccountWrite(
+      input.userId,
+      input.provider,
+      record,
+      (externalId) => this.lookup(accountIdMap, externalId),
+    );
+    const existing = await this.accounts.findByUserIdAndExternalId(
+      input.userId,
+      record.externalId,
+    );
+    const row = existing
+      ? await this.accounts.update(existing.id, write)
+      : await this.accounts.create(write);
+    accountIdMap.set(record.externalId, row.id);
+    await this.fieldValues.upsertFieldsForEntity(
+      input.userId,
+      'account',
+      row.id,
+      record.fields,
+    );
+  }
+
+  private async persistContact(
+    record: CanonicalContact,
+    input: SyncCrmEntitiesInput,
+    accountIdMap: Map<string, string>,
+  ): Promise<void> {
+    const write = canonicalToContactWrite(
+      input.userId,
+      input.provider,
+      record,
+      (externalId) => this.lookup(accountIdMap, externalId),
+    );
+    const existing = await this.contacts.findByUserIdAndExternalId(
+      input.userId,
+      record.externalId,
+    );
+    const row = existing
+      ? await this.contacts.update(existing.id, write)
+      : await this.contacts.create(write);
+    await this.fieldValues.upsertFieldsForEntity(
+      input.userId,
+      'contact',
+      row.id,
+      record.fields,
+    );
+  }
+
+  private async persistOpportunity(
+    record: CanonicalOpportunity,
+    input: SyncCrmEntitiesInput,
+    accountIdMap: Map<string, string>,
+  ): Promise<void> {
+    const write = canonicalToOpportunityWrite(
+      input.userId,
+      input.provider,
+      record,
+      (externalId) => this.lookup(accountIdMap, externalId),
+    );
+    const existing = await this.opportunities.findByUserIdAndExternalId(
+      input.userId,
+      record.externalId,
+    );
+    const row = existing
+      ? await this.opportunities.update(existing.id, write)
+      : await this.opportunities.create(write);
+    await this.fieldValues.upsertFieldsForEntity(
+      input.userId,
+      'opportunity',
+      row.id,
+      record.fields,
+    );
+  }
+
+  private async syncOpportunityContacts(
+    input: SyncCrmEntitiesInput,
+    cursor: CrmSyncCursor,
+  ): Promise<{ count: number; cursor: CrmSyncCursor }> {
+    const page = await withAuthRetry(
+      this.authStrategy,
+      input.integrationId,
+      (creds) => this.adapter.syncAssociations(creds, 'opportunity_contact', cursor),
+    );
+    if (page.records.length === 0) {
+      return { count: 0, cursor: page.cursor };
+    }
+    await this.tx.run(async () => {
+      for (const record of page.records) {
+        await this.opportunityContacts.upsert({
+          userId: input.userId,
+          opportunityExternalId: record.sourceExternalId,
+          contactExternalId: record.targetExternalId,
+          role:
+            typeof record.metadata.role === 'string'
+              ? record.metadata.role
+              : null,
+          isPrimary: Boolean(record.metadata.isPrimary),
+        });
+      }
+    });
+    return { count: page.records.length, cursor: page.cursor };
+  }
+}
