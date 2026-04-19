@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ContactService } from '../contact.service';
 import type { Contact } from '../contact.entity';
 
@@ -6,7 +6,11 @@ import type { Contact } from '../contact.entity';
 export class FindContactByIdUseCase {
   constructor(private readonly service: ContactService) {}
 
-  async execute(id: string): Promise<Contact | null> {
-    return this.service.findById(id);
+  async execute(id: string): Promise<Contact> {
+    const entity = await this.service.findById(id);
+    if (entity === null || entity === undefined) {
+      throw new NotFoundException(`Contact not found: ${id}`);
+    }
+    return entity;
   }
 }

@@ -15,7 +15,9 @@ export class PipelineService extends WithAnalytics(
   @Optional() @Inject(EVENT_BUS)
   protected override eventBus: any = undefined;
 
-  constructor(protected readonly repository: PipelineRepository) {
+  constructor(
+    protected readonly repository: PipelineRepository,
+  ) {
     super(repository);
   }
 
@@ -24,4 +26,6 @@ export class PipelineService extends WithAnalytics(
   //
   // Inherited from BaseService:
   //   findById, findByIds, list, count, exists, create, update, delete
+
+
 }

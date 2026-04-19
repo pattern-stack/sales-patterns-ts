@@ -1,12 +1,15 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param } from '@nestjs/common';
-import type { Integration } from './integration.entity';
+import { Controller, Get, Post, Patch, Delete, Body, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
 import { FindIntegrationByIdUseCase } from './use-cases/find-integration-by-id.use-case';
 import { ListIntegrationsUseCase } from './use-cases/list-integrations.use-case';
+import { ZodValidationPipe } from '@shared/pipes/zod-validation.pipe';
 import { CreateIntegrationUseCase } from './use-cases/create-integration.use-case';
 import { UpdateIntegrationUseCase } from './use-cases/update-integration.use-case';
 import { DeleteIntegrationUseCase } from './use-cases/delete-integration.use-case';
+import { CreateIntegrationSchema } from './dto/create-integration.dto';
 import type { CreateIntegrationDto } from './dto/create-integration.dto';
+import { UpdateIntegrationSchema } from './dto/update-integration.dto';
 import type { UpdateIntegrationDto } from './dto/update-integration.dto';
+import type { Integration } from './integration.entity';
 
 @Controller('integrations')
 export class IntegrationController {
@@ -25,25 +28,31 @@ export class IntegrationController {
   }
 
   @Get(':id')
-  async getById(@Param('id') id: string): Promise<Integration | null> {
+  async getById(@Param('id', ParseUUIDPipe) id: string): Promise<Integration> {
+    // Use case throws NotFoundException on null/undefined (D2)
     return this.findByIdUseCase.execute(id);
   }
 
+
   @Post()
-  async create(@Body() dto: CreateIntegrationDto): Promise<Integration> {
+  async create(
+    @Body(new ZodValidationPipe(CreateIntegrationSchema)) dto: CreateIntegrationDto,
+  ): Promise<Integration> {
     return this.createUseCase.execute(dto);
   }
 
   @Patch(':id')
   async update(
-    @Param('id') id: string,
-    @Body() dto: UpdateIntegrationDto,
-  ): Promise<Integration | null> {
-    return this.updateUseCase.execute(id, dto);
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(UpdateIntegrationSchema)) dto: UpdateIntegrationDto,
+  ): Promise<Integration> {
+    const entity = await this.updateUseCase.execute(id, dto);
+    if (!entity) throw new NotFoundException(`Integration ${id} not found`);
+    return entity;
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string): Promise<void> {
+  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.deleteUseCase.execute(id);
   }
 

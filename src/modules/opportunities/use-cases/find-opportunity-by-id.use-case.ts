@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { OpportunityService } from '../opportunity.service';
 import type { Opportunity } from '../opportunity.entity';
 
@@ -6,7 +6,11 @@ import type { Opportunity } from '../opportunity.entity';
 export class FindOpportunityByIdUseCase {
   constructor(private readonly service: OpportunityService) {}
 
-  async execute(id: string): Promise<Opportunity | null> {
-    return this.service.findById(id);
+  async execute(id: string): Promise<Opportunity> {
+    const entity = await this.service.findById(id);
+    if (entity === null || entity === undefined) {
+      throw new NotFoundException(`Opportunity not found: ${id}`);
+    }
+    return entity;
   }
 }

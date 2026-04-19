@@ -43,6 +43,7 @@ export class FieldDefinitionRepository extends MetadataEntityRepository<FieldDef
       .where(and(eq(this.table['provider'], provider), eq(this.table['entityType'], entityType)));
     return rows as FieldDefinition[];
   }
+
   // Inherited from MetadataEntityRepository:
   //   findById, findByIds, list, count, exists, create, update, delete, upsertMany
   //   findByEntityIdAndType, listByEntityId, listHistoryByEntityId

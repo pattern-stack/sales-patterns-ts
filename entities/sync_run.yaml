@@ -1,0 +1,104 @@
+# Sync run — run-level audit row. One per invocation of the sync engine.
+#
+# Per spec 2026-04-19-sync-engine-protocols.md §Persistence and ADR-0003.
+# Paired with sync_run_items for per-record audit.
+#
+# integration_id is nullable so SET NULL on integration delete preserves
+# run history for analytics. Same rationale as v1.
+
+entity:
+  name: sync_run
+  plural: sync_runs
+  table: sync_runs
+  family: base
+  folder_structure: nested
+
+fields:
+  integration_id:
+    type: uuid
+    required: false
+    index: true
+    foreign_key: integrations.id
+
+  subscription_id:
+    type: uuid
+    required: false
+    index: true
+    foreign_key: sync_subscriptions.id
+
+  provider:
+    type: string
+    required: true
+    max_length: 64
+    index: true
+
+  direction:
+    type: enum
+    choices: [inbound, outbound]
+    required: true
+    index: true
+
+  action:
+    type: enum
+    choices: [poll, cdc, webhook, manual, writeback]
+    required: true
+    index: true
+
+  entity_type:
+    type: string
+    required: false
+    max_length: 64
+    index: true
+
+  status:
+    type: enum
+    choices: [running, success, failed, no_changes]
+    required: true
+    index: true
+
+  records_found:
+    type: integer
+    required: true
+    default: 0
+
+  records_processed:
+    type: integer
+    required: true
+    default: 0
+
+  cursor_before:
+    type: json
+    required: false
+
+  cursor_after:
+    type: json
+    required: false
+
+  duration_ms:
+    type: integer
+    required: false
+
+  error:
+    type: string
+    required: false
+    max_length: 4096
+
+  started_at:
+    type: datetime
+    required: true
+    index: true
+
+  completed_at:
+    type: datetime
+    required: false
+
+# No `timestamps` behavior — started_at/completed_at carry domain meaning
+# for run duration. No soft_delete — runs are immutable audit; prune via
+# retention policy job (Phase 2+).
+
+queries:
+  - by: [integration_id]
+  - by: [integration_id, direction]
+  - by: [subscription_id]
+  - by: [status]
+  - by: [started_at]

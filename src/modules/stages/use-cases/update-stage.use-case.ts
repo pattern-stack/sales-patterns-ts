@@ -8,10 +8,6 @@ export class UpdateStageUseCase {
   constructor(private readonly service: StageService) {}
 
   async execute(id: string, dto: UpdateStageDto): Promise<Stage | null> {
-    const { probability, ...rest } = dto;
-    return this.service.update(id, {
-      ...rest,
-      probability: probability !== undefined ? String(probability) : undefined,
-    });
+    return this.service.update(id, dto);
   }
 }

@@ -1,12 +1,15 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
 import { FindOpportunityByIdUseCase } from './use-cases/find-opportunity-by-id.use-case';
 import { ListOpportunitiesUseCase } from './use-cases/list-opportunities.use-case';
 import { FindOpportunityByIdWithFieldsUseCase } from './use-cases/find-opportunity-by-id-with-fields.use-case';
 import { ListOpportunitiesWithFieldsUseCase } from './use-cases/list-opportunities-with-fields.use-case';
+import { ZodValidationPipe } from '@shared/pipes/zod-validation.pipe';
 import { CreateOpportunityUseCase } from './use-cases/create-opportunity.use-case';
 import { UpdateOpportunityUseCase } from './use-cases/update-opportunity.use-case';
 import { DeleteOpportunityUseCase } from './use-cases/delete-opportunity.use-case';
+import { CreateOpportunitySchema } from './dto/create-opportunity.dto';
 import type { CreateOpportunityDto } from './dto/create-opportunity.dto';
+import { UpdateOpportunitySchema } from './dto/update-opportunity.dto';
 import type { UpdateOpportunityDto } from './dto/update-opportunity.dto';
 import type { Opportunity } from './opportunity.entity';
 
@@ -34,33 +37,40 @@ export class OpportunityController {
   }
 
   @Get(':id')
-  async getById(@Param('id') id: string): Promise<Opportunity | null> {
+  async getById(@Param('id', ParseUUIDPipe) id: string): Promise<Opportunity> {
+    // Use case throws NotFoundException on null/undefined (D2)
     return this.findByIdUseCase.execute(id);
   }
 
   @Get(':id/with-fields')
   async getByIdWithFields(
-    @Param('id') id: string,
-  ): Promise<(Opportunity & { fields: Record<string, unknown> }) | null> {
-    return this.findByIdWithFieldsUseCase.execute(id);
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Opportunity & { fields: Record<string, unknown> }> {
+    const entity = await this.findByIdWithFieldsUseCase.execute(id);
+    if (!entity) throw new NotFoundException(`Opportunity ${id} not found`);
+    return entity;
   }
 
 
   @Post()
-  async create(@Body() dto: CreateOpportunityDto): Promise<Opportunity> {
+  async create(
+    @Body(new ZodValidationPipe(CreateOpportunitySchema)) dto: CreateOpportunityDto,
+  ): Promise<Opportunity> {
     return this.createUseCase.execute(dto);
   }
 
   @Patch(':id')
   async update(
-    @Param('id') id: string,
-    @Body() dto: UpdateOpportunityDto,
-  ): Promise<Opportunity | null> {
-    return this.updateUseCase.execute(id, dto);
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(UpdateOpportunitySchema)) dto: UpdateOpportunityDto,
+  ): Promise<Opportunity> {
+    const entity = await this.updateUseCase.execute(id, dto);
+    if (!entity) throw new NotFoundException(`Opportunity ${id} not found`);
+    return entity;
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string): Promise<void> {
+  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.deleteUseCase.execute(id);
   }
 

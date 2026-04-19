@@ -1,0 +1,77 @@
+# Sync run item — per-record audit row. Structured changed_fields per ADR-0003.
+#
+# Per spec 2026-04-19-sync-engine-protocols.md §Persistence and ADR-0003.
+# Enforced shape: changed_fields is `{ [field]: { from, to } }`. A Zod schema
+# in the runtime validates this on write; no freeform payloads.
+
+entity:
+  name: sync_run_item
+  plural: sync_run_items
+  table: sync_run_items
+  family: base
+  folder_structure: nested
+
+fields:
+  sync_run_id:
+    type: uuid
+    required: true
+    index: true
+    foreign_key: sync_runs.id
+
+  entity_type:
+    type: string
+    required: true
+    max_length: 64
+    index: true
+
+  external_id:
+    type: string
+    required: true
+    max_length: 255
+    index: true
+
+  local_id:
+    type: uuid
+    required: false
+    index: true
+
+  operation:
+    type: enum
+    choices: [created, updated, deleted, noop, noop_loopback]
+    required: true
+    index: true
+
+  status:
+    type: enum
+    choices: [success, failed]
+    required: true
+    default: success
+
+  changed_fields:
+    type: json
+    required: true
+
+  title:
+    type: string
+    required: false
+    max_length: 255
+
+  error:
+    type: string
+    required: false
+    max_length: 4096
+
+  created_at:
+    type: datetime
+    required: true
+    index: true
+
+# No `timestamps` behavior — items are insert-only audit; created_at is
+# the sole timestamp. No soft_delete — prune via retention job.
+
+queries:
+  - by: [sync_run_id]
+  - by: [sync_run_id, operation]
+  - by: [external_id]
+  - by: [entity_type, external_id]
+  - by: [external_id, created_at]

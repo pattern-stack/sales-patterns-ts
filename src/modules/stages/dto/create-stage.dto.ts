@@ -9,7 +9,7 @@ export const CreateStageSchema = z.object({
   displayOrder: z.number().int(),
   isClosed: z.boolean().default(false),
   isWon: z.boolean().default(false),
-  probability: z.coerce.number().optional(),
+  probability: z.coerce.string().optional(),
 });
 
 export type CreateStageDto = z.infer<typeof CreateStageSchema>;

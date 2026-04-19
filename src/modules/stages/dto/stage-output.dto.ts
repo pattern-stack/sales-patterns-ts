@@ -10,7 +10,7 @@ export const StageOutputSchema = z.object({
   displayOrder: z.number().int(),
   isClosed: z.boolean(),
   isWon: z.boolean(),
-  probability: z.coerce.number(),
+  probability: z.coerce.string(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
   deletedAt: z.coerce.date().nullable(),

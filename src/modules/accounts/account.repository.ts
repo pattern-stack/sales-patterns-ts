@@ -49,6 +49,7 @@ export class AccountRepository extends SyncedEntityRepository<Account> {
       .limit(1);
     return (rows[0] as Account) ?? null;
   }
+
   // Inherited from SyncedEntityRepository:
   //   findById, findByIds, list, count, exists, create, update, delete, upsertMany
   //   findByExternalId, findAllByUserId, findVisibleByUserId, syncUpsert

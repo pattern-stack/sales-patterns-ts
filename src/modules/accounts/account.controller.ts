@@ -1,12 +1,15 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
 import { FindAccountByIdUseCase } from './use-cases/find-account-by-id.use-case';
 import { ListAccountsUseCase } from './use-cases/list-accounts.use-case';
 import { FindAccountByIdWithFieldsUseCase } from './use-cases/find-account-by-id-with-fields.use-case';
 import { ListAccountsWithFieldsUseCase } from './use-cases/list-accounts-with-fields.use-case';
+import { ZodValidationPipe } from '@shared/pipes/zod-validation.pipe';
 import { CreateAccountUseCase } from './use-cases/create-account.use-case';
 import { UpdateAccountUseCase } from './use-cases/update-account.use-case';
 import { DeleteAccountUseCase } from './use-cases/delete-account.use-case';
+import { CreateAccountSchema } from './dto/create-account.dto';
 import type { CreateAccountDto } from './dto/create-account.dto';
+import { UpdateAccountSchema } from './dto/update-account.dto';
 import type { UpdateAccountDto } from './dto/update-account.dto';
 import type { Account } from './account.entity';
 
@@ -34,33 +37,40 @@ export class AccountController {
   }
 
   @Get(':id')
-  async getById(@Param('id') id: string): Promise<Account | null> {
+  async getById(@Param('id', ParseUUIDPipe) id: string): Promise<Account> {
+    // Use case throws NotFoundException on null/undefined (D2)
     return this.findByIdUseCase.execute(id);
   }
 
   @Get(':id/with-fields')
   async getByIdWithFields(
-    @Param('id') id: string,
-  ): Promise<(Account & { fields: Record<string, unknown> }) | null> {
-    return this.findByIdWithFieldsUseCase.execute(id);
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Account & { fields: Record<string, unknown> }> {
+    const entity = await this.findByIdWithFieldsUseCase.execute(id);
+    if (!entity) throw new NotFoundException(`Account ${id} not found`);
+    return entity;
   }
 
 
   @Post()
-  async create(@Body() dto: CreateAccountDto): Promise<Account> {
+  async create(
+    @Body(new ZodValidationPipe(CreateAccountSchema)) dto: CreateAccountDto,
+  ): Promise<Account> {
     return this.createUseCase.execute(dto);
   }
 
   @Patch(':id')
   async update(
-    @Param('id') id: string,
-    @Body() dto: UpdateAccountDto,
-  ): Promise<Account | null> {
-    return this.updateUseCase.execute(id, dto);
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(UpdateAccountSchema)) dto: UpdateAccountDto,
+  ): Promise<Account> {
+    const entity = await this.updateUseCase.execute(id, dto);
+    if (!entity) throw new NotFoundException(`Account ${id} not found`);
+    return entity;
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string): Promise<void> {
+  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.deleteUseCase.execute(id);
   }
 

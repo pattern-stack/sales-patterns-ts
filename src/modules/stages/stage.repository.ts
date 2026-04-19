@@ -21,6 +21,7 @@ export class StageRepository extends BaseRepository<Stage> {
   }
 
   // TODO: Add entity-specific query methods here.
+
   // Inherited from BaseRepository:
   //   findById, findByIds, list, count, exists, create, update, delete, upsertMany
 }

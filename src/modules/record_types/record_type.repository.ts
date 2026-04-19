@@ -21,6 +21,7 @@ export class RecordTypeRepository extends BaseRepository<RecordType> {
   }
 
   // TODO: Add entity-specific query methods here.
+
   // Inherited from BaseRepository:
   //   findById, findByIds, list, count, exists, create, update, delete, upsertMany
 }

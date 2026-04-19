@@ -1,4 +1,4 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
 import { FindFieldDefinitionByIdUseCase } from './use-cases/find-field_definition-by-id.use-case';
 import { ListFieldDefinitionsUseCase } from './use-cases/list-field_definitions.use-case';
 import type { FieldDefinition } from './field_definition.entity';
@@ -17,7 +17,8 @@ export class FieldDefinitionController {
   }
 
   @Get(':id')
-  async getById(@Param('id') id: string): Promise<FieldDefinition | null> {
+  async getById(@Param('id', ParseUUIDPipe) id: string): Promise<FieldDefinition> {
+    // Use case throws NotFoundException on null/undefined (D2)
     return this.findByIdUseCase.execute(id);
   }
 

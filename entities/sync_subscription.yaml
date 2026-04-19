@@ -1,0 +1,77 @@
+# Sync subscription — scoped cursor owner for one (integration, adapter, domain).
+#
+# Per spec 2026-04-19-sync-engine-protocols.md §Persistence and ADR-0003.
+# Replaces StubSyncSubscriptionStore (CLAUDE.md — CRM Sync Engine v2 stubs).
+#
+# One row per scoped-sync. For polling CRM this is typically
+# (integration, salesforce-poll, opportunity) etc. For per-record flows (e.g.
+# Gong transcripts per opportunity) external_ref carries the record pointer.
+
+entity:
+  name: sync_subscription
+  plural: sync_subscriptions
+  table: sync_subscriptions
+  family: base
+  folder_structure: nested
+
+fields:
+  integration_id:
+    type: uuid
+    required: true
+    index: true
+    foreign_key: integrations.id
+
+  adapter:
+    type: string
+    required: true
+    max_length: 64
+    index: true
+    ui_label: "Adapter"
+
+  domain:
+    type: string
+    required: true
+    max_length: 64
+    index: true
+    ui_label: "Domain"
+
+  external_ref:
+    type: string
+    required: false
+    max_length: 255
+    index: true
+
+  enabled:
+    type: boolean
+    required: true
+    default: true
+    index: true
+
+  config:
+    type: json
+    required: false
+
+  cursor:
+    type: json
+    required: false
+
+  last_sync_at:
+    type: datetime
+    required: false
+
+behaviors:
+  - timestamps
+
+queries:
+  - by: [integration_id]
+  - by: [integration_id, adapter]
+  - by: [integration_id, adapter, domain]
+  - by: [integration_id, adapter, domain, external_ref]
+    unique: true
+  - by: [enabled, adapter]
+
+# Hand-extended in-schema: composite unique on
+# (integration_id, adapter, domain, external_ref) — enforces one cursor per
+# scoped subscription. YAML's `queries` unique flag emits a findByX; the
+# constraint itself goes in the Drizzle pgTable after generation. See
+# docs/hand-extended-generated-files.md.

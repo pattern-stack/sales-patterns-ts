@@ -49,6 +49,7 @@ export class ContactRepository extends SyncedEntityRepository<Contact> {
       .limit(1);
     return (rows[0] as Contact) ?? null;
   }
+
   // Inherited from SyncedEntityRepository:
   //   findById, findByIds, list, count, exists, create, update, delete, upsertMany
   //   findByExternalId, findAllByUserId, findVisibleByUserId, syncUpsert

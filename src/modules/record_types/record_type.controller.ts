@@ -1,10 +1,13 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
 import { FindRecordTypeByIdUseCase } from './use-cases/find-record_type-by-id.use-case';
 import { ListRecordTypesUseCase } from './use-cases/list-record_types.use-case';
+import { ZodValidationPipe } from '@shared/pipes/zod-validation.pipe';
 import { CreateRecordTypeUseCase } from './use-cases/create-record_type.use-case';
 import { UpdateRecordTypeUseCase } from './use-cases/update-record_type.use-case';
 import { DeleteRecordTypeUseCase } from './use-cases/delete-record_type.use-case';
+import { CreateRecordTypeSchema } from './dto/create-record_type.dto';
 import type { CreateRecordTypeDto } from './dto/create-record_type.dto';
+import { UpdateRecordTypeSchema } from './dto/update-record_type.dto';
 import type { UpdateRecordTypeDto } from './dto/update-record_type.dto';
 import type { RecordType } from './record_type.entity';
 
@@ -25,25 +28,31 @@ export class RecordTypeController {
   }
 
   @Get(':id')
-  async getById(@Param('id') id: string): Promise<RecordType | null> {
+  async getById(@Param('id', ParseUUIDPipe) id: string): Promise<RecordType> {
+    // Use case throws NotFoundException on null/undefined (D2)
     return this.findByIdUseCase.execute(id);
   }
 
+
   @Post()
-  async create(@Body() dto: CreateRecordTypeDto): Promise<RecordType> {
+  async create(
+    @Body(new ZodValidationPipe(CreateRecordTypeSchema)) dto: CreateRecordTypeDto,
+  ): Promise<RecordType> {
     return this.createUseCase.execute(dto);
   }
 
   @Patch(':id')
   async update(
-    @Param('id') id: string,
-    @Body() dto: UpdateRecordTypeDto,
-  ): Promise<RecordType | null> {
-    return this.updateUseCase.execute(id, dto);
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(UpdateRecordTypeSchema)) dto: UpdateRecordTypeDto,
+  ): Promise<RecordType> {
+    const entity = await this.updateUseCase.execute(id, dto);
+    if (!entity) throw new NotFoundException(`RecordType ${id} not found`);
+    return entity;
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string): Promise<void> {
+  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.deleteUseCase.execute(id);
   }
 
