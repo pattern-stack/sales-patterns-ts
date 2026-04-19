@@ -30,17 +30,35 @@ export interface CrmCredentials {
   [extra: string]: unknown;
 }
 
+export interface AuthResolveOptions {
+  /**
+   * Force the strategy to bypass its cache and mint fresh credentials. The
+   * adapter uses this after catching a session-expired error — if the second
+   * resolve still returns an expired token, the adapter fails hard rather
+   * than looping.
+   */
+  forceRefresh?: boolean;
+}
+
 /**
- * Minimal auth-strategy contract (ADR-12 companion).
+ * Auth-strategy contract shared by every CRM adapter.
  *
- * Placeholder shape — the full IAuthStrategy + token-client split lands in
- * Stack B3 after the auth-client question is resolved. Kept here so the
- * ICrmPort signature matches the spec verbatim without introducing a
- * cross-module coupling to a subsystem that doesn't exist yet.
+ * `resolve()` returns usable credentials. The adapter passes them to the
+ * underlying client each call; jsforce/fetch handle the request. On 401
+ * (session expired) the adapter calls `resolve({ forceRefresh: true })` once
+ * and retries. The adapter is stateless — all token lifecycle lives behind
+ * this interface.
+ *
+ * B3 ships a `StubAuthStrategy` reading from env. The real
+ * `SalesforceAuthStrategy` (reads integrations row, hits SFDC token endpoint,
+ * persists refreshed tokens) lands in Stack D alongside the integrations
+ * entity.
  */
 export interface IAuthStrategy {
-  /** Returns credentials ready to use; refreshes if needed. */
-  resolve(integrationId: string): Promise<CrmCredentials>;
+  resolve(
+    integrationId: string,
+    opts?: AuthResolveOptions,
+  ): Promise<CrmCredentials>;
 }
 
 /**

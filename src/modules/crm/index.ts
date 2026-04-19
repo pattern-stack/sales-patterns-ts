@@ -16,6 +16,7 @@ export { CanonicalStageState } from './ports/crm-types';
 export type {
   ICrmPort,
   IAuthStrategy,
+  AuthResolveOptions,
   ISyncCapabilities,
   CrmCredentials,
   CanonicalCrmRecord,
@@ -73,3 +74,23 @@ export type {
   DescribeSObjectResult,
   DescribeGlobalResult,
 } from './clients';
+
+// ── Auth (B3) ────────────────────────────────────────────────────
+export { StubAuthStrategy } from './auth';
+export type { StubAuthStrategyOptions } from './auth';
+
+// ── Salesforce adapter (B3) ──────────────────────────────────────
+export {
+  SalesforceCrmAdapter,
+  DEFAULT_SALESFORCE_OBJECT_MAPPING,
+  toCanonicalOpportunity,
+  toCanonicalAccount,
+  toCanonicalContact,
+  toCanonicalOpportunityContactAssociation,
+  toCrmFieldDescriptor,
+  toCrmPicklistValues,
+  toCanonicalRecordTypes,
+  suggestCanonicalState,
+  SALESFORCE_CORE_FIELDS,
+} from './adapters';
+export type { SalesforceCrmAdapterOptions } from './adapters';
