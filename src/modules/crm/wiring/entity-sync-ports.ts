@@ -7,6 +7,7 @@ import type { ContactRepository } from '@modules/contacts/contact.repository';
 import type { ContactService } from '@modules/contacts/contact.service';
 import type { OpportunityRepository } from '@modules/opportunities/opportunity.repository';
 import type { OpportunityService } from '@modules/opportunities/opportunity.service';
+import type { FieldDefinitionRepository } from '@modules/field_definitions/field_definition.repository';
 import type { FieldValueService } from '@modules/field_values/field_value.service';
 import type { DrizzleClient, DrizzleTx } from '@shared/types/drizzle';
 import type {
@@ -95,17 +96,33 @@ export function createContactSyncPort(
  */
 export function createFieldValueSyncPort(
   service: FieldValueService,
+  fieldDefRepo: FieldDefinitionRepository,
   db: DrizzleClient,
 ): FieldValueSyncPort {
   return {
     async upsertFieldsForEntity(userId, entityType, entityId, fields) {
       if (!fields || Object.keys(fields).length === 0) return;
+      // Filter to only keys with a FieldDefinition row. Per ADR-8 adapters
+      // emit the whole bag (core + custom); core columns are materialized
+      // via the entity service (accounts.name, opportunities.stage_name, …),
+      // and EAV only stores the truly-dynamic extras defined by the schema
+      // sync (B6). Anything without a FieldDefinition is silently skipped.
+      const defs = await fieldDefRepo.findByUserIdAndEntityType(
+        userId,
+        entityType,
+      );
+      const known = new Set(defs.map((d) => d.key));
+      const filtered: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(fields)) {
+        if (known.has(k)) filtered[k] = v;
+      }
+      if (Object.keys(filtered).length === 0) return;
       await db.transaction(async (tx) => {
         await service.upsertFieldsTransactional(
           entityType,
           entityId,
           userId,
-          fields,
+          filtered,
           tx as DrizzleTx,
         );
       });
@@ -137,10 +154,7 @@ function canonToOpportunityInsert(
       input.amount !== null && input.amount !== undefined
         ? String(input.amount)
         : null,
-    closeDate:
-      input.closeDate instanceof Date
-        ? (input.closeDate.toISOString().slice(0, 10) as unknown as Date)
-        : input.closeDate,
+    closeDate: input.closeDate,
     isClosed: input.isClosed,
     isWon: input.isWon,
     ownerExternalId: input.ownerExternalId,

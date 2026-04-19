@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1776580987708,
+      "tag": "0000_add_schema_entities",
+      "breakpoints": true
+    }
+  ]
+}

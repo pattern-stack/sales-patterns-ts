@@ -4,6 +4,7 @@ import type { CrmAdapterDomain } from '../constants/adapter-domains';
  * Hardcoded provider name for the stub wiring. Stack D (task #22) replaces
  * with per-integration lookup against the integrations table.
  */
+// TODO(Stack D / task #22): replace with per-integration dispatch
 export const STUB_PROVIDER: CrmAdapterDomain = 'salesforce-crm';
 
 /** DI token for the shared CRM port registry (Map<AdapterDomain, ICrmPort>). */

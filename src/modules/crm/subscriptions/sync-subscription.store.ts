@@ -24,6 +24,7 @@ export interface ISyncSubscriptionStore {
  * DB-backed store reading from a `sync_subscriptions` row on the integrations
  * aggregate.
  */
+// TODO(Stack D / task #22): replace with DB-backed store persisting to sync_subscriptions table
 export class StubSyncSubscriptionStore implements ISyncSubscriptionStore {
   private readonly store = new Map<string, CrmSyncCursor>();
 

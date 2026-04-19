@@ -20,6 +20,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@nestjs/testing": "^11.1.19",
     "@types/bun": "latest",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.20.0",

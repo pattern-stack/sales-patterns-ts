@@ -37,6 +37,7 @@ export interface StubLoopbackFingerprintStoreOptions {
   now?: () => number;
 }
 
+// TODO(Stack D / task #22): replace with Redis-backed store for cross-process loopback suppression
 export class StubLoopbackFingerprintStore implements ILoopbackFingerprintStore {
   private readonly store = new Map<string, { fingerprint: string; expiresAt: number; recordedAt: number }>();
   private readonly ttlMs: number;

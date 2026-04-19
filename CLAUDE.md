@@ -143,3 +143,20 @@ just gen-all         # Generate all domain modules
 - **EAV reads live on the service as paired methods** (`findById` / `findByIdWithFields`, `list` / `listWithFields`). Service reads `FieldValueRepository` directly (cross-domain read is allowed at the service layer per ADR-004). Two concrete return types beat one method with a flag — better autocomplete, cleaner codegen.
 - EAV handles dynamic/custom fields; dimension sets will structure high-value field groups later
 - YAML drives everything: `eav: true` on an entity makes codegen emit the paired read methods + the compound-write use cases automatically (pairs with upstream codegen-patterns PR #52's `generate.writes` flag)
+
+## CRM Sync Engine v2 — What's Stubbed
+
+The CRM sync engine (`src/modules/crm/`) landed via the CRM Sync Engine
+Overhaul epic (2026-04-18). Four components are stubbed pending Stack D:
+
+| Stub | Location | Replaces with (Stack D / task #22) |
+|------|----------|-----------------------------------|
+| `STUB_PROVIDER = 'salesforce-crm'` | `wiring/constants.ts` | Per-integration provider dispatch from integrations table |
+| `StubAuthStrategy` | `auth/stub-auth.strategy.ts` | `SalesforceAuthStrategy` reading DB + refreshing OAuth tokens |
+| `StubSyncSubscriptionStore` | `subscriptions/sync-subscription.store.ts` | DB-backed cursor persistence (sync_subscriptions table) |
+| `StubLoopbackFingerprintStore` | `loopback/loopback-fingerprint.store.ts` | Redis-backed store for cross-process loopback suppression |
+
+See `docs/b8-smoke-recipe.md` for manual verification and
+`docs/post-crm-sync-followups.md` for the full deferred-work list
+(HubSpot adapter, temporal stage history, UI sync status, etc.).
+
