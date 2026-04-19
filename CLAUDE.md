@@ -60,8 +60,8 @@ External Systems ← Adapters ← Ports ← Use Cases
 Entities are defined in YAML, then generated via `@pattern-stack/codegen` (clean-lite-ps pipeline):
 
 ```bash
-just gen <entity>    # Generate module from entities/<entity>.yaml
-just gen-all         # Generate all entity modules
+pts codegen entity new <name>    # Generate module from entities/<name>.yaml
+pts codegen gen-all              # Generate all entity modules
 ```
 
 **Per entity, codegen generates 11-12 files:**
@@ -107,14 +107,19 @@ apps/backend/src/
 
 ## Commands
 
-<!-- These commands are the target workflow. justfile does not exist yet. -->
+Managed via [`pts`](https://github.com/pattern-stack/pattern-stack) (Pattern Stack CLI). Config lives in `patterns.yaml`; codegen engine path resolves from there.
+
 ```bash
-just up              # Start Docker + dev server
-just down            # Stop Docker
-just test            # Run tests
-just gen <entity>    # Generate a domain module from YAML
-just gen-all         # Generate all domain modules
+pts services up                  # Start Docker services (postgres, redis)
+pts services down                # Stop services
+pts dev                          # Start full development environment
+pts codegen entity validate      # Lint all entity YAMLs
+pts codegen gen-all              # Regenerate all modules from YAML
+pts codegen entity new <name>    # Generate a single entity
+pts doctor                       # Environment health check
 ```
+
+Ports are offset per project (current offset: +1000 — postgres=6432, backend=9000). See `.env` for the full map. DB URL pattern: `postgresql://dealbrain-v2:password@localhost:6432/dealbrain-v2`.
 
 ## Code Style
 
