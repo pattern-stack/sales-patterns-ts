@@ -16,6 +16,19 @@ entity:
   family: synced                 # OPTIONAL: base | synced | activity | knowledge | metadata
   expose: [repository, rest, trpc]  # OPTIONAL, what to generate
 
+# Top-level flags (PR #52 / #53 / #55)
+eav: true                        # OPTIONAL: emit paired reads + transactional compound-write
+                                 #           use cases that route { fields, ...core } through
+                                 #           FieldValueService.upsertFieldsTransactional
+eav_value_table: true            # OPTIONAL: THIS entity is the EAV value table. Emits
+                                 #           upsertCurrentValues + upsertFieldsTransactional
+                                 #           + findMergedByEntity directly into the service.
+eav_definition_table: field_definition  # REQUIRED when eav_value_table: true; singular entity name
+
+generate:
+  writes: true                   # OPTIONAL (default true): emit POST/PATCH/DELETE + create/update/delete use cases
+                                 # Set false for internal-only entities (schema-sync stages, etc.)
+
 fields:
   name:
     type: string                 # REQUIRED: string | integer | decimal | boolean | uuid |
