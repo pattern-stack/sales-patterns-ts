@@ -37,12 +37,12 @@ HubSpot's default deal stages use lowercase concatenated labels:
 | closed_lost | 2 | closedlost |
 | qualifying | 0 | qualifiedtobuy — NOT matched (see below) |
 
-**Finding:** `qualifiedtobuy` does NOT match the `/(qualify)/` regex because
-the substring is `qualifiedto`, not `qualify`. In the seeded dataset no deals
-happened to be in that stage, so canonical_state coverage is 22/22 — but
-any real portal with deals in `qualifiedtobuy` would get `null`. The regex
-needs to also catch `qualified` or `qualifiedto`. Deferred to follow-up; the
-heuristic is best-effort and overridable per-org.
+**Finding:** `qualifiedtobuy` did NOT match the `/(qualify)/` regex because
+the substring is `qualifiedto`, not `qualify`. **Fixed in #11 commit 4:**
+regex changed from `/(prospect|qualify|qualification)/` to
+`/(prospect|qualif)/`. The `qualif` prefix subsumes `qualify`,
+`qualification`, and `qualifiedtobuy`. Covered by dedicated unit tests in
+`src/modules/crm/stages/__tests__/canonical-state.test.ts`.
 
 ## Custom properties — EAV path validated
 
@@ -244,7 +244,7 @@ this. No upstream extraction until the model is clarified.
 | `OpportunitySyncSink` / `AccountSyncSink` / `ContactSyncSink` | Provider-agnostic | Same |
 | `CrmPollStrategyBase` (extracted from both strategy bases) | Not yet extracted | `src/modules/crm/sync/strategies/` first, then upstream |
 | `OAuth2RefreshStrategy` / `withAuthRetry` | Already extracted to `@subsystems/auth` | Upstream PR #59 pending RFC |
-| `suggestCanonicalState` | Provider-neutral, one regex gap | Fix gap, then upstream |
+| `suggestCanonicalState` | Provider-neutral, gap fixed (#11 commit 4) | Gap fixed; ready to upstream |
 | `HubSpotCrmAdapter` + mapper + client | HubSpot-specific | Stays in `src/modules/crm/` |
 | `SalesforceCrmAdapter` + mapper + client | SFDC-specific | Stays in `src/modules/crm/` |
 | `customProperties` injection pattern | HubSpot-specific | Stays in `src/modules/crm/` |

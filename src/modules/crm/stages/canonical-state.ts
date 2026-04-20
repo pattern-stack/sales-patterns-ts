@@ -1,4 +1,4 @@
-import { CanonicalStageState } from '../ports/crm-types';
+import { CanonicalStageState } from "../ports/crm-types";
 
 /**
  * Best-effort mapping from a provider-declared stage description to a
@@ -9,18 +9,19 @@ import { CanonicalStageState } from '../ports/crm-types';
  * import it without cross-provider coupling.
  */
 export function suggestCanonicalState(
-  stageName: string,
-  isClosed: boolean,
-  isWon: boolean,
+	stageName: string,
+	isClosed: boolean,
+	isWon: boolean,
 ): CanonicalStageState {
-  if (isClosed) {
-    return isWon ? CanonicalStageState.ClosedWon : CanonicalStageState.ClosedLost;
-  }
-  const n = stageName.toLowerCase();
-  if (/(propos|quote)/.test(n)) return CanonicalStageState.Proposing;
-  if (/(negotia|contract|legal|review)/.test(n))
-    return CanonicalStageState.Negotiating;
-  if (/(prospect|qualify|qualification)/.test(n))
-    return CanonicalStageState.Qualifying;
-  return CanonicalStageState.Developing;
+	if (isClosed) {
+		return isWon
+			? CanonicalStageState.ClosedWon
+			: CanonicalStageState.ClosedLost;
+	}
+	const n = stageName.toLowerCase();
+	if (/(propos|quote)/.test(n)) return CanonicalStageState.Proposing;
+	if (/(negotia|contract|legal|review)/.test(n))
+		return CanonicalStageState.Negotiating;
+	if (/(prospect|qualif)/.test(n)) return CanonicalStageState.Qualifying;
+	return CanonicalStageState.Developing;
 }
