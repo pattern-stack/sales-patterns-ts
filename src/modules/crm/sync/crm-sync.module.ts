@@ -1,26 +1,27 @@
-import { Module } from '@nestjs/common';
-import { DatabaseModule } from '@shared/database/database.module';
-import { OpportunitiesModule } from '@modules/opportunities/opportunities.module';
-import { AccountsModule } from '@modules/accounts/accounts.module';
-import { ContactsModule } from '@modules/contacts/contacts.module';
-import { FieldValuesModule } from '@modules/field_values/field_values.module';
-import { FieldDefinitionsModule } from '@modules/field_definitions/field_definitions.module';
-import { SyncRunsModule } from '@modules/sync_runs/sync_runs.module';
-import { SyncRunItemsModule } from '@modules/sync_run_items/sync_run_items.module';
-import { SyncSubscriptionsModule } from '@modules/sync_subscriptions/sync_subscriptions.module';
-import { CrmModule } from '../crm.module';
+import { AccountsModule } from "@modules/accounts/accounts.module";
+import { ContactsModule } from "@modules/contacts/contacts.module";
+import { FieldDefinitionsModule } from "@modules/field_definitions/field_definitions.module";
+import { FieldValuesModule } from "@modules/field_values/field_values.module";
+import { OpportunitiesModule } from "@modules/opportunities/opportunities.module";
+import { SyncRunItemsModule } from "@modules/sync_run_items/sync_run_items.module";
+import { SyncRunsModule } from "@modules/sync_runs/sync_runs.module";
+import { SyncSubscriptionsModule } from "@modules/sync_subscriptions/sync_subscriptions.module";
+import { Module } from "@nestjs/common";
+import { DatabaseModule } from "@shared/database/database.module";
+import { CrmModule } from "../crm.module";
+import { SyncRunRecorderService } from "./orchestration/sync-run-recorder.service";
+import { AccountSyncSink, ContactSyncSink, OpportunitySyncSink } from "./sinks";
+import { PostgresCursorStore } from "./stores/postgres-cursor.store";
 import {
-  SalesforceAccountPollStrategy,
-  SalesforceContactPollStrategy,
-  SalesforceOpportunityPollStrategy,
-} from './strategies/salesforce-poll.strategy';
+	HubSpotCompanyPollStrategy,
+	HubSpotContactPollStrategy,
+	HubSpotDealPollStrategy,
+} from "./strategies/hubspot-poll.strategy";
 import {
-  AccountSyncSink,
-  ContactSyncSink,
-  OpportunitySyncSink,
-} from './sinks';
-import { PostgresCursorStore } from './stores/postgres-cursor.store';
-import { SyncRunRecorderService } from './orchestration/sync-run-recorder.service';
+	SalesforceAccountPollStrategy,
+	SalesforceContactPollStrategy,
+	SalesforceOpportunityPollStrategy,
+} from "./strategies/salesforce-poll.strategy";
 
 /**
  * Phase 1 sync engine module. Self-contained — consumers import this module
@@ -33,37 +34,43 @@ import { SyncRunRecorderService } from './orchestration/sync-run-recorder.servic
  * here to `src/subsystems/sync/` with Protocol → Backend → Factory.
  */
 @Module({
-  imports: [
-    DatabaseModule,
-    CrmModule,
-    OpportunitiesModule,
-    AccountsModule,
-    ContactsModule,
-    FieldValuesModule,
-    FieldDefinitionsModule,
-    SyncRunsModule,
-    SyncRunItemsModule,
-    SyncSubscriptionsModule,
-  ],
-  providers: [
-    SalesforceOpportunityPollStrategy,
-    SalesforceAccountPollStrategy,
-    SalesforceContactPollStrategy,
-    OpportunitySyncSink,
-    AccountSyncSink,
-    ContactSyncSink,
-    PostgresCursorStore,
-    SyncRunRecorderService,
-  ],
-  exports: [
-    SalesforceOpportunityPollStrategy,
-    SalesforceAccountPollStrategy,
-    SalesforceContactPollStrategy,
-    OpportunitySyncSink,
-    AccountSyncSink,
-    ContactSyncSink,
-    PostgresCursorStore,
-    SyncRunRecorderService,
-  ],
+	imports: [
+		DatabaseModule,
+		CrmModule,
+		OpportunitiesModule,
+		AccountsModule,
+		ContactsModule,
+		FieldValuesModule,
+		FieldDefinitionsModule,
+		SyncRunsModule,
+		SyncRunItemsModule,
+		SyncSubscriptionsModule,
+	],
+	providers: [
+		SalesforceOpportunityPollStrategy,
+		SalesforceAccountPollStrategy,
+		SalesforceContactPollStrategy,
+		HubSpotDealPollStrategy,
+		HubSpotCompanyPollStrategy,
+		HubSpotContactPollStrategy,
+		OpportunitySyncSink,
+		AccountSyncSink,
+		ContactSyncSink,
+		PostgresCursorStore,
+		SyncRunRecorderService,
+	],
+	exports: [
+		SalesforceOpportunityPollStrategy,
+		SalesforceAccountPollStrategy,
+		SalesforceContactPollStrategy,
+		HubSpotDealPollStrategy,
+		HubSpotCompanyPollStrategy,
+		HubSpotContactPollStrategy,
+		OpportunitySyncSink,
+		AccountSyncSink,
+		ContactSyncSink,
+		PostgresCursorStore,
+		SyncRunRecorderService,
+	],
 })
 export class CrmSyncModule {}
