@@ -1,6 +1,6 @@
 import type { SyncSubscription } from "@modules/sync_subscriptions/sync_subscription.entity";
 import { Inject, Injectable } from "@nestjs/common";
-import type { HubSpotCrmAdapter } from "../../adapters/hubspot-crm.adapter";
+import { HubSpotCrmAdapter } from "../../adapters/hubspot-crm.adapter";
 import { HubSpotAuthStrategy } from "../../auth/hubspot-auth.strategy";
 import { withAuthRetry } from "../../auth/with-auth-retry";
 import type {

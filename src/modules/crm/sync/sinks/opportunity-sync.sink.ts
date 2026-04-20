@@ -1,9 +1,9 @@
-import type { AccountRepository } from "@modules/accounts/account.repository";
-import type { FieldDefinitionRepository } from "@modules/field_definitions/field_definition.repository";
-import type { FieldValueService } from "@modules/field_values/field_value.service";
+import { AccountRepository } from "@modules/accounts/account.repository";
+import { FieldDefinitionRepository } from "@modules/field_definitions/field_definition.repository";
+import { FieldValueService } from "@modules/field_values/field_value.service";
 import type { Opportunity } from "@modules/opportunities/opportunity.entity";
-import type { OpportunityRepository } from "@modules/opportunities/opportunity.repository";
-import type { OpportunityService } from "@modules/opportunities/opportunity.service";
+import { OpportunityRepository } from "@modules/opportunities/opportunity.repository";
+import { OpportunityService } from "@modules/opportunities/opportunity.service";
 import { Inject, Injectable } from "@nestjs/common";
 import { DRIZZLE, type DrizzleDB } from "@shared/database/database.module";
 import type { DrizzleTx } from "@shared/types/drizzle";
