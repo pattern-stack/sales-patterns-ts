@@ -103,23 +103,6 @@ single HubSpot "role" object with its own ID. This differs from SFDC's
 | Custom property fetch | SOQL `SELECT` any field | Explicit `properties[]` param required |
 | Pipeline | Synthetic default pipeline | Real pipeline from `/crm/v3/pipelines/deals` |
 
-## What's genuinely shared vs HubSpot-specific
-
-**Shared with SFDC (extraction candidates for HS-9):**
-- The `IChangeSource<T>` / `ISyncSink<T>` / `ICursorStore` protocol shape
-  is provider-agnostic — worked identically for both providers
-- `withAuthRetry` wrapper is already extracted to `@subsystems/auth`
-- `suggestCanonicalState` is provider-neutral (given correct inputs)
-- `ExecuteSyncUseCase` orchestrator is fully generic — zero HubSpot-specific code
-- Cursor-as-ISO-string pattern (SFDC uses it too, just a different field name)
-
-**HubSpot-specific (should stay in `src/modules/crm/`):**
-- `HubSpotRestClient` — HubSpot Search API shape, pagination via `paging.next.after`
-- `hubspot-mapper.ts` — HubSpot property name conventions
-- `HubSpotAuthStrategy` — HubSpot token endpoint + scopes
-- `HubSpotCrmAdapter` — the concrete `ICrmPort` implementation
-- `HUBSPOT_CORE_PROPERTIES` + `customProperties` injection pattern
-
 ## Rate limiting
 
 No rate-limit hits during the smoke (22 deals, 20 companies, 46 contacts).
@@ -136,3 +119,133 @@ Larger portals may need exponential backoff on 429 responses; the
 when the class is only referenced as a constructor parameter type, which breaks
 NestJS DI token resolution at runtime. (Documented in
 `docs/post-crm-sync-followups.md` §NestJS DI × Biome foot-gun.)
+
+---
+
+## HS-9 — Extraction findings
+
+Side-by-side comparison of `SalesforceCrmAdapter` and `HubSpotCrmAdapter`
+after both are fully implemented and smoke-verified. Purpose: gate any
+upstream extraction into `codegen-patterns` primitives.
+
+### Poll strategy base — near-identical, extraction-ready
+
+`SalesforcePollStrategyBase` and `HubSpotPollStrategyBase` are structurally
+identical. The only diffs:
+
+| | SalesforcePollStrategyBase | HubSpotPollStrategyBase |
+|---|---|---|
+| Cursor interface | `{ systemModstamp?: string }` | `{ lastModifiedDate?: string }` |
+| Cursor bag key | `this.entityType` → `systemModstamp` | `this.entityType` → `lastModifiedDate` |
+| Auth injection | `@Inject(CRM_AUTH_STRATEGY) auth: IAuthStrategy` | `@Inject(HubSpotAuthStrategy) auth: HubSpotAuthStrategy` |
+| Adapter type | `SalesforceCrmAdapter` | `HubSpotCrmAdapter` |
+
+The entire `listChanges` body is the same — call `withAuthRetry` → call
+`adapter.sync` → yield records with cursor. A generic base class
+`CrmPollStrategyBase<TAdapter, TCursor>` would eliminate the duplication.
+The cursor field name (`systemModstamp` vs `lastModifiedDate`) is the main
+parameterization point; it could be an abstract `cursorKey` getter or
+extracted via `result.cursor[this.entityType]` (already provider-neutral —
+the adapters write to that key).
+
+**Extraction verdict:** Extract `CrmPollStrategyBase` into
+`src/modules/crm/sync/strategies/poll-strategy-base.ts`. Both SFDC and
+HubSpot bases reduce to 3 concrete subclasses each. Complexity is low, ROI
+is clear. Upstream to `codegen-patterns` after a third provider confirms the
+shape.
+
+### ICrmPort — stable, no changes needed
+
+`ICrmPort` accommodated HubSpot without modification. All 5 describe methods,
+4 sync methods, and 3 write stubs mapped cleanly. HubSpot's quirks
+(`describeRecordTypes` returning `[]`, association IDs built from pairs rather
+than row IDs) fit naturally inside the adapter without leaking into the port.
+
+**Extraction verdict:** `ICrmPort` is stable. No changes required.
+
+### Sync infrastructure (ExecuteSyncUseCase, sinks, cursor store) — provider-agnostic
+
+`ExecuteSyncUseCase`, `OpportunitySyncSink`, `AccountSyncSink`,
+`ContactSyncSink`, `PostgresCursorStore`, and `DeepEqualDiffer` have zero
+HubSpot-specific code. The `provider: string` parameter threaded through the
+sinks (HS-7) is the only per-run variant.
+
+**Extraction verdict:** Already upstream-ready. `ExecuteSyncUseCase` and the
+three sinks are strong candidates for the `codegen-patterns` CRM sync primitive
+(Stack H / post-epic roadmap).
+
+### Auth — already extracted
+
+`OAuth2RefreshStrategy` + `withAuthRetry` already live in
+`src/subsystems/auth/` after Gate-1 extraction (HS-6 predecessor). Both
+`SalesforceAuthStrategy` and `HubSpotAuthStrategy` extend the same base class
+using the 4-hook template-method pattern.
+
+**Extraction verdict:** Already done. Upstream PR (`codegen-patterns#59`)
+waiting on Patterns RFC convergence.
+
+### `suggestCanonicalState` — provider-neutral, one known gap
+
+The function is provider-neutral and correctly maps SFDC and HubSpot stage
+labels to canonical states for the seeded dataset. One confirmed gap:
+`qualifiedtobuy` (HubSpot) does not match the `/(qualify)/` regex. No deals
+in the seeded dataset were in that stage so smoke passed, but real portals
+will produce `null` for that stage.
+
+**Extraction verdict:** Extract after fixing the `qualifiedtobuy` gap.
+Suggested fix: change regex fragment to `/(qualif)/` to catch both `qualify`
+and `qualified`. Low risk, single-line change.
+
+### `customProperties` injection — HubSpot-specific concern
+
+HubSpot's Search API requires an explicit `properties[]` request parameter;
+SFDC's SOQL selects all columns by default. This asymmetry is entirely
+contained in `HubSpotCrmAdapter` (the `customProperties` option). The sinks
+and orchestrator are unaffected.
+
+The production DI wiring gap (`customProperties: {}` in `crm.module.ts`) is
+a known follow-up: the module factory needs access to `FieldDefinitionRepository`
+at boot time, or the adapter needs lazy initialization. Options:
+1. Inject `FieldDefinitionRepository` into the factory and make it `async`.
+2. Load custom property keys in `HubSpotCrmAdapter.sync()` on first call and
+   cache per `(userId, entityType)`.
+3. Accept the smoke-script workaround as production behavior and rebuild
+   the adapter with custom props at sync-job dispatch time.
+
+Option 2 is cleanest for production (no boot-time async, self-healing on
+schema changes). Tracked in `docs/post-crm-sync-followups.md`.
+
+**Extraction verdict:** HubSpot-specific. Stays in `src/modules/crm/`. No
+upstream extraction.
+
+### Association model asymmetry — documents a port gap
+
+SFDC `OpportunityContactRole` has a dedicated row ID (`Id` field). HubSpot
+associations have no row ID — the pair `(dealId, contactId)` is the
+identity. The current `syncAssociations` constructs `externalId` as
+`${dealId}:${contactId}`. This works but is not represented in `ICrmPort` —
+the port's `CanonicalAssociation` type assumes `externalId` is a provider
+row ID.
+
+This is a latent mismatch: if a contact is removed from a deal in HubSpot and
+re-added later, the constructed `externalId` is the same and the upsert will
+be a noop even though the association was logically deleted and recreated.
+
+**Extraction verdict:** Document as a known port limitation. Phase-2
+association sync (cursor-driven, not just on-demand) will need to reconcile
+this. No upstream extraction until the model is clarified.
+
+### Summary table
+
+| Component | Status | Extraction target |
+|---|---|---|
+| `ICrmPort` | Stable, no changes | Already upstream-defined |
+| `ExecuteSyncUseCase` | Provider-agnostic | `codegen-patterns` CRM sync primitive (Stack H) |
+| `OpportunitySyncSink` / `AccountSyncSink` / `ContactSyncSink` | Provider-agnostic | Same |
+| `CrmPollStrategyBase` (extracted from both strategy bases) | Not yet extracted | `src/modules/crm/sync/strategies/` first, then upstream |
+| `OAuth2RefreshStrategy` / `withAuthRetry` | Already extracted to `@subsystems/auth` | Upstream PR #59 pending RFC |
+| `suggestCanonicalState` | Provider-neutral, one regex gap | Fix gap, then upstream |
+| `HubSpotCrmAdapter` + mapper + client | HubSpot-specific | Stays in `src/modules/crm/` |
+| `SalesforceCrmAdapter` + mapper + client | SFDC-specific | Stays in `src/modules/crm/` |
+| `customProperties` injection pattern | HubSpot-specific | Stays in `src/modules/crm/` |
+| Association `externalId` construction | Known port gap | Deferred to Phase-2 association sync |
