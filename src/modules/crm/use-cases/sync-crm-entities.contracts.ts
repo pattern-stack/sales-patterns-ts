@@ -72,6 +72,7 @@ export interface OpportunityContactAssociationSyncPort {
     contactExternalId: string;
     role: string | null;
     isPrimary: boolean;
+    externalId: string | null;
   }): Promise<void>;
 }
 

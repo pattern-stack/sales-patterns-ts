@@ -8,7 +8,7 @@
  *
  * See: docs/hand-extended-generated-files.md
  */
-import { Injectable, Inject, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Inject, Optional } from '@nestjs/common';
 import { WithAnalytics } from '@shared/base-classes/with-analytics';
 import { EVENT_BUS } from '@shared/constants/tokens';
 import { MetadataEntityService } from '@shared/base-classes/metadata-entity-service';
@@ -72,9 +72,12 @@ export class FieldValueService extends WithAnalytics(
 
     const missing = keys.filter((k) => !defIds.has(k));
     if (missing.length > 0) {
-      throw new Error(
-        `upsertFieldsTransactional: no field_definitions for keys [${missing.join(', ')}] on ${entityType} (user=${userId})`,
-      );
+      throw new BadRequestException({
+        error: 'unknown_field_keys',
+        message: `No field_definitions for keys on ${entityType}`,
+        unknownFields: missing,
+        entityType,
+      });
     }
 
     const rows = toEavRows(entityId, entityType, userId, fields, defIds);

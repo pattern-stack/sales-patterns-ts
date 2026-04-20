@@ -73,6 +73,7 @@ export function createOpportunityContactAssociationSyncPort(
         contactId: contact.id,
         type,
         isPrimary: input.isPrimary,
+        externalId: input.externalId,
       });
     },
   };

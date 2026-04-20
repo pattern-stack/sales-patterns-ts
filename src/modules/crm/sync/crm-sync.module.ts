@@ -4,6 +4,7 @@ import { OpportunitiesModule } from '@modules/opportunities/opportunities.module
 import { AccountsModule } from '@modules/accounts/accounts.module';
 import { ContactsModule } from '@modules/contacts/contacts.module';
 import { FieldValuesModule } from '@modules/field_values/field_values.module';
+import { FieldDefinitionsModule } from '@modules/field_definitions/field_definitions.module';
 import { SyncRunsModule } from '@modules/sync_runs/sync_runs.module';
 import { SyncRunItemsModule } from '@modules/sync_run_items/sync_run_items.module';
 import { SyncSubscriptionsModule } from '@modules/sync_subscriptions/sync_subscriptions.module';
@@ -39,6 +40,7 @@ import { SyncRunRecorderService } from './orchestration/sync-run-recorder.servic
     AccountsModule,
     ContactsModule,
     FieldValuesModule,
+    FieldDefinitionsModule,
     SyncRunsModule,
     SyncRunItemsModule,
     SyncSubscriptionsModule,

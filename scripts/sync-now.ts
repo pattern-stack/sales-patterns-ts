@@ -17,6 +17,7 @@ import { PostgresCursorStore } from '../src/modules/crm/sync/stores/postgres-cur
 import { SyncRunRecorderService } from '../src/modules/crm/sync/orchestration/sync-run-recorder.service';
 import { ExecuteSyncUseCase } from '../src/modules/crm/sync/orchestration/execute-sync.use-case';
 import { DeepEqualDiffer } from '../src/modules/crm/sync/orchestration/deep-equal-differ';
+import { SyncRunItemRepository } from '../src/modules/sync_run_items/sync_run_item.repository';
 import type { SyncSubscription } from '../src/modules/sync_subscriptions/sync_subscription.entity';
 import type { IChangeSource, ISyncSink } from '../src/modules/crm/sync/protocols';
 
@@ -76,6 +77,26 @@ async function runDomain<T extends Record<string, unknown>>(
   });
   console.log(`  run_id=${result.runId}  status=${result.status}`);
   console.log(`  counts: ${JSON.stringify(result.counts)}`);
+
+  const itemRepo = app.get(SyncRunItemRepository);
+  const items = await itemRepo.findBySyncRunId(result.runId);
+  if (items.length === 0) return;
+
+  const byOp = new Map<string, number>();
+  for (const it of items) byOp.set(it.operation, (byOp.get(it.operation) ?? 0) + 1);
+  const opLine = Array.from(byOp.entries())
+    .map(([op, n]) => `${op}=${n}`)
+    .join(' ');
+  console.log(`  items: ${opLine}`);
+
+  const samples = items
+    .filter((it) => it.operation === 'created' || it.operation === 'updated')
+    .slice(0, 3);
+  for (const s of samples) {
+    const changed = s.changedFields as Record<string, unknown>;
+    const keys = Object.keys(changed).slice(0, 5).join(', ') || '—';
+    console.log(`    ${s.operation} ${s.externalId} (${s.title ?? '—'}): ${keys}`);
+  }
 }
 
 async function main() {

@@ -3,9 +3,13 @@ import { DRIZZLE, type DrizzleDB } from '@shared/database/database.module';
 import { OpportunityService } from '@modules/opportunities/opportunity.service';
 import { OpportunityRepository } from '@modules/opportunities/opportunity.repository';
 import { AccountRepository } from '@modules/accounts/account.repository';
+import { FieldValueService } from '@modules/field_values/field_value.service';
+import { FieldDefinitionRepository } from '@modules/field_definitions/field_definition.repository';
 import type { Opportunity } from '@modules/opportunities/opportunity.entity';
+import type { DrizzleTx } from '@shared/types/drizzle';
 import type { CanonicalOpportunity } from '../../models/canonical-opportunity';
 import type { ISyncSink } from '../protocols';
+import { suggestCanonicalState } from '../../adapters/salesforce-mapper';
 
 const PROVIDER = 'salesforce-crm';
 
@@ -15,6 +19,8 @@ export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {
     private readonly opportunities: OpportunityService,
     private readonly opportunityRepo: OpportunityRepository,
     private readonly accountRepo: AccountRepository,
+    private readonly fieldValues: FieldValueService,
+    private readonly fieldDefRepo: FieldDefinitionRepository,
     @Inject(DRIZZLE) private readonly db: DrizzleDB,
   ) {}
 
@@ -35,12 +41,18 @@ export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {
       ? await this.localAccountId(userId, record.accountExternalId)
       : null;
 
+    const canonicalState =
+      record.stage !== null
+        ? suggestCanonicalState(record.stage, record.isClosed, record.isWon)
+        : null;
+
     const write: Partial<Opportunity> = {
       userId,
       externalId: record.externalId,
       provider: PROVIDER,
       name: record.name,
       stageName: record.stage,
+      canonicalState,
       amount: record.amount !== null ? record.amount.toString() : null,
       closeDate: record.closeDate,
       isClosed: record.isClosed,
@@ -59,11 +71,16 @@ export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {
         ? await this.opportunities.update(existing.id, write, tx)
         : await this.opportunities.create(write, tx);
 
-      // Phase 1: skip EAV dual-write. Adapter delivers raw SFDC field names
-      // (e.g. `Custom_ARR__c`) but no `field_definitions` rows exist for this
-      // org until the schema-sync-first flow lands (smoke-findings D9 / D13).
-      // Re-enable after D9: `await this.fieldValues.upsertFieldsTransactional(
-      //   'opportunity', saved.id, userId, record.fields, tx)`
+      const filtered = await this.filterKnownFields(userId, 'opportunity', record.fields);
+      if (Object.keys(filtered).length > 0) {
+        await this.fieldValues.upsertFieldsTransactional(
+          'opportunity',
+          saved.id,
+          userId,
+          filtered,
+          tx as DrizzleTx,
+        );
+      }
 
       return {
         id: saved.id,
@@ -102,6 +119,21 @@ export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {
       accountExternalId,
       recordTypeExternalId: null,
     };
+  }
+
+  private async filterKnownFields(
+    userId: string,
+    entityType: 'opportunity' | 'account' | 'contact',
+    fields: Record<string, unknown> | undefined,
+  ): Promise<Record<string, unknown>> {
+    if (!fields || Object.keys(fields).length === 0) return {};
+    const defs = await this.fieldDefRepo.findByUserIdAndEntityType(userId, entityType);
+    const known = new Set(defs.map((d) => d.key));
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(fields)) {
+      if (known.has(k)) out[k] = v;
+    }
+    return out;
   }
 
   private async localAccountId(userId: string, externalId: string): Promise<string | null> {

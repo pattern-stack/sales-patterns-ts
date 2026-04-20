@@ -317,6 +317,7 @@ export class SyncCrmEntitiesUseCase {
               ? record.metadata.role
               : null,
           isPrimary: Boolean(record.metadata.isPrimary),
+          externalId: record.externalId,
         });
       }
     });
