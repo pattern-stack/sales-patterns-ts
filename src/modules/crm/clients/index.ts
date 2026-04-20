@@ -27,3 +27,26 @@ export type {
   DescribeSObjectResult,
   DescribeGlobalResult,
 } from './salesforce-types';
+
+export { HubSpotRestClient, HubSpotApiError } from './hubspot-rest.client';
+export type {
+  HubSpotRestClientOptions,
+  HubSpotDeal,
+  HubSpotCompany,
+  HubSpotContact,
+  HubSpotPage,
+  HubSpotSearchResult,
+  HubSpotAssociationRef,
+  HubSpotAssociationPage,
+  HubSpotProperty,
+  HubSpotPipeline,
+  HubSpotPipelineStage,
+  HubSpotTokenInfo,
+} from './hubspot-rest.client';
+
+export {
+  HubSpotSessionExpiredError,
+  HubSpotRateLimitError,
+  HubSpotApiException,
+  wrapHubSpotError,
+} from './hubspot-errors';

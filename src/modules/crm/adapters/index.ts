@@ -25,3 +25,6 @@ export {
   buildStageLookup as hsBuildStageLookup,
 } from './hubspot-mapper';
 export type { HubSpotStageLookup } from './hubspot-mapper';
+
+export { HubSpotCrmAdapter } from './hubspot-crm.adapter';
+export type { HubSpotCrmAdapterOptions } from './hubspot-crm.adapter';
