@@ -67,6 +67,7 @@ const opportunity: CanonicalOpportunity = {
   amount: 50000,
   closeDate: new Date('2026-07-01'),
   isClosed: false,
+  pipelineExternalId: 'default',
   isWon: false,
   ownerExternalId: '005a',
   accountExternalId: '001a',

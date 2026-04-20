@@ -49,6 +49,11 @@ describe('salesforce-mapper', () => {
     expect(result.providerMetadata.sobjectType).toBe('Opportunity');
   });
 
+  it("toCanonicalOpportunity stamps pipelineExternalId='default' (SFDC has one synthetic pipeline)", () => {
+    const result = toCanonicalOpportunity(oppRecord);
+    expect(result.pipelineExternalId).toBe('default');
+  });
+
   it('toCanonicalOpportunity throws when Id is missing', () => {
     expect(() =>
       toCanonicalOpportunity({ attributes: { type: 'Opportunity', url: '' } } as SalesforceRecord),

@@ -72,6 +72,7 @@ function makeAdapterForOpportunityEcho(
     isClosed: false,
     isWon: false,
     ownerExternalId: null,
+    pipelineExternalId: 'default',
     accountExternalId: null,
     recordTypeExternalId: null,
   };

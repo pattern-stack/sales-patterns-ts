@@ -95,6 +95,12 @@ export interface OpportunityWriteInput {
   isWon: boolean;
   ownerExternalId: string | null;
   accountId: string | null;
+  /**
+   * Provider pipeline id this opportunity's stage lives in. Sinks use this
+   * to resolve (pipelineExternalId, stageName) → stages.id. SFDC stamps
+   * 'default'; HubSpot stamps the real pipeline id.
+   */
+  pipelineExternalId: string | null;
 }
 
 export interface AccountWriteInput {
@@ -141,6 +147,7 @@ export function canonicalToOpportunityWrite(
     accountId: record.accountExternalId
       ? accountIdLookup(record.accountExternalId)
       : null,
+    pipelineExternalId: record.pipelineExternalId,
   };
 }
 

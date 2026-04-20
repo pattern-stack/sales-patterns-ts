@@ -118,6 +118,9 @@ export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {
       ownerExternalId: row.ownerExternalId,
       accountExternalId,
       recordTypeExternalId: null,
+      // Local row doesn't carry pipeline id directly; this canonical is only
+      // used for loopback fingerprinting, not re-sync — null is safe.
+      pipelineExternalId: null,
     };
   }
 

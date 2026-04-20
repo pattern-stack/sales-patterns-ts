@@ -77,6 +77,9 @@ export function toCanonicalOpportunity(record: SalesforceRecord): CanonicalOppor
     accountExternalId: typeof record.AccountId === 'string' ? record.AccountId : null,
     recordTypeExternalId:
       typeof record.RecordTypeId === 'string' ? record.RecordTypeId : null,
+    // SFDC has a single synthetic pipeline; stages are globally unique
+    // per sobject, so there's no real pipeline id to stamp here.
+    pipelineExternalId: 'default',
   };
 }
 

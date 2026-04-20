@@ -22,4 +22,12 @@ export interface CanonicalOpportunity {
   ownerExternalId: string | null;
   accountExternalId: string | null;
   recordTypeExternalId: string | null;
+  /**
+   * Provider-side pipeline id that this opportunity's stage lives in.
+   * HubSpot deals carry a real pipeline id; SFDC has one synthetic pipeline
+   * and stamps 'default'. Load-bearing for HubSpot sinks, which resolve
+   * stages by (pipelineExternalId, stageExternalId) — stage names are not
+   * unique across pipelines in HubSpot.
+   */
+  pipelineExternalId: string | null;
 }
