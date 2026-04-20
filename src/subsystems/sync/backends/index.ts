@@ -1,1 +1,1 @@
-// backends implementations — added in commit 2
+export { PostgresCursorStore } from "./postgres-cursor.store";

@@ -11,6 +11,8 @@
  * See `docs/stack-3-hubspot-adapter-findings.md` §HS-9.
  */
 
+// Backends
+export { PostgresCursorStore } from "./backends/postgres-cursor.store";
 // Protocols
 export type {
 	Change,
@@ -26,6 +28,13 @@ export type {
 } from "./protocols/field-diff";
 export { FieldDiffSchema, FieldDiffValueSchema } from "./protocols/field-diff";
 export type { ISyncSink } from "./protocols/sync-sink";
-
-// Runtime — added in commit 2 of #11
-// Backends — added in commit 2 of #11
+export {
+	DeepEqualDiffer,
+	type DeepEqualDifferOptions,
+} from "./runtime/deep-equal-differ";
+// Runtime
+export {
+	type ExecuteSyncInput,
+	type ExecuteSyncResult,
+	ExecuteSyncUseCase,
+} from "./runtime/execute-sync.use-case";
