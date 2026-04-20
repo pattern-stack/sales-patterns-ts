@@ -77,6 +77,33 @@ Raw JSON from HubSpot. Example:
 }
 ```
 
+## Current portal state (seeded 2026-04-20)
+
+The `deal-brain-v2` HubSpot dev sandbox (portal `343182496`, domain `findtempo.co`) is populated via `bun scripts/hubspot-seed.ts`:
+
+- **1 pipeline** — `Sales Pipeline` (HubSpot's default; free-tier dev sandboxes cap at 1 deal pipeline)
+- **18 companies** — 13 Meridian SaaS ports (Linear, PostHog, Vercel, Retool, Supabase, Clerk, Sentry, LaunchDarkly, Railway, Render, PlanetScale, Axiom, Statsig) + 5 partnership orgs (Cloudflare, Stripe, Zapier, Segment, AWS Activate)
+- **44 contacts** — 2-3 per company
+- **22 deals** partitioned via `deal_category` custom property:
+  - `sales` (8): Meridian active-sales opportunities across all 7 default stages
+  - `renewals` (4): subset of Meridian customers in renewal cycle
+  - `prospecting` (5): pre-qualification BDR-owned deals
+  - `partnerships` (5): integration/co-sell with no amount
+- **Custom properties** — all created, ready for schema-sync testing:
+  - `deals.meridian_custom_arr` (number)
+  - `deals.deal_category` (enumeration: sales/prospecting/renewals/partnerships)
+  - `companies.meridian_tier` (enumeration: platinum/gold/silver/bronze)
+  - `contacts.engagement_source` (text)
+- **Associations** — ~54 deal↔company + deal↔contact links
+
+Seed is idempotent — rerunning matches existing rows by domain/email/name and skips.
+
+To partition by category:
+```bash
+mise exec -- bun scripts/hubspot.ts list-deals --limit=30 --properties=dealname,dealstage,deal_category | \
+  jq '.results | group_by(.properties.deal_category) | map({category: .[0].properties.deal_category, count: length})'
+```
+
 ## Examples
 
 ### Confirm portal identity

@@ -20,5 +20,19 @@
   "include": [
     "src/**/*",
     "drizzle.config.ts"
+  ],
+  "exclude": [
+    "src/generated/api",
+    "src/generated/collections",
+    "src/generated/columns",
+    "src/generated/entities",
+    "src/generated/entity-config.ts",
+    "src/generated/hooks",
+    "src/generated/query-client.ts",
+    "src/generated/renderers",
+    "src/generated/schemas",
+    "src/generated/store",
+    "src/generated/config.ts",
+    "src/generated/index.ts"
   ]
 }

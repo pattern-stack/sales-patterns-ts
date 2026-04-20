@@ -40,6 +40,9 @@ export const DEFAULT_HUBSPOT_SCOPES = [
   'crm.objects.deals.read',
   'crm.objects.deals.write',
   'crm.schemas.contacts.read',
+  'crm.schemas.contacts.write',
   'crm.schemas.companies.read',
+  'crm.schemas.companies.write',
   'crm.schemas.deals.read',
+  'crm.schemas.deals.write',
 ];

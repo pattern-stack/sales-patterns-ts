@@ -53,6 +53,71 @@ export interface HubSpotTokenInfo {
   expires_in: number;
 }
 
+// ────────────────────────────────────────────────────────────────
+// Pipelines + stages
+// ────────────────────────────────────────────────────────────────
+
+export interface HubSpotPipelineStage {
+  id: string;
+  label: string;
+  displayOrder: number;
+  metadata: { isClosed?: string; probability?: string };
+}
+
+export interface HubSpotPipeline {
+  id: string;
+  label: string;
+  displayOrder: number;
+  stages: HubSpotPipelineStage[];
+}
+
+export interface CreatePipelineInput {
+  label: string;
+  displayOrder: number;
+  stages: Array<{
+    label: string;
+    displayOrder: number;
+    metadata: { isClosed?: boolean; probability?: number };
+  }>;
+}
+
+// ────────────────────────────────────────────────────────────────
+// Custom properties
+// ────────────────────────────────────────────────────────────────
+
+export interface HubSpotProperty {
+  name: string;
+  label: string;
+  type: string;
+  fieldType: string;
+  groupName: string;
+  description?: string;
+}
+
+export interface CreatePropertyInput {
+  name: string;
+  label: string;
+  type: string;
+  fieldType: string;
+  groupName: string;
+  description?: string;
+  options?: Array<{ label: string; value: string; displayOrder: number }>;
+}
+
+// ────────────────────────────────────────────────────────────────
+// Create + search inputs
+// ────────────────────────────────────────────────────────────────
+
+export interface CreateInput {
+  properties: Record<string, string | number>;
+}
+
+export interface HubSpotSearchResult<T> {
+  total: number;
+  results: T[];
+  paging?: { next?: { after: string } };
+}
+
 export interface HubSpotRestClientOptions {
   credentials: CrmCredentials;
   /** Injectable fetch for tests. */
@@ -129,6 +194,154 @@ export class HubSpotRestClient {
     if (properties?.length) params.set('properties', properties.join(','));
     const path = `/crm/v3/objects/${objectType}?${params.toString()}`;
     return this.request<HubSpotPage<T>>(path, { method: 'GET' });
+  }
+
+  // ── Pipelines ──────────────────────────────────────────────────
+
+  async listPipelines(
+    objectType: 'deals' | 'tickets' = 'deals',
+  ): Promise<{ results: HubSpotPipeline[] }> {
+    return this.request<{ results: HubSpotPipeline[] }>(
+      `/crm/v3/pipelines/${objectType}`,
+      { method: 'GET' },
+    );
+  }
+
+  async createPipeline(
+    objectType: 'deals',
+    input: CreatePipelineInput,
+  ): Promise<HubSpotPipeline> {
+    return this.request<HubSpotPipeline>(`/crm/v3/pipelines/${objectType}`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  // ── Custom properties ──────────────────────────────────────────
+
+  async listProperties(
+    objectType: 'deals' | 'companies' | 'contacts',
+  ): Promise<{ results: HubSpotProperty[] }> {
+    return this.request<{ results: HubSpotProperty[] }>(
+      `/crm/v3/properties/${objectType}`,
+      { method: 'GET' },
+    );
+  }
+
+  async createProperty(
+    objectType: 'deals' | 'companies' | 'contacts',
+    input: CreatePropertyInput,
+  ): Promise<HubSpotProperty> {
+    return this.request<HubSpotProperty>(`/crm/v3/properties/${objectType}`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  // ── Object creation ────────────────────────────────────────────
+
+  async createCompany(input: CreateInput): Promise<HubSpotCompany> {
+    return this.request<HubSpotCompany>('/crm/v3/objects/companies', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  async createContact(input: CreateInput): Promise<HubSpotContact> {
+    return this.request<HubSpotContact>('/crm/v3/objects/contacts', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  async createDeal(input: CreateInput): Promise<HubSpotDeal> {
+    return this.request<HubSpotDeal>('/crm/v3/objects/deals', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  async updateCompany(id: string, properties: Record<string, string | number>): Promise<HubSpotCompany> {
+    return this.request<HubSpotCompany>(`/crm/v3/objects/companies/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ properties }),
+    });
+  }
+
+  // ── Search by unique key (idempotency) ─────────────────────────
+
+  async searchCompaniesByDomain(
+    domain: string,
+  ): Promise<HubSpotSearchResult<HubSpotCompany>> {
+    return this.request<HubSpotSearchResult<HubSpotCompany>>(
+      '/crm/v3/objects/companies/search',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          filterGroups: [
+            { filters: [{ propertyName: 'domain', operator: 'EQ', value: domain }] },
+          ],
+          limit: 1,
+          properties: ['name', 'domain', 'industry'],
+        }),
+      },
+    );
+  }
+
+  async searchContactsByEmail(
+    email: string,
+  ): Promise<HubSpotSearchResult<HubSpotContact>> {
+    return this.request<HubSpotSearchResult<HubSpotContact>>(
+      '/crm/v3/objects/contacts/search',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          filterGroups: [
+            { filters: [{ propertyName: 'email', operator: 'EQ', value: email }] },
+          ],
+          limit: 1,
+          properties: ['email', 'firstname', 'lastname'],
+        }),
+      },
+    );
+  }
+
+  async searchDealsByName(
+    name: string,
+  ): Promise<HubSpotSearchResult<HubSpotDeal>> {
+    return this.request<HubSpotSearchResult<HubSpotDeal>>(
+      '/crm/v3/objects/deals/search',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          filterGroups: [
+            { filters: [{ propertyName: 'dealname', operator: 'EQ', value: name }] },
+          ],
+          limit: 1,
+          properties: ['dealname', 'dealstage', 'pipeline'],
+        }),
+      },
+    );
+  }
+
+  // ── Associations ────────────────────────────────────────────────
+
+  async associate(
+    fromObjectType: 'deal',
+    fromId: string,
+    toObjectType: 'contact' | 'company',
+    toId: string,
+    associationTypeId: number,
+  ): Promise<void> {
+    await this.request<unknown>(
+      `/crm/v4/objects/${fromObjectType}/${fromId}/associations/${toObjectType}/${toId}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify([
+          { associationCategory: 'HUBSPOT_DEFINED', associationTypeId },
+        ]),
+      },
+    );
   }
 
   private async request<T>(
