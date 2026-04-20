@@ -5,12 +5,16 @@ second concrete CRM provider. These feed the extraction decision for HS-9.
 
 ## Smoke run results (2026-04-20, portal 343182496)
 
-**First full sync:**
+**First full sync (after HS-8 follow-up — fresh DB):**
 - opportunities: 22 (exact match to seeded 22 deals)
 - accounts: 20 (18 seeded + 2 HubSpot built-in sample companies — not a bug)
 - contacts: 46 (44 seeded + 2 HubSpot built-in sample contacts — not a bug)
-- opportunity_contacts: 0 — see Associations section below
-- field_values (opportunity): 198 rows (9 core props × 22 deals)
+- opportunity_contacts: 32 (deal↔contact associations; deal↔company is type 5, not tracked here)
+- canonical_state NULL: 0
+- field_values[meridian_custom_arr]: 22
+- field_values[deal_category]: 22
+- field_values[meridian_tier]: 20
+- field_values[engagement_source]: 46
 
 **Incremental sync:** Differ correctly detected `amount` change on deal
 `208341654520`; `sync_run_items.changed_fields` recorded `{"amount":{"from":null,"to":87654}}`.
@@ -40,29 +44,44 @@ any real portal with deals in `qualifiedtobuy` would get `null`. The regex
 needs to also catch `qualified` or `qualifiedto`. Deferred to follow-up; the
 heuristic is best-effort and overridable per-org.
 
-## Custom properties — meridian_custom_arr EAV gap
+## Custom properties — EAV path validated
 
-`HubSpotCrmAdapterOptions.customProperties` defaults to `{}` in the DI
-factory (`crm.module.ts`). The HubSpot Search API only returns properties
-you explicitly request. As a result, `meridian_custom_arr`, `deal_category`,
-`meridian_tier`, and `engagement_source` are **not fetched** and therefore
-**not written to field_values**.
+`HubSpotCrmAdapterOptions.customProperties` must be populated with the known
+property keys for the HubSpot Search API to return them. The fix (landed in
+HS-8 follow-up commit `8f0c103`) loads all `field_definitions` keys for
+`(userId, entityType)` after schema sync and constructs the adapter with the
+full `customProperties` map before entity sync runs.
 
-The field_definitions exist (schema sync created them) but field_values
-count for `meridian_custom_arr` = 0.
+**Verified counts (fresh DB, 2026-04-20):**
 
-**Fix path:** The `customProperties` option needs to be populated at
-construction time — either from the schema (all known custom property keys
-for the user from `field_definitions`) or from a static seed in the factory.
-This is a known follow-up deferred from HS-4 scope.
+| key | entity_type | count |
+|---|---|---|
+| meridian_custom_arr | opportunity | 22 |
+| deal_category | opportunity | 22 |
+| meridian_tier | account | 20 |
+| engagement_source | contact | 46 |
 
-## Associations — opportunity_contacts = 0
+ADR-13-revised dual-write path (use case → `FieldValueService`) is exercised
+and working for HubSpot. The `filterKnownFields` logic in the sinks correctly
+filters to only field_definition-registered keys.
+
+**Production DI gap (known follow-up):** `crm.module.ts` still registers
+`HubSpotCrmAdapter` with `customProperties: {}`. The smoke script works around
+this by constructing a fresh adapter instance post-schema-sync. A proper
+fix would load field_definitions at module init or inject them lazily. Tracked
+in `docs/post-crm-sync-followups.md`.
+
+## Associations — opportunity_contacts = 32
 
 The phase-1 sync engine (`ExecuteSyncUseCase` + `HubSpotDealPollStrategy`)
-does not include association sync. Associations are wired in the old
-`SyncCrmEntitiesUseCase` path (HS-1's `syncAssociations` method). The
-`hubspot-sync-now.ts` script uses only the phase-1 engine — so
-`opportunity_contacts` = 0 is expected, not a bug.
+does not include association sync as a generic phase. The smoke script
+(`hubspot-sync-now.ts`) runs association sync as an explicit Step 4 after
+entity sync — calling `entityAdapter.syncAssociations` then looping
+`OpportunityContactAssociationSyncPort.upsert` for each record.
+
+32 deal↔contact junctions from the live portal. The CLAUDE.md "~54" figure
+includes deal↔company associations (type 5), which are not tracked in
+`opportunity_contacts`. 32 is correct for type 3 (deal-to-contact).
 
 HubSpot association IDs differ from SFDC: HubSpot uses
 `associationTypeId: 3` (deal-to-contact) as the association type identifier,
