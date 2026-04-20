@@ -7,9 +7,9 @@ import { OpportunityService } from "@modules/opportunities/opportunity.service";
 import { Inject, Injectable } from "@nestjs/common";
 import { DRIZZLE, type DrizzleDB } from "@shared/database/database.module";
 import type { DrizzleTx } from "@shared/types/drizzle";
+import type { ISyncSink } from "@subsystems/sync";
 import type { CanonicalOpportunity } from "../../models/canonical-opportunity";
 import { suggestCanonicalState } from "../../stages/canonical-state";
-import type { ISyncSink } from "../protocols";
 
 @Injectable()
 export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {

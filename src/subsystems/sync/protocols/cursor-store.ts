@@ -9,6 +9,6 @@
  * Cursor shape is opaque at this seam; strategies type it internally.
  */
 export interface ICursorStore {
-  get(subscriptionId: string): Promise<unknown | null>;
-  put(subscriptionId: string, cursor: unknown): Promise<void>;
+	get(subscriptionId: string): Promise<unknown | null>;
+	put(subscriptionId: string, cursor: unknown): Promise<void>;
 }

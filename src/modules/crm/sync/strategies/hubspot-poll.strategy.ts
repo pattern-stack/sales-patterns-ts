@@ -1,4 +1,3 @@
-import type { SyncSubscription } from "@modules/sync_subscriptions/sync_subscription.entity";
 import { Inject, Injectable } from "@nestjs/common";
 import { HubSpotCrmAdapter } from "../../adapters/hubspot-crm.adapter";
 import { HubSpotAuthStrategy } from "../../auth/hubspot-auth.strategy";
@@ -9,7 +8,7 @@ import type {
 	CanonicalOpportunity,
 } from "../../models";
 import type { CrmEntityType, CrmSyncCursor } from "../../ports/crm-types";
-import type { Change, IChangeSource } from "../protocols";
+import { CrmPollStrategyBase } from "./crm-poll-strategy.base";
 
 /**
  * Polling strategy cursor for HubSpot. Stored on
@@ -22,72 +21,60 @@ interface HubSpotPollCursor {
 }
 
 /**
- * Shared plumbing for the three HubSpot polling strategies.
+ * HubSpot provider base for the three polling strategies.
  *
- * Mirrors `SalesforcePollStrategyBase` in shape. Differences noted inline
- * so the HS-9 comparison is straightforward:
- * - Cursor key: `lastModifiedDate` (vs `systemModstamp` on SFDC)
- * - Auth: injects `HubSpotAuthStrategy` (vs shared `CRM_AUTH_STRATEGY`)
- * - Adapter: `HubSpotCrmAdapter` (standalone, no base class — HS-4 guardrail)
+ * Extends `CrmPollStrategyBase` with HubSpot-specific auth injection
+ * (`HubSpotAuthStrategy` class key) and cursor key (`lastModifiedDate`).
+ *
+ * Auth divergence vs SFDC: HubSpot injects `HubSpotAuthStrategy` directly
+ * (class key) rather than the shared `CRM_AUTH_STRATEGY` token. See HS-9.
  */
-abstract class HubSpotPollStrategyBase<T extends { externalId: string }>
-	implements IChangeSource<T>
-{
-	abstract readonly label: string;
+abstract class HubSpotPollStrategyBase extends CrmPollStrategyBase<
+	HubSpotCrmAdapter,
+	HubSpotPollCursor
+> {
 	protected abstract readonly entityType: CrmEntityType;
+	protected readonly cursorKey = "lastModifiedDate" as const;
 
 	constructor(
 		@Inject(HubSpotAuthStrategy)
 		protected readonly auth: HubSpotAuthStrategy,
 		protected readonly adapter: HubSpotCrmAdapter,
-	) {}
+	) {
+		super();
+	}
 
-	async *listChanges(subscription: SyncSubscription): AsyncIterable<Change<T>> {
-		const stored = (subscription.cursor as HubSpotPollCursor | null) ?? {};
-		const cursorBag: CrmSyncCursor = {};
-		if (stored.lastModifiedDate) {
-			cursorBag[this.entityType] = stored.lastModifiedDate;
-		}
-
-		const result = await withAuthRetry(
-			this.auth,
-			subscription.integrationId,
-			(creds) => this.adapter.sync(creds, this.entityType, cursorBag),
+	protected override async runAdapterSync(
+		integrationId: string,
+		cursorBag: CrmSyncCursor,
+	): Promise<{ records: unknown[]; cursor: CrmSyncCursor }> {
+		return withAuthRetry(this.auth, integrationId, (creds) =>
+			this.adapter.sync(creds, this.entityType, cursorBag),
 		);
-
-		const newCursor: HubSpotPollCursor = {
-			lastModifiedDate:
-				result.cursor[this.entityType] ?? stored.lastModifiedDate,
-		};
-
-		for (const record of result.records as unknown as T[]) {
-			yield {
-				externalId: record.externalId,
-				// HubSpot search returns modified-or-created records; deletion is
-				// not surfaced via polling (same limitation as SFDC polling).
-				operation: "updated",
-				record,
-				cursor: newCursor,
-				source: "poll",
-			};
-		}
 	}
 }
 
 @Injectable()
-export class HubSpotDealPollStrategy extends HubSpotPollStrategyBase<CanonicalOpportunity> {
+export class HubSpotDealPollStrategy extends HubSpotPollStrategyBase {
 	readonly label = "hubspot-poll-opportunity";
-	protected readonly entityType = "opportunity" as const;
+	protected readonly entityType: CrmEntityType = "opportunity";
 }
 
 @Injectable()
-export class HubSpotCompanyPollStrategy extends HubSpotPollStrategyBase<CanonicalAccount> {
+export class HubSpotCompanyPollStrategy extends HubSpotPollStrategyBase {
 	readonly label = "hubspot-poll-account";
-	protected readonly entityType = "account" as const;
+	protected readonly entityType: CrmEntityType = "account";
 }
 
 @Injectable()
-export class HubSpotContactPollStrategy extends HubSpotPollStrategyBase<CanonicalContact> {
+export class HubSpotContactPollStrategy extends HubSpotPollStrategyBase {
 	readonly label = "hubspot-poll-contact";
-	protected readonly entityType = "contact" as const;
+	protected readonly entityType: CrmEntityType = "contact";
 }
+
+// Re-export canonical types so callers can type Change<T> payloads.
+export type {
+	CanonicalOpportunity,
+	CanonicalAccount,
+	CanonicalContact,
+};

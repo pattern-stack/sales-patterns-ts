@@ -1,10 +1,10 @@
-import type { SyncSubscription } from '@modules/sync_subscriptions/sync_subscription.entity';
+import type { SyncSubscription } from "@modules/sync_subscriptions/sync_subscription.entity";
 
 /**
  * Provenance of a change record. Maps 1:1 to `sync_runs.action` so run logs
  * self-identify. See spec 2026-04-19-sync-engine-protocols.md §7.
  */
-export type ChangeSource = 'poll' | 'cdc' | 'webhook';
+export type ChangeSource = "poll" | "cdc" | "webhook";
 
 /**
  * One upstream change, normalized.
@@ -26,13 +26,13 @@ export type ChangeSource = 'poll' | 'cdc' | 'webhook';
  * orchestrator persists whatever the strategy last yielded.
  */
 export interface Change<T> {
-  externalId: string;
-  operation: 'created' | 'updated' | 'deleted';
-  record: T;
-  cursor: unknown;
-  source: ChangeSource;
-  dedupKey?: string;
-  providerChangedFields?: string[];
+	externalId: string;
+	operation: "created" | "updated" | "deleted";
+	record: T;
+	cursor: unknown;
+	source: ChangeSource;
+	dedupKey?: string;
+	providerChangedFields?: string[];
 }
 
 /**
@@ -45,8 +45,8 @@ export interface Change<T> {
  * `(provider, detection-mode, canonical-entity)` tuple. See ADR-0002.
  */
 export interface IChangeSource<T> {
-  /** Human label for run logs — e.g. 'salesforce-poll-opportunity'. */
-  readonly label: string;
+	/** Human label for run logs — e.g. 'salesforce-poll-opportunity'. */
+	readonly label: string;
 
-  listChanges(subscription: SyncSubscription): AsyncIterable<Change<T>>;
+	listChanges(subscription: SyncSubscription): AsyncIterable<Change<T>>;
 }
