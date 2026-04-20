@@ -1,20 +1,20 @@
 import type {
-  CanonicalAccount,
-  CanonicalContact,
-  CanonicalOpportunity,
-} from '../models';
-import type { CanonicalAssociation } from '../models/canonical-association';
+	CanonicalAccount,
+	CanonicalContact,
+	CanonicalOpportunity,
+} from "../models";
+import type { CanonicalAssociation } from "../models/canonical-association";
 import type {
-  CanonicalRecordType,
-  CanonicalStage,
-  CrmFieldDescriptor,
-  CrmPicklistValues,
-} from '../models/canonical-stage';
+	CanonicalRecordType,
+	CanonicalStage,
+	CrmFieldDescriptor,
+	CrmPicklistValues,
+} from "../models/canonical-stage";
 import type {
-  CrmAssociationType,
-  CrmEntityType,
-  CrmSyncCursor,
-} from './crm-types';
+	CrmAssociationType,
+	CrmEntityType,
+	CrmSyncCursor,
+} from "./crm-types";
 
 /**
  * Resolved adapter credentials — opaque to the port. Auth strategy materializes
@@ -24,20 +24,20 @@ import type {
  * (see spec Layer 3 open question: "Do we need auth clients too?").
  */
 export interface CrmCredentials {
-  accessToken: string;
-  instanceUrl?: string;
-  refreshToken?: string;
-  [extra: string]: unknown;
+	accessToken: string;
+	instanceUrl?: string;
+	refreshToken?: string;
+	[extra: string]: unknown;
 }
 
 export interface AuthResolveOptions {
-  /**
-   * Force the strategy to bypass its cache and mint fresh credentials. The
-   * adapter uses this after catching a session-expired error — if the second
-   * resolve still returns an expired token, the adapter fails hard rather
-   * than looping.
-   */
-  forceRefresh?: boolean;
+	/**
+	 * Force the strategy to bypass its cache and mint fresh credentials. The
+	 * adapter uses this after catching a session-expired error — if the second
+	 * resolve still returns an expired token, the adapter fails hard rather
+	 * than looping.
+	 */
+	forceRefresh?: boolean;
 }
 
 /**
@@ -55,10 +55,10 @@ export interface AuthResolveOptions {
  * entity.
  */
 export interface IAuthStrategy {
-  resolve(
-    integrationId: string,
-    opts?: AuthResolveOptions,
-  ): Promise<CrmCredentials>;
+	resolve(
+		integrationId: string,
+		opts?: AuthResolveOptions,
+	): Promise<CrmCredentials>;
 }
 
 /**
@@ -69,8 +69,8 @@ export interface IAuthStrategy {
  * `batch` describe outbound shape.
  */
 export interface ISyncCapabilities {
-  inbound: readonly ('polling' | 'streaming')[];
-  outbound: readonly ('single' | 'batch')[];
+	inbound: readonly ("polling" | "streaming")[];
+	outbound: readonly ("single" | "batch")[];
 }
 
 /**
@@ -78,16 +78,16 @@ export interface ISyncCapabilities {
  * fan records into the right service.
  */
 export type CanonicalCrmRecord =
-  | CanonicalOpportunity
-  | CanonicalAccount
-  | CanonicalContact;
+	| CanonicalOpportunity
+	| CanonicalAccount
+	| CanonicalContact;
 
 /**
  * Narrow result record type by entity type.
  */
 export type CanonicalCrmRecordFor<T extends CrmEntityType> = Extract<
-  CanonicalCrmRecord,
-  { type: T }
+	CanonicalCrmRecord,
+	{ type: T }
 >;
 
 /**
@@ -95,9 +95,9 @@ export type CanonicalCrmRecordFor<T extends CrmEntityType> = Extract<
  * plus an updated cursor value (opaque string — provider decides shape).
  */
 export interface SyncResult<R, C> {
-  records: R[];
-  cursor: C;
-  hasMore: boolean;
+	records: R[];
+	cursor: C;
+	hasMore: boolean;
 }
 
 /**
@@ -105,27 +105,32 @@ export interface SyncResult<R, C> {
  * SOQL / HubSpot filters.
  */
 export interface BackfillFilters {
-  modifiedSince?: Date;
-  externalIds?: string[];
-  recordTypeExternalIds?: string[];
+	modifiedSince?: Date;
+	externalIds?: string[];
+	recordTypeExternalIds?: string[];
 }
 
 export interface BackfillOptions {
-  pageSize?: number;
-  /** When set, resume an in-flight backfill (e.g. Bulk API job id). */
-  jobId?: string;
+	pageSize?: number;
+	/** When set, resume an in-flight backfill (e.g. Bulk API job id). */
+	jobId?: string;
 }
 
 /**
  * Adapter-side configuration for a sync page (e.g., page size, since-date override).
  */
 export interface CrmSyncConfig {
-  pageSize?: number;
-  /**
-   * When the adapter supports multiple sync modes (polling / CDC / webhook),
-   * the use case chooses. `undefined` lets the adapter pick its best.
-   */
-  mode?: 'polling' | 'streaming';
+	pageSize?: number;
+	/**
+	 * When the adapter supports multiple sync modes (polling / CDC / webhook),
+	 * the use case chooses. `undefined` lets the adapter pick its best.
+	 */
+	mode?: "polling" | "streaming";
+	/**
+	 * Required by adapters that need to resolve per-user dynamic config (e.g.
+	 * HubSpot's customProperties lazy-load). SFDC ignores.
+	 */
+	userId?: string;
 }
 
 /**
@@ -136,75 +141,75 @@ export interface CrmSyncConfig {
  * boundary it exposes here is canonical.
  */
 export interface ICrmPort {
-  readonly authStrategy: IAuthStrategy;
-  readonly syncCapabilities: ISyncCapabilities;
+	readonly authStrategy: IAuthStrategy;
+	readonly syncCapabilities: ISyncCapabilities;
 
-  // ── Inbound sync ─────────────────────────────────────────────
-  sync<T extends CrmEntityType>(
-    credentials: CrmCredentials,
-    entityType: T,
-    cursor: CrmSyncCursor,
-    config?: CrmSyncConfig,
-  ): Promise<SyncResult<CanonicalCrmRecordFor<T>, CrmSyncCursor>>;
+	// ── Inbound sync ─────────────────────────────────────────────
+	sync<T extends CrmEntityType>(
+		credentials: CrmCredentials,
+		entityType: T,
+		cursor: CrmSyncCursor,
+		config?: CrmSyncConfig,
+	): Promise<SyncResult<CanonicalCrmRecordFor<T>, CrmSyncCursor>>;
 
-  get<T extends CrmEntityType>(
-    credentials: CrmCredentials,
-    entityType: T,
-    externalId: string,
-  ): Promise<CanonicalCrmRecordFor<T> | null>;
+	get<T extends CrmEntityType>(
+		credentials: CrmCredentials,
+		entityType: T,
+		externalId: string,
+	): Promise<CanonicalCrmRecordFor<T> | null>;
 
-  backfill<T extends CrmEntityType>(
-    credentials: CrmCredentials,
-    entityType: T,
-    filters: BackfillFilters,
-    options?: BackfillOptions,
-  ): Promise<SyncResult<CanonicalCrmRecordFor<T>, CrmSyncCursor>>;
+	backfill<T extends CrmEntityType>(
+		credentials: CrmCredentials,
+		entityType: T,
+		filters: BackfillFilters,
+		options?: BackfillOptions,
+	): Promise<SyncResult<CanonicalCrmRecordFor<T>, CrmSyncCursor>>;
 
-  syncAssociations(
-    credentials: CrmCredentials,
-    associationType: CrmAssociationType,
-    cursor: CrmSyncCursor,
-  ): Promise<SyncResult<CanonicalAssociation, CrmSyncCursor>>;
+	syncAssociations(
+		credentials: CrmCredentials,
+		associationType: CrmAssociationType,
+		cursor: CrmSyncCursor,
+	): Promise<SyncResult<CanonicalAssociation, CrmSyncCursor>>;
 
-  // ── Outbound write ───────────────────────────────────────────
-  create(
-    credentials: CrmCredentials,
-    entityType: CrmEntityType,
-    fields: Record<string, unknown>,
-  ): Promise<{ externalId: string }>;
+	// ── Outbound write ───────────────────────────────────────────
+	create(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+		fields: Record<string, unknown>,
+	): Promise<{ externalId: string }>;
 
-  update(
-    credentials: CrmCredentials,
-    entityType: CrmEntityType,
-    externalId: string,
-    fields: Record<string, unknown>,
-  ): Promise<void>;
+	update(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+		externalId: string,
+		fields: Record<string, unknown>,
+	): Promise<void>;
 
-  updateMany(
-    credentials: CrmCredentials,
-    entityType: CrmEntityType,
-    records: { externalId: string; fields: Record<string, unknown> }[],
-  ): Promise<void>;
+	updateMany(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+		records: { externalId: string; fields: Record<string, unknown> }[],
+	): Promise<void>;
 
-  // ── Schema discovery ─────────────────────────────────────────
-  describeEntity(
-    credentials: CrmCredentials,
-    entityType: CrmEntityType,
-  ): Promise<CrmFieldDescriptor[]>;
+	// ── Schema discovery ─────────────────────────────────────────
+	describeEntity(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+	): Promise<CrmFieldDescriptor[]>;
 
-  describeStages(
-    credentials: CrmCredentials,
-    pipelineExternalId?: string,
-  ): Promise<CanonicalStage[]>;
+	describeStages(
+		credentials: CrmCredentials,
+		pipelineExternalId?: string,
+	): Promise<CanonicalStage[]>;
 
-  describeRecordTypes(
-    credentials: CrmCredentials,
-    entityType: CrmEntityType,
-  ): Promise<CanonicalRecordType[]>;
+	describeRecordTypes(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+	): Promise<CanonicalRecordType[]>;
 
-  describePicklists(
-    credentials: CrmCredentials,
-    entityType: CrmEntityType,
-    recordTypeExternalId?: string,
-  ): Promise<CrmPicklistValues>;
+	describePicklists(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+		recordTypeExternalId?: string,
+	): Promise<CrmPicklistValues>;
 }

@@ -1,3 +1,4 @@
+import { IntegrationService } from "@modules/integrations/integration.service";
 import { Inject, Injectable } from "@nestjs/common";
 import { HubSpotCrmAdapter } from "../../adapters/hubspot-crm.adapter";
 import { HubSpotAuthStrategy } from "../../auth/hubspot-auth.strategy";
@@ -40,6 +41,7 @@ abstract class HubSpotPollStrategyBase extends CrmPollStrategyBase<
 		@Inject(HubSpotAuthStrategy)
 		protected readonly auth: HubSpotAuthStrategy,
 		protected readonly adapter: HubSpotCrmAdapter,
+		private readonly integrationService: IntegrationService,
 	) {
 		super();
 	}
@@ -48,8 +50,12 @@ abstract class HubSpotPollStrategyBase extends CrmPollStrategyBase<
 		integrationId: string,
 		cursorBag: CrmSyncCursor,
 	): Promise<{ records: unknown[]; cursor: CrmSyncCursor }> {
+		const integration = await this.integrationService.findById(integrationId);
+		if (!integration) throw new Error(`integration ${integrationId} not found`);
 		return withAuthRetry(this.auth, integrationId, (creds) =>
-			this.adapter.sync(creds, this.entityType, cursorBag),
+			this.adapter.sync(creds, this.entityType, cursorBag, {
+				userId: integration.userId,
+			}),
 		);
 	}
 }
@@ -73,8 +79,4 @@ export class HubSpotContactPollStrategy extends HubSpotPollStrategyBase {
 }
 
 // Re-export canonical types so callers can type Change<T> payloads.
-export type {
-	CanonicalOpportunity,
-	CanonicalAccount,
-	CanonicalContact,
-};
+export type { CanonicalAccount, CanonicalContact, CanonicalOpportunity };

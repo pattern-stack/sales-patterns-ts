@@ -32,6 +32,7 @@ import type {
 	CrmEntityType,
 	CrmSyncCursor,
 } from "../ports/crm-types";
+import type { IFieldDefinitionReader } from "../ports/field-definition-reader.port";
 import { suggestCanonicalState } from "../stages/canonical-state";
 import {
 	buildStageLookup,
@@ -59,9 +60,16 @@ export interface HubSpotCrmAdapterOptions {
 	/**
 	 * Custom-property projection. Without this, HubSpot returns only the
 	 * default core properties. Caller tells us which customs to fetch.
-	 * Keyed by entity type.
+	 * Keyed by entity type. Takes priority over fieldDefinitionReader.
 	 */
 	customProperties?: Partial<Record<CrmEntityType, readonly string[]>>;
+	/**
+	 * When provided, the adapter lazy-loads custom property keys for a
+	 * given (userId, entityType) on first sync and caches the result.
+	 * Used by production DI wiring; smoke scripts use customProperties
+	 * directly instead.
+	 */
+	fieldDefinitionReader?: IFieldDefinitionReader;
 }
 
 /** Default HubSpot properties we always project alongside any custom ones. */
@@ -118,14 +126,18 @@ export class HubSpotCrmAdapter implements ICrmPort {
 	private readonly customProperties: Partial<
 		Record<CrmEntityType, readonly string[]>
 	>;
+	private readonly fieldDefinitionReader?: IFieldDefinitionReader;
 	// Stage lookup cache: built lazily on first sync call that needs it.
 	// Keyed by integration's access token so multi-tenant callers don't cross-pollute.
 	private stageLookupCache = new Map<string, HubSpotStageLookup>();
+	// Custom-props cache: keyed by "${userId}:${entityType}".
+	private customPropsCache = new Map<string, readonly string[]>();
 
 	constructor(opts: HubSpotCrmAdapterOptions) {
 		this.authStrategy = opts.authStrategy;
 		this.fetchImpl = opts.fetch;
 		this.customProperties = opts.customProperties ?? {};
+		this.fieldDefinitionReader = opts.fieldDefinitionReader;
 	}
 
 	// ── ICrmPort — inbound sync ───────────────────────────────────
@@ -140,7 +152,10 @@ export class HubSpotCrmAdapter implements ICrmPort {
 			const client = this.client(credentials);
 			const since = this.cursorToDate(cursor[entityType]);
 			const limit = config.pageSize ?? SYNC_PAGE_SIZE;
-			const properties = this.propertiesFor(entityType);
+			const properties = await this.resolveCustomProperties(
+				config.userId,
+				entityType,
+			);
 			const page = await this.searchPage(
 				client,
 				entityType,
@@ -441,6 +456,29 @@ export class HubSpotCrmAdapter implements ICrmPort {
 		const opts: HubSpotRestClientOptions = { credentials };
 		if (this.fetchImpl) opts.fetch = this.fetchImpl;
 		return new HubSpotRestClient(opts);
+	}
+
+	private async resolveCustomProperties(
+		userId: string | undefined,
+		entityType: CrmEntityType,
+	): Promise<string[]> {
+		const core = HUBSPOT_CORE_PROPERTIES[entityType];
+		// Priority 1: explicit opts.customProperties (smoke path, tests)
+		const explicit = this.customProperties[entityType];
+		if (explicit) return Array.from(new Set([...core, ...explicit]));
+		// Priority 2: lazy-load from reader when userId + reader both present
+		if (this.fieldDefinitionReader && userId) {
+			const cacheKey = `${userId}:${entityType}`;
+			const cached = this.customPropsCache.get(cacheKey);
+			if (cached) return Array.from(new Set([...core, ...cached]));
+			const keys = await this.fieldDefinitionReader.listKeys(
+				userId,
+				entityType as "opportunity" | "account" | "contact",
+			);
+			this.customPropsCache.set(cacheKey, keys);
+			return Array.from(new Set([...core, ...keys]));
+		}
+		return [...core];
 	}
 
 	private propertiesFor(entityType: CrmEntityType): string[] {

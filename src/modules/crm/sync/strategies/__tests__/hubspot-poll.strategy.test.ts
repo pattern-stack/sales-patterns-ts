@@ -10,6 +10,7 @@ import {
 // ── minimal fakes ────────────────────────────────────────────────
 
 const CREDS: CrmCredentials = { accessToken: "test-tok" };
+const FAKE_USER_ID = "user-1";
 
 function makeAuth(creds = CREDS) {
 	return { resolve: mock(async () => creds) };
@@ -22,6 +23,12 @@ function makeAdapter(syncResult: {
 }) {
 	return {
 		sync: mock(async () => syncResult),
+	};
+}
+
+function makeIntegrationService(userId = FAKE_USER_ID) {
+	return {
+		findById: mock(async () => ({ id: "int-1", userId })),
 	};
 }
 
@@ -61,6 +68,7 @@ describe("HubSpotDealPollStrategy", () => {
 		const strategy = new HubSpotDealPollStrategy(
 			auth as never,
 			adapter as never,
+			makeIntegrationService() as never,
 		);
 		const sub = makeSub("int-42");
 
@@ -86,6 +94,7 @@ describe("HubSpotDealPollStrategy", () => {
 		const strategy = new HubSpotDealPollStrategy(
 			auth as never,
 			adapter as never,
+			makeIntegrationService() as never,
 		);
 		const sub = makeSub("int-1", {
 			lastModifiedDate: "2026-04-17T00:00:00.000Z",
@@ -112,6 +121,7 @@ describe("HubSpotDealPollStrategy", () => {
 		const strategy = new HubSpotDealPollStrategy(
 			auth as never,
 			adapter as never,
+			makeIntegrationService() as never,
 		);
 		const prior = "2026-04-15T00:00:00.000Z";
 		const sub = makeSub("int-1", { lastModifiedDate: prior });
@@ -122,9 +132,14 @@ describe("HubSpotDealPollStrategy", () => {
 		}
 		// No records → no cursor emitted, but adapter was called with prior cursor
 		expect(changes).toHaveLength(0);
-		expect(adapter.sync).toHaveBeenCalledWith(CREDS, "opportunity", {
-			opportunity: prior,
-		});
+		expect(adapter.sync).toHaveBeenCalledWith(
+			CREDS,
+			"opportunity",
+			{
+				opportunity: prior,
+			},
+			{ userId: FAKE_USER_ID },
+		);
 	});
 
 	it("calls adapter.sync with entityType=opportunity", async () => {
@@ -138,6 +153,7 @@ describe("HubSpotDealPollStrategy", () => {
 		const strategy = new HubSpotDealPollStrategy(
 			auth as never,
 			adapter as never,
+			makeIntegrationService() as never,
 		);
 		await Array.fromAsync(strategy.listChanges(makeSub("int-99")));
 
@@ -154,6 +170,7 @@ describe("HubSpotDealPollStrategy", () => {
 		const strategy = new HubSpotDealPollStrategy(
 			auth as never,
 			adapter as never,
+			makeIntegrationService() as never,
 		);
 		await Array.fromAsync(strategy.listChanges(makeSub("integration-xyz")));
 
@@ -171,6 +188,7 @@ describe("HubSpotCompanyPollStrategy", () => {
 		const strategy = new HubSpotCompanyPollStrategy(
 			auth as never,
 			adapter as never,
+			makeIntegrationService() as never,
 		);
 		await Array.fromAsync(strategy.listChanges(makeSub("int-1")));
 
@@ -183,6 +201,7 @@ describe("HubSpotCompanyPollStrategy", () => {
 		const strategy = new HubSpotCompanyPollStrategy(
 			makeAuth() as never,
 			makeAdapter({ records: [], cursor: {}, hasMore: false }) as never,
+			makeIntegrationService() as never,
 		);
 		expect(strategy.label).toBe("hubspot-poll-account");
 	});
@@ -198,6 +217,7 @@ describe("HubSpotContactPollStrategy", () => {
 		const strategy = new HubSpotContactPollStrategy(
 			auth as never,
 			adapter as never,
+			makeIntegrationService() as never,
 		);
 		await Array.fromAsync(strategy.listChanges(makeSub("int-1")));
 
@@ -210,6 +230,7 @@ describe("HubSpotContactPollStrategy", () => {
 		const strategy = new HubSpotContactPollStrategy(
 			makeAuth() as never,
 			makeAdapter({ records: [], cursor: {}, hasMore: false }) as never,
+			makeIntegrationService() as never,
 		);
 		expect(strategy.label).toBe("hubspot-poll-contact");
 	});

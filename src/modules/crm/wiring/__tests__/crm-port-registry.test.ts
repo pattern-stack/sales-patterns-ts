@@ -9,22 +9,15 @@ function makeAdapter(label: string): ICrmPort {
 }
 
 /**
- * Pure registry-builder extracted from CrmModule.CRM_PORT_REGISTRY factory.
- * The factory itself can't be unit-tested in isolation (it's wired into NestJS
- * DI), so we test the same conditional logic here with fakes.
+ * Pure registry-builder mirroring the CRM_PORT_REGISTRY factory.
+ * Both adapters are always registered; dispatch is keyed by
+ * integration.provider at runtime.
  */
-function buildRegistry(
-	sfdc: ICrmPort,
-	hs: ICrmPort,
-	hubSpotConfigured: boolean,
-): Map<string, ICrmPort> {
-	const registry = new Map<string, ICrmPort>([
+function buildRegistry(sfdc: ICrmPort, hs: ICrmPort): Map<string, ICrmPort> {
+	return new Map<string, ICrmPort>([
 		[CRM_ADAPTER_DOMAINS.SalesforceCrm, sfdc],
+		[CRM_ADAPTER_DOMAINS.HubspotCrm, hs],
 	]);
-	if (hubSpotConfigured) {
-		registry.set(CRM_ADAPTER_DOMAINS.HubspotCrm, hs);
-	}
-	return registry;
 }
 
 function dispatchFromRegistry(
@@ -48,49 +41,49 @@ describe("CRM_PORT_REGISTRY dispatch", () => {
 	const hs = makeAdapter("hubspot");
 
 	it("returns SalesforceCrmAdapter for 'salesforce-crm'", () => {
-		const registry = buildRegistry(sfdc, hs, true);
+		const registry = buildRegistry(sfdc, hs);
 		expect(dispatchFromRegistry(registry, "salesforce-crm")).toBe(sfdc);
 	});
 
 	it("returns HubSpotCrmAdapter for 'hubspot-crm'", () => {
-		const registry = buildRegistry(sfdc, hs, true);
+		const registry = buildRegistry(sfdc, hs);
 		expect(dispatchFromRegistry(registry, "hubspot-crm")).toBe(hs);
 	});
 
 	it("throws on unknown provider", () => {
-		const registry = buildRegistry(sfdc, hs, true);
+		const registry = buildRegistry(sfdc, hs);
 		expect(() => dispatchFromRegistry(registry, "unknown-crm")).toThrow(
 			"No CRM adapter registered for provider 'unknown-crm'",
 		);
 	});
 
 	it("error message includes known providers", () => {
-		const registry = buildRegistry(sfdc, hs, true);
+		const registry = buildRegistry(sfdc, hs);
 		expect(() => dispatchFromRegistry(registry, "unknown-crm")).toThrow(
 			"salesforce-crm",
 		);
 	});
 });
 
-describe("CRM_PORT_REGISTRY env-gating", () => {
+describe("CRM_PORT_REGISTRY unconditional registration (Fix 2)", () => {
 	const sfdc = makeAdapter("salesforce");
 	const hs = makeAdapter("hubspot");
 
-	it("excludes HubSpot when not configured", () => {
-		const registry = buildRegistry(sfdc, hs, false);
-		expect(registry.has("hubspot-crm")).toBe(false);
-		expect(registry.has("salesforce-crm")).toBe(true);
+	it("always has both salesforce-crm and hubspot-crm keys regardless of env", () => {
+		const registry = buildRegistry(sfdc, hs);
+		expect(registry.has(CRM_ADAPTER_DOMAINS.SalesforceCrm)).toBe(true);
+		expect(registry.has(CRM_ADAPTER_DOMAINS.HubspotCrm)).toBe(true);
 	});
 
-	it("includes HubSpot when configured", () => {
-		const registry = buildRegistry(sfdc, hs, true);
-		expect(registry.has("hubspot-crm")).toBe(true);
+	it("registry.get('hubspot-crm') returns the injected hs adapter instance", () => {
+		const registry = buildRegistry(sfdc, hs);
+		expect(registry.get(CRM_ADAPTER_DOMAINS.HubspotCrm)).toBe(hs);
 	});
 
-	it("throws when HubSpot integration row exists but env not set", () => {
-		const registry = buildRegistry(sfdc, hs, false);
-		expect(() => dispatchFromRegistry(registry, "hubspot-crm")).toThrow(
-			"No CRM adapter registered for provider 'hubspot-crm'",
-		);
+	it("dispatch by integration.provider='hubspot-crm' succeeds without env check", () => {
+		const registry = buildRegistry(sfdc, hs);
+		// Previously would have thrown when HUBSPOT env vars were unset;
+		// now dispatch succeeds unconditionally.
+		expect(dispatchFromRegistry(registry, "hubspot-crm")).toBe(hs);
 	});
 });

@@ -63,7 +63,10 @@ import {
 	SALESFORCE_OAUTH_CONFIG,
 	type SalesforceOAuthConfig,
 } from "./auth/salesforce-oauth-config";
-import { CRM_ADAPTER_DOMAINS, type CrmAdapterDomain } from "./constants/adapter-domains";
+import {
+	CRM_ADAPTER_DOMAINS,
+	type CrmAdapterDomain,
+} from "./constants/adapter-domains";
 import { StubLoopbackFingerprintStore } from "./loopback";
 import type { IAuthStrategy, ICrmPort } from "./ports/crm.port";
 import { StubSyncSubscriptionStore } from "./subscriptions";
@@ -278,21 +281,31 @@ import {
 		},
 		{
 			provide: HubSpotCrmAdapter,
-			useFactory: (authStrategy: HubSpotAuthStrategy) =>
-				new HubSpotCrmAdapter({ authStrategy }),
-			inject: [HubSpotAuthStrategy],
+			useFactory: (
+				authStrategy: HubSpotAuthStrategy,
+				fieldDef: FieldDefinitionService,
+			) =>
+				new HubSpotCrmAdapter({
+					authStrategy,
+					fieldDefinitionReader: {
+						listKeys: async (userId, entityType) => {
+							const defs = await fieldDef.findByUserIdAndEntityType(
+								userId,
+								entityType,
+							);
+							return defs.map((d) => d.key);
+						},
+					},
+				}),
+			inject: [HubSpotAuthStrategy, FieldDefinitionService],
 		},
 		{
 			provide: CRM_PORT_REGISTRY,
-			useFactory: (sfdc: SalesforceCrmAdapter, hs: HubSpotCrmAdapter) => {
-				const registry = new Map<CrmAdapterDomain, ICrmPort>([
+			useFactory: (sfdc: SalesforceCrmAdapter, hs: HubSpotCrmAdapter) =>
+				new Map<CrmAdapterDomain, ICrmPort>([
 					[CRM_ADAPTER_DOMAINS.SalesforceCrm, sfdc],
-				]);
-				if (isHubSpotConfigured()) {
-					registry.set(CRM_ADAPTER_DOMAINS.HubspotCrm, hs);
-				}
-				return registry;
-			},
+					[CRM_ADAPTER_DOMAINS.HubspotCrm, hs],
+				]),
 			inject: [SalesforceCrmAdapter, HubSpotCrmAdapter],
 		},
 		{
@@ -456,11 +469,5 @@ function parseFlag(value: string | undefined, defaultValue: boolean): boolean {
 function isRealAuthConfigured(): boolean {
 	return Boolean(
 		process.env.SALESFORCE_CLIENT_ID && process.env.SALESFORCE_CLIENT_SECRET,
-	);
-}
-
-function isHubSpotConfigured(): boolean {
-	return Boolean(
-		process.env.HUBSPOT_CLIENT_ID && process.env.HUBSPOT_CLIENT_SECRET,
 	);
 }
