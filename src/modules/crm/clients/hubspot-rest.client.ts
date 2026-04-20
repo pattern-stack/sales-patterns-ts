@@ -88,6 +88,13 @@ export interface CreatePipelineInput {
 // Custom properties
 // ────────────────────────────────────────────────────────────────
 
+export interface HubSpotPropertyOption {
+	label: string;
+	value: string;
+	displayOrder: number;
+	hidden?: boolean;
+}
+
 export interface HubSpotProperty {
 	name: string;
 	label: string;
@@ -95,6 +102,8 @@ export interface HubSpotProperty {
 	fieldType: string;
 	groupName: string;
 	description?: string;
+	/** Present when type === 'enumeration'. */
+	options?: HubSpotPropertyOption[];
 }
 
 export interface CreatePropertyInput {

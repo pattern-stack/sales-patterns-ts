@@ -32,6 +32,7 @@ import type {
 	CrmEntityType,
 	CrmSyncCursor,
 } from "../ports/crm-types";
+import { suggestCanonicalState } from "../stages/canonical-state";
 import {
 	buildStageLookup,
 	type HubSpotStageLookup,
@@ -39,6 +40,7 @@ import {
 	toCanonicalContact,
 	toCanonicalOpportunity,
 	toCanonicalOpportunityContactAssociations,
+	toCrmFieldDescriptor,
 } from "./hubspot-mapper";
 
 type FetchLike = (
@@ -323,25 +325,117 @@ export class HubSpotCrmAdapter implements ICrmPort {
 		);
 	}
 
-	// ── ICrmPort — schema discovery (HS-5 will implement) ─────────
+	// ── ICrmPort — schema discovery ───────────────────────────────
 
-	describeEntity(): Promise<CrmFieldDescriptor[]> {
-		throw new Error("describeEntity lands in HS-5");
+	async describeEntity(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+	): Promise<CrmFieldDescriptor[]> {
+		return this.withErrors(async () => {
+			const client = this.client(credentials);
+			const objectType = this.objectTypeFor(entityType);
+			const { results } = await client.listProperties(objectType);
+			return results.map(toCrmFieldDescriptor);
+		});
 	}
-	describeStages(): Promise<CanonicalStage[]> {
-		throw new Error("describeStages lands in HS-5");
+
+	async describeStages(
+		credentials: CrmCredentials,
+		pipelineExternalId?: string,
+	): Promise<CanonicalStage[]> {
+		return this.withErrors(async () => {
+			const client = this.client(credentials);
+			const { results: pipelines } = await client.listPipelines("deals");
+			const filtered = pipelineExternalId
+				? pipelines.filter((p) => p.id === pipelineExternalId)
+				: pipelines;
+			const stages: CanonicalStage[] = [];
+			for (const pipeline of filtered) {
+				for (const stage of pipeline.stages) {
+					const isClosed = stage.metadata.isClosed === "true";
+					const probability =
+						stage.metadata.probability != null
+							? Number(stage.metadata.probability)
+							: null;
+					const isWon = isClosed && probability != null && probability >= 1;
+					stages.push({
+						externalId: stage.id,
+						name: stage.label,
+						canonicalState: suggestCanonicalState(stage.label, isClosed, isWon),
+						pipelineExternalId: pipeline.id,
+						displayOrder: stage.displayOrder,
+						isClosed,
+						isWon,
+						probability,
+					});
+				}
+			}
+			return stages;
+		});
 	}
-	describeRecordTypes(): Promise<CanonicalRecordType[]> {
-		throw new Error("describeRecordTypes lands in HS-5");
+
+	async describePipelines(
+		credentials: CrmCredentials,
+	): Promise<CanonicalPipeline[]> {
+		return this.withErrors(async () => {
+			const client = this.client(credentials);
+			const { results } = await client.listPipelines("deals");
+			return results.map((p, idx) => ({
+				externalId: p.id,
+				name: p.label,
+				// HubSpot free tier: first pipeline by displayOrder is the default.
+				// Also treat the literal id 'default' as default for SFDC parity.
+				isDefault: p.id === "default" || p.displayOrder === 0 || idx === 0,
+				displayOrder: p.displayOrder,
+			}));
+		});
 	}
-	describePicklists(): Promise<CrmPicklistValues> {
-		throw new Error("describePicklists lands in HS-5");
+
+	// HubSpot has no record types concept — always return empty.
+	async describeRecordTypes(
+		_credentials: CrmCredentials,
+		_entityType: CrmEntityType,
+	): Promise<CanonicalRecordType[]> {
+		return [];
 	}
-	describePipelines(): Promise<CanonicalPipeline[]> {
-		throw new Error("describePipelines lands in HS-5");
+
+	async describePicklists(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+		_recordTypeExternalId?: string,
+	): Promise<CrmPicklistValues> {
+		return this.withErrors(async () => {
+			const client = this.client(credentials);
+			const objectType = this.objectTypeFor(entityType);
+			const { results } = await client.listProperties(objectType);
+			const out: CrmPicklistValues = {};
+			for (const prop of results) {
+				if (prop.type !== "enumeration") continue;
+				out[prop.name] = (prop.options ?? []).map((o) => ({
+					value: o.value,
+					label: o.label,
+					isDefault: false,
+					isActive: !o.hidden,
+				}));
+			}
+			return out;
+		});
 	}
 
 	// ── internals ─────────────────────────────────────────────────
+
+	private objectTypeFor(
+		entityType: CrmEntityType,
+	): "deals" | "companies" | "contacts" {
+		switch (entityType) {
+			case "opportunity":
+				return "deals";
+			case "account":
+				return "companies";
+			case "contact":
+				return "contacts";
+		}
+	}
 
 	private client(credentials: CrmCredentials): HubSpotRestClient {
 		const opts: HubSpotRestClientOptions = { credentials };
