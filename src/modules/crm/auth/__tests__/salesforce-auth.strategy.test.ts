@@ -190,7 +190,7 @@ describe('SalesforceAuthStrategy', () => {
       fetch: mock(async () => jsonResponse({ error: 'server_error' }, 500)),
       now: () => now,
     });
-    await expect(strategy.resolve('int-1')).rejects.toThrow(/Salesforce token refresh failed/);
+    await expect(strategy.resolve('int-1')).rejects.toThrow(/salesforce-crm token refresh failed/);
   });
 
   it('throws when integration is not found', async () => {
@@ -213,7 +213,7 @@ describe('SalesforceAuthStrategy', () => {
       fetch: mock(),
       now: () => 0,
     });
-    await expect(strategy.resolve('int-1')).rejects.toThrow(/non-SFDC/);
+    await expect(strategy.resolve('int-1')).rejects.toThrow(/non-salesforce-crm/);
   });
 
   it('uses test.salesforce.com when configured for sandbox', async () => {

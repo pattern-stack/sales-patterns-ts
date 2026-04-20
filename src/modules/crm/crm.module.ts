@@ -36,11 +36,17 @@ import { OpportunityContactService } from '@modules/opportunity_contacts/opportu
 
 import { SalesforceCrmAdapter } from './adapters';
 import { SalesforceAuthStrategy } from './auth/salesforce-auth.strategy';
+import { HubSpotAuthStrategy } from './auth/hubspot-auth.strategy';
 import {
   SALESFORCE_OAUTH_CONFIG,
   loadSalesforceOAuthConfigFromEnv,
   type SalesforceOAuthConfig,
 } from './auth/salesforce-oauth-config';
+import {
+  DEFAULT_HUBSPOT_SCOPES,
+  HUBSPOT_OAUTH_CONFIG,
+  type HubSpotOAuthConfig,
+} from './auth/hubspot-oauth-config';
 import {
   CRM_OAUTH_SUCCESS_REDIRECT,
   InMemoryOAuthStateStore,
@@ -50,6 +56,12 @@ import {
   SalesforceOAuthUseCase,
   type SalesforceOAuthRedirects,
 } from './auth/oauth';
+import {
+  HUBSPOT_OAUTH_SUCCESS_REDIRECT,
+  HubSpotOAuthUseCase,
+  type HubSpotOAuthRedirects,
+} from './auth/oauth/hubspot-oauth.use-case';
+import { HubSpotOAuthController } from './auth/oauth/hubspot-oauth.controller';
 import { StubAuthStrategy } from './auth';
 import { StubLoopbackFingerprintStore } from './loopback';
 import { StubSyncSubscriptionStore } from './subscriptions';
@@ -167,6 +179,7 @@ import {
       inject: [IntegrationService, RefreshIntegrationUseCase, SALESFORCE_OAUTH_CONFIG],
     },
     // OAuth state store — in-memory today, Redis via Stack D prod work.
+    // Shared by both SFDC and HubSpot OAuth flows.
     {
       provide: OAUTH_STATE_STORE,
       useFactory: () => new InMemoryOAuthStateStore(),
@@ -183,6 +196,61 @@ import {
       inject: [
         SALESFORCE_OAUTH_CONFIG,
         SALESFORCE_OAUTH_REDIRECT,
+        OAUTH_STATE_STORE,
+        ConnectIntegrationUseCase,
+      ],
+    },
+
+    // ── HubSpot (Gate-1 second consumer for auth subsystem extraction) ───
+    {
+      provide: HUBSPOT_OAUTH_CONFIG,
+      useFactory: (): HubSpotOAuthConfig => {
+        // Dev/test parity with SFDC: when HubSpot creds aren't set, emit a
+        // placeholder so NestJS can still resolve the providers that inject
+        // this token; HubSpotAuthStrategy + HubSpotOAuthUseCase factories
+        // swap to no-ops when unconfigured.
+        const clientId = process.env.HUBSPOT_CLIENT_ID ?? 'dev-placeholder';
+        const clientSecret = process.env.HUBSPOT_CLIENT_SECRET ?? 'dev-placeholder';
+        const redirectUri =
+          process.env.HUBSPOT_REDIRECT_URI ??
+          'http://localhost:9000/crm/oauth/hubspot/callback';
+        return {
+          clientId,
+          clientSecret,
+          redirectUri,
+          scopes: DEFAULT_HUBSPOT_SCOPES,
+        };
+      },
+    },
+    {
+      provide: HUBSPOT_OAUTH_SUCCESS_REDIRECT,
+      useFactory: (): HubSpotOAuthRedirects => ({
+        successRedirect: process.env.CRM_OAUTH_SUCCESS_REDIRECT ?? '/integrations',
+      }),
+    },
+    // HubSpot auth strategy — registered by class so consumers (smoke scripts,
+    // future dispatch registry) can `app.get(HubSpotAuthStrategy)` directly.
+    {
+      provide: HubSpotAuthStrategy,
+      useFactory: (
+        integrationService: IntegrationService,
+        refreshUseCase: RefreshIntegrationUseCase,
+        config: HubSpotOAuthConfig,
+      ): HubSpotAuthStrategy =>
+        new HubSpotAuthStrategy({ integrationService, refreshUseCase, config }),
+      inject: [IntegrationService, RefreshIntegrationUseCase, HUBSPOT_OAUTH_CONFIG],
+    },
+    {
+      provide: HubSpotOAuthUseCase,
+      useFactory: (
+        config: HubSpotOAuthConfig,
+        redirects: HubSpotOAuthRedirects,
+        stateStore: InMemoryOAuthStateStore,
+        connect: ConnectIntegrationUseCase,
+      ) => new HubSpotOAuthUseCase(config, redirects, stateStore, connect),
+      inject: [
+        HUBSPOT_OAUTH_CONFIG,
+        HUBSPOT_OAUTH_SUCCESS_REDIRECT,
         OAUTH_STATE_STORE,
         ConnectIntegrationUseCase,
       ],
@@ -334,8 +402,10 @@ import {
     WriteCrmFieldUseCase,
     SyncCrmSchemaUseCase,
     SalesforceOAuthUseCase,
+    HubSpotAuthStrategy,
+    HubSpotOAuthUseCase,
   ],
-  controllers: [SalesforceOAuthController],
+  controllers: [SalesforceOAuthController, HubSpotOAuthController],
 })
 export class CrmModule {}
 

@@ -12,7 +12,8 @@
     "paths": {
       "@shared/*": ["./src/shared/*"],
       "@modules/*": ["./src/modules/*"],
-      "@generated/*": ["./src/generated/*"]
+      "@generated/*": ["./src/generated/*"],
+      "@subsystems/*": ["./src/subsystems/*"]
     },
     "types": ["node", "bun"]
   },
