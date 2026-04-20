@@ -179,3 +179,67 @@ Stack D env vars:
 See `docs/b8-smoke-recipe.md` for manual verification (OAuth flow + sync)
 and `docs/post-crm-sync-followups.md` for the full deferred-work list.
 
+## Auth Subsystem (Gate-1 extraction, 2026-04-20)
+
+`OAuth2RefreshStrategy` was extracted from `SalesforceAuthStrategy` and
+validated by shipping `HubSpotAuthStrategy` as a second consumer. The
+generic auth primitives now live under `src/subsystems/auth/`:
+
+- `protocols/` — `IAuthStrategy`, `IEncryptionKey`, `IOAuthStateStore`
+- `runtime/` — `OAuth2RefreshStrategy` (abstract, template-method),
+  `withAuthRetry`, `IntegrationBrokenError`
+- `backends/` — `EnvEncryptionKey` (AES-256-GCM), `InMemoryOAuthStateStore`
+
+Old import paths (`src/modules/crm/auth/with-auth-retry`, `@shared/crypto`,
+`.../oauth/oauth-state.store`) are 1-line re-export shims pointing at
+`@subsystems/auth`. Cleanup sweep to migrate imports and delete shims is a
+follow-up.
+
+**Provider-specific strategies stay in `src/modules/crm/auth/`**:
+`SalesforceAuthStrategy`, `HubSpotAuthStrategy`, `StubAuthStrategy`. Each
+overrides 4 hooks on `OAuth2RefreshStrategy`: `tokenEndpoint()`,
+`refreshBodyExtras()`, `parseRefreshResponse()`, `buildCredentials()`.
+
+**Findings doc** (feeds upstream `pattern-stack/codegen-patterns#59` PR when
+Patterns RFC converges): `docs/gate-1-auth-extraction-findings.md`.
+
+HubSpot env vars:
+- `HUBSPOT_APP_ID`, `HUBSPOT_CLIENT_ID`, `HUBSPOT_CLIENT_SECRET`,
+  `HUBSPOT_REDIRECT_URI` — OAuth credentials
+- `HUBSPOT_PORTAL_ID` — captured for reference (not read at runtime)
+
+## HubSpot Sandbox State
+
+The connected HubSpot dev portal (`343182496`, `findtempo.co`) is seeded by
+`bun scripts/hubspot-seed.ts` with the Meridian dataset:
+- 1 pipeline (HubSpot default — free tier caps at 1 deal pipeline)
+- 18 companies, 44 contacts, 22 deals partitioned via `deal_category`
+  custom property (sales/prospecting/renewals/partnerships)
+- 4 custom properties: `deals.meridian_custom_arr`, `deals.deal_category`,
+  `companies.meridian_tier`, `contacts.engagement_source`
+- ~54 deal↔company + deal↔contact associations
+
+Seed is idempotent — rerun matches by domain/email/name. See
+`.claude/skills/hubspot/SKILL.md` for the full "Current portal state"
+section + `scripts/hubspot.ts` CLI usage.
+
+## Active work — CRM Stack 3 (HubSpot adapter)
+
+The HubSpot **auth + seed** work is done. The **adapter** (CRM Stack 3)
+is scoped as a 9-child epic:
+[`pattern-stack/sales-patterns-ts#1`](https://github.com/pattern-stack/sales-patterns-ts/issues/1).
+
+HS-1 → HS-9 children track implementation of `HubSpotCrmAdapter implements
+ICrmPort`, canonical model extensions (`pipelineExternalId`), mapper, sync
+strategies/sinks, per-integration provider dispatch, E2E smoke, and
+extraction findings.
+
+**Architectural principle:** build HubSpot adapter standalone first (no
+base class). Same pattern as Gate-1 auth — ship the second implementation
+free-form, then compare side-by-side with SFDC to find what's genuinely
+shared. Premature abstraction locks in first-mover assumptions. HS-9
+produces the findings doc that gates any upstream extraction.
+
+**Orchestrate handoff doc:** `docs/handoff-stack-3-hubspot-adapter.md` is
+the single-entry-point summary for a fresh `/orchestrate` session.
+

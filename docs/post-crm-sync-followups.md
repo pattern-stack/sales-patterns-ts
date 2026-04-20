@@ -24,17 +24,30 @@ Items deferred by the CRM Sync Engine Overhaul epic (2026-04-18).
   with session-auth'd `req.user` once auth middleware lands.
 - Onboarding flow for `CrmObjectMapping` (custom SFDC object names per ADR-4).
 
-## HubSpot adapter — Stack 3 of original spec
+## HubSpot adapter — Stack 3 (MOVED — now active epic)
 
-Parallel to Salesforce: `HubSpotCrmAdapter implements ICrmPort`, reuses all
-v2 use cases + sync ports unchanged.
+**Status (2026-04-20):** No longer deferred. Split across auth + seed +
+adapter phases:
 
-- `HubSpotRestClient` wrapping `@hubspot/api-client`
-- OAuth + scope management (fast follow from Stack D)
-- Associations API → CanonicalAssociation mapping (HubSpot labels vs SFDC
-  OpportunityContactRole)
-- Auto-detected CrmObjectMapping (Deal → opportunity, Company → account,
-  Contact → contact)
+- **Auth** (DONE): `HubSpotAuthStrategy` ships, validates
+  `OAuth2RefreshStrategy` base class extraction. See
+  `docs/gate-1-auth-extraction-findings.md`.
+- **Seed** (DONE): `scripts/hubspot-seed.ts` populates the connected
+  sandbox with 22 deals / 18 companies / 44 contacts / 4 custom properties.
+- **Adapter** (ACTIVE): Tracked as epic
+  [`pattern-stack/sales-patterns-ts#1`](https://github.com/pattern-stack/sales-patterns-ts/issues/1)
+  with 9 children (HS-1 → HS-9). Orchestrate handoff doc:
+  `docs/handoff-stack-3-hubspot-adapter.md`.
+
+Remaining scope on the adapter side:
+- `HubSpotCrmAdapter implements ICrmPort` (HS-4)
+- `hubspot-mapper.ts` (HS-3)
+- Canonical model extensions: `pipelineExternalId` on `CanonicalOpportunity` (HS-2)
+- Schema-sync describe methods (HS-5)
+- Phase 1 sync wiring: `HubSpotPollStrategy` + sinks (HS-6)
+- Per-integration provider dispatch + retire `STUB_PROVIDER` hardcode (HS-7)
+- End-to-end smoke against seeded portal (HS-8)
+- Extraction findings doc (HS-9) — gates any upstream movement
 
 ## opportunity_stage_history temporal junction (ADR-11)
 

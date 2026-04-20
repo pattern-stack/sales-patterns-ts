@@ -1,7 +1,8 @@
 # Handoff — Dealbrain v2
 
-**Last updated:** 2026-04-19
-**State:** CRM Sync Engine v2 landed (Stacks B1–B8 + Stack D). Project is pts-managed.
+**Last updated:** 2026-04-20
+**State:** Gate-1 auth extraction complete + HubSpot sandbox seeded. CRM Stack 3 (HubSpot adapter) specced as 9-child epic, ready to execute.
+**Repo:** `pattern-stack/sales-patterns-ts` (private; was dealbrain-v2)
 
 ---
 
@@ -68,10 +69,19 @@ See CLAUDE.md's "CRM Sync Engine v2 — What's Stubbed" section. Four remaining 
 
 ### Open work
 
-- **Post-CRM follow-ups:** `docs/post-crm-sync-followups.md` tracks HubSpot adapter, temporal stage history, UI sync status, and other deferred items.
+- **CRM Stack 3 — HubSpot adapter** (ACTIVE): epic [`pattern-stack/sales-patterns-ts#1`](https://github.com/pattern-stack/sales-patterns-ts/issues/1), 9 children (HS-1 → HS-9). Orchestrate handoff at [`docs/handoff-stack-3-hubspot-adapter.md`](./handoff-stack-3-hubspot-adapter.md).
+- **Post-CRM follow-ups:** `docs/post-crm-sync-followups.md` tracks temporal stage history, UI sync status, and other deferred items.
 - **Smoke recipe:** `docs/b8-smoke-recipe.md` covers OAuth + sync end-to-end verification.
+- **Gate-1 auth findings:** `docs/gate-1-auth-extraction-findings.md` — `OAuth2RefreshStrategy` extraction evidence for upstream `codegen-patterns#59`.
 - **EAV → dimension sets evolution:** `specs/2026-04-16-eav-dimension-sets.md` — storage-layer evolution, independent of sync engine.
 - **App-defined patterns:** `specs/2026-04-18-adr-13-14-eav-and-patterns.md` — ADR-13 (EAV dual-write in use cases, revised) + ADR-14 (CrmEntity as first app Pattern, pending upstream RFC).
+
+### Completed this arc (2026-04-19 → 2026-04-20)
+
+1. **Smoke fixes** (commit `78fbb00`): D6/D9/D10/D11/D12/D14-light fixes to the Phase 1 sync engine.
+2. **SFDC CLI + skill** (commit `b4c8ee6`): `scripts/sfdc.ts` + `.claude/skills/sfdc/SKILL.md` for independent sandbox querying.
+3. **Gate-1 auth extraction** (commits `fa77f62` + `d8cabae`): `OAuth2RefreshStrategy` base class, `HubSpotAuthStrategy`, `src/subsystems/auth/` hoist, findings doc.
+4. **HubSpot Meridian seed** (commit `0da3d8b`): Idempotent seed for 22 deals across 4 categories in the connected HubSpot sandbox.
 
 ---
 
