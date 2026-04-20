@@ -1,14 +1,5 @@
 /**
- * Subscription-addressed cursor persistence.
- *
- * Replaces the coarse `(integrationId, entityType)` keying of the legacy
- * `ISyncSubscriptionStore`. Here the subscription row IS the cursor owner —
- * addressable by id, scoped by `(integration, adapter, domain, external_ref)`
- * at the subscription level.
- *
- * Cursor shape is opaque at this seam; strategies type it internally.
+ * Shim — canonical home is `@subsystems/sync/protocols/cursor-store`.
+ * Remove after import sweep (commit 5 of #11).
  */
-export interface ICursorStore {
-  get(subscriptionId: string): Promise<unknown | null>;
-  put(subscriptionId: string, cursor: unknown): Promise<void>;
-}
+export type * from "@subsystems/sync/protocols/cursor-store";
