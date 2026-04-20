@@ -301,15 +301,11 @@ import {
 		},
 		{
 			provide: CRM_PORT_REGISTRY,
-			useFactory: (sfdc: SalesforceCrmAdapter, hs: HubSpotCrmAdapter) => {
-				const registry = new Map<CrmAdapterDomain, ICrmPort>([
+			useFactory: (sfdc: SalesforceCrmAdapter, hs: HubSpotCrmAdapter) =>
+				new Map<CrmAdapterDomain, ICrmPort>([
 					[CRM_ADAPTER_DOMAINS.SalesforceCrm, sfdc],
-				]);
-				if (isHubSpotConfigured()) {
-					registry.set(CRM_ADAPTER_DOMAINS.HubspotCrm, hs);
-				}
-				return registry;
-			},
+					[CRM_ADAPTER_DOMAINS.HubspotCrm, hs],
+				]),
 			inject: [SalesforceCrmAdapter, HubSpotCrmAdapter],
 		},
 		{
@@ -473,11 +469,5 @@ function parseFlag(value: string | undefined, defaultValue: boolean): boolean {
 function isRealAuthConfigured(): boolean {
 	return Boolean(
 		process.env.SALESFORCE_CLIENT_ID && process.env.SALESFORCE_CLIENT_SECRET,
-	);
-}
-
-function isHubSpotConfigured(): boolean {
-	return Boolean(
-		process.env.HUBSPOT_CLIENT_ID && process.env.HUBSPOT_CLIENT_SECRET,
 	);
 }
