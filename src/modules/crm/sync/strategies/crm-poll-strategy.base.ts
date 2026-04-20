@@ -1,7 +1,7 @@
 import type { SyncSubscription } from "@modules/sync_subscriptions/sync_subscription.entity";
+import type { Change, IChangeSource } from "@subsystems/sync";
 import type { CrmCredentials } from "../../ports/crm.port";
 import type { CrmEntityType, CrmSyncCursor } from "../../ports/crm-types";
-import type { Change, IChangeSource } from "../protocols";
 
 /**
  * Minimal adapter contract required by the base. Structural (not `ICrmPort`)
