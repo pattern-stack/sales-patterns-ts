@@ -4,11 +4,9 @@ import type {
   CanonicalContact,
   CanonicalOpportunity,
   CanonicalRecordType,
-  CanonicalStage,
   CrmFieldDescriptor,
   CrmPicklistValues,
 } from '../models';
-import { CanonicalStageState } from '../ports/crm-types';
 import type {
   DescribeSObjectResult,
   SalesforceFieldDescriptor,
@@ -191,27 +189,11 @@ export function toCrmPicklistValues(
 }
 
 /**
- * Best-effort mapping from a provider-declared stage description to a
- * canonical state. Onboarding overrides this per-org; the default below
- * handles common SFDC stage names.
- *
- * This is a helper for B6 (SyncCrmSchemaUseCase). It's not authoritative —
- * the canonical_state column ultimately reflects the org's confirmed mapping.
+ * Provider-neutral stage heuristic; now lives in `../stages/canonical-state`.
+ * Re-exported here for back-compat — new importers should reach directly
+ * into the stages module.
  */
-export function suggestCanonicalState(
-  stageName: string,
-  isClosed: boolean,
-  isWon: boolean,
-): CanonicalStageState {
-  if (isClosed) {
-    return isWon ? CanonicalStageState.ClosedWon : CanonicalStageState.ClosedLost;
-  }
-  const n = stageName.toLowerCase();
-  if (/(propos|quote)/.test(n)) return CanonicalStageState.Proposing;
-  if (/(negotia|contract|legal|review)/.test(n)) return CanonicalStageState.Negotiating;
-  if (/(prospect|qualify|qualification)/.test(n)) return CanonicalStageState.Qualifying;
-  return CanonicalStageState.Developing;
-}
+export { suggestCanonicalState } from '../stages/canonical-state';
 
 /** Helper: returns core SOQL field projection for an entity type. */
 export { SALESFORCE_CORE_FIELDS };
