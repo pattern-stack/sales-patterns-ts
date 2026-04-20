@@ -2,6 +2,7 @@ import { AccountsModule } from "@modules/accounts/accounts.module";
 import { ContactsModule } from "@modules/contacts/contacts.module";
 import { FieldDefinitionsModule } from "@modules/field_definitions/field_definitions.module";
 import { FieldValuesModule } from "@modules/field_values/field_values.module";
+import { IntegrationsModule } from "@modules/integrations/integrations.module";
 import { OpportunitiesModule } from "@modules/opportunities/opportunities.module";
 import { SyncRunItemsModule } from "@modules/sync_run_items/sync_run_items.module";
 import { SyncRunsModule } from "@modules/sync_runs/sync_runs.module";
@@ -42,6 +43,7 @@ import {
 		ContactsModule,
 		FieldValuesModule,
 		FieldDefinitionsModule,
+		IntegrationsModule,
 		SyncRunsModule,
 		SyncRunItemsModule,
 		SyncSubscriptionsModule,
