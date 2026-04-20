@@ -63,7 +63,7 @@ import {
 	SALESFORCE_OAUTH_CONFIG,
 	type SalesforceOAuthConfig,
 } from "./auth/salesforce-oauth-config";
-import type { CrmAdapterDomain } from "./constants/adapter-domains";
+import { CRM_ADAPTER_DOMAINS, type CrmAdapterDomain } from "./constants/adapter-domains";
 import { StubLoopbackFingerprintStore } from "./loopback";
 import type { IAuthStrategy, ICrmPort } from "./ports/crm.port";
 import { StubSyncSubscriptionStore } from "./subscriptions";
@@ -77,7 +77,6 @@ import {
 	CRM_SYNC_V2_FLAG,
 	CRM_TX_RUNNER,
 	LOOPBACK_FINGERPRINT_STORE,
-	STUB_PROVIDER,
 	SYNC_SUBSCRIPTION_STORE,
 } from "./wiring/constants";
 import {
@@ -110,8 +109,8 @@ import {
  * The CrmModule imports every CRM entity module rather than re-wiring their
  * providers, so repository/service lifecycles stay owned by their home module.
  *
- * Hardcoded provider = salesforce-crm (see STUB_PROVIDER). Per-integration
- * dispatch lands with the integrations entity in Stack D (task #22).
+ * CRM_PORT_REGISTRY is keyed by CrmAdapterDomain ('salesforce-crm',
+ * 'hubspot-crm'). Callers dispatch by reading integration.provider at runtime.
  */
 @Module({
 	imports: [
@@ -285,9 +284,16 @@ import {
 		},
 		{
 			provide: CRM_PORT_REGISTRY,
-			useFactory: (sfdc: SalesforceCrmAdapter) =>
-				new Map<CrmAdapterDomain, ICrmPort>([[STUB_PROVIDER, sfdc]]),
-			inject: [SalesforceCrmAdapter],
+			useFactory: (sfdc: SalesforceCrmAdapter, hs: HubSpotCrmAdapter) => {
+				const registry = new Map<CrmAdapterDomain, ICrmPort>([
+					[CRM_ADAPTER_DOMAINS.SalesforceCrm, sfdc],
+				]);
+				if (isHubSpotConfigured()) {
+					registry.set(CRM_ADAPTER_DOMAINS.HubspotCrm, hs);
+				}
+				return registry;
+			},
+			inject: [SalesforceCrmAdapter, HubSpotCrmAdapter],
 		},
 		{
 			provide: CRM_SYNC_V2_FLAG,
@@ -450,5 +456,11 @@ function parseFlag(value: string | undefined, defaultValue: boolean): boolean {
 function isRealAuthConfigured(): boolean {
 	return Boolean(
 		process.env.SALESFORCE_CLIENT_ID && process.env.SALESFORCE_CLIENT_SECRET,
+	);
+}
+
+function isHubSpotConfigured(): boolean {
+	return Boolean(
+		process.env.HUBSPOT_CLIENT_ID && process.env.HUBSPOT_CLIENT_SECRET,
 	);
 }

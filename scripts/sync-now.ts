@@ -1,8 +1,14 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
+import { IntegrationRepository } from '../src/modules/integrations/integration.repository';
 import { SyncSubscriptionService } from '../src/modules/sync_subscriptions/sync_subscription.service';
 import { SyncSubscriptionRepository } from '../src/modules/sync_subscriptions/sync_subscription.repository';
+import {
+  HubSpotCompanyPollStrategy,
+  HubSpotContactPollStrategy,
+  HubSpotDealPollStrategy,
+} from '../src/modules/crm/sync/strategies/hubspot-poll.strategy';
 import {
   SalesforceAccountPollStrategy,
   SalesforceContactPollStrategy,
@@ -24,25 +30,24 @@ import type { IChangeSource, ISyncSink } from '../src/modules/crm/sync/protocols
 const USER_ID = process.env.SYNC_USER_ID ?? '11111111-1111-1111-1111-111111111111';
 const INTEGRATION_ID =
   process.env.SYNC_INTEGRATION_ID ?? '300937f6-39cd-4120-8f91-b8ef27e8c483';
-const PROVIDER = process.env.SYNC_PROVIDER ?? 'salesforce-crm';
-const ADAPTER = 'salesforce-poll';
 const DOMAINS = ['account', 'contact', 'opportunity'] as const;
 
 async function ensureSubscription(
   subRepo: SyncSubscriptionRepository,
   subSvc: SyncSubscriptionService,
+  adapter: string,
   domain: string,
   integrationId: string,
 ): Promise<SyncSubscription> {
   const existing = await subRepo.findByIntegrationIdAndAdapterAndDomain(
     integrationId,
-    ADAPTER,
+    adapter,
     domain,
   );
   if (existing.length > 0) return existing[0];
   return subSvc.create({
     integrationId,
-    adapter: ADAPTER,
+    adapter,
     domain,
     enabled: true,
   });
@@ -50,16 +55,18 @@ async function ensureSubscription(
 
 async function runDomain<T extends Record<string, unknown>>(
   app: Awaited<ReturnType<typeof NestFactory.createApplicationContext>>,
+  adapter: string,
   domain: string,
   source: IChangeSource<T>,
   sink: ISyncSink<T>,
   integrationId: string,
+  provider: string,
 ): Promise<void> {
   const subRepo = app.get(SyncSubscriptionRepository);
   const subSvc = app.get(SyncSubscriptionService);
   const recorder = app.get(SyncRunRecorderService);
   const cursors = app.get(PostgresCursorStore);
-  const sub = await ensureSubscription(subRepo, subSvc, domain, integrationId);
+  const sub = await ensureSubscription(subRepo, subSvc, adapter, domain, integrationId);
 
   console.log(`\n--- ${source.label} ---`);
   const orchestrator = new ExecuteSyncUseCase<T>();
@@ -71,7 +78,7 @@ async function runDomain<T extends Record<string, unknown>>(
     recorder,
     cursors,
     action: 'manual',
-    provider: PROVIDER,
+    provider,
     integrationId,
     userId: USER_ID,
   });
@@ -104,19 +111,41 @@ async function main() {
     logger: ['error', 'warn'],
   });
   try {
-    console.log(`\n[Phase 1 sync] user=${USER_ID} integration=${INTEGRATION_ID} provider=${PROVIDER}`);
+    // Resolve provider from the integration row rather than a hardcoded constant.
+    const integrationRepo = app.get(IntegrationRepository);
+    const integration = await integrationRepo.findById(INTEGRATION_ID);
+    if (!integration) {
+      throw new Error(`Integration ${INTEGRATION_ID} not found`);
+    }
+    const provider = integration.provider;
 
-    const oppSrc = app.get(SalesforceOpportunityPollStrategy);
-    const accSrc = app.get(SalesforceAccountPollStrategy);
-    const conSrc = app.get(SalesforceContactPollStrategy);
-    const oppSink = app.get(OpportunitySyncSink);
-    const accSink = app.get(AccountSyncSink);
-    const conSink = app.get(ContactSyncSink);
+    console.log(`\n[Phase 1 sync] user=${USER_ID} integration=${INTEGRATION_ID} provider=${provider}`);
 
-    // Topological order: accounts first so contact.account_id / opp.account_id resolve
-    await runDomain(app, 'account', accSrc, accSink, INTEGRATION_ID);
-    await runDomain(app, 'contact', conSrc, conSink, INTEGRATION_ID);
-    await runDomain(app, 'opportunity', oppSrc, oppSink, INTEGRATION_ID);
+    if (provider === 'hubspot-crm') {
+      const oppSrc = app.get(HubSpotDealPollStrategy);
+      const accSrc = app.get(HubSpotCompanyPollStrategy);
+      const conSrc = app.get(HubSpotContactPollStrategy);
+      const oppSink = app.get(OpportunitySyncSink);
+      const accSink = app.get(AccountSyncSink);
+      const conSink = app.get(ContactSyncSink);
+
+      await runDomain(app, 'hubspot-poll', 'account', accSrc, accSink, INTEGRATION_ID, provider);
+      await runDomain(app, 'hubspot-poll', 'contact', conSrc, conSink, INTEGRATION_ID, provider);
+      await runDomain(app, 'hubspot-poll', 'opportunity', oppSrc, oppSink, INTEGRATION_ID, provider);
+    } else if (provider === 'salesforce-crm') {
+      const oppSrc = app.get(SalesforceOpportunityPollStrategy);
+      const accSrc = app.get(SalesforceAccountPollStrategy);
+      const conSrc = app.get(SalesforceContactPollStrategy);
+      const oppSink = app.get(OpportunitySyncSink);
+      const accSink = app.get(AccountSyncSink);
+      const conSink = app.get(ContactSyncSink);
+
+      await runDomain(app, 'salesforce-poll', 'account', accSrc, accSink, INTEGRATION_ID, provider);
+      await runDomain(app, 'salesforce-poll', 'contact', conSrc, conSink, INTEGRATION_ID, provider);
+      await runDomain(app, 'salesforce-poll', 'opportunity', oppSrc, oppSink, INTEGRATION_ID, provider);
+    } else {
+      throw new Error(`Unknown provider '${provider}' for integration ${INTEGRATION_ID}`);
+    }
 
     console.log('\n[Phase 1 sync] complete');
   } finally {

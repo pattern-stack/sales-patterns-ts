@@ -11,8 +11,6 @@ import type { CanonicalOpportunity } from "../../models/canonical-opportunity";
 import { suggestCanonicalState } from "../../stages/canonical-state";
 import type { ISyncSink } from "../protocols";
 
-const PROVIDER = "salesforce-crm";
-
 @Injectable()
 export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {
 	constructor(
@@ -42,6 +40,7 @@ export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {
 	async upsertByExternalId(
 		userId: string,
 		record: CanonicalOpportunity,
+		provider: string,
 	): Promise<{ id: string; saved: CanonicalOpportunity }> {
 		const accountId = record.accountExternalId
 			? await this.localAccountId(userId, record.accountExternalId)
@@ -55,7 +54,7 @@ export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {
 		const write: Partial<Opportunity> = {
 			userId,
 			externalId: record.externalId,
-			provider: PROVIDER,
+			provider,
 			name: record.name,
 			stageName: record.stage,
 			canonicalState,

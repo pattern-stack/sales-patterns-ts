@@ -172,5 +172,4 @@ export {
   LOOPBACK_FINGERPRINT_STORE,
   CRM_AUTH_STRATEGY,
   CRM_TX_RUNNER,
-  STUB_PROVIDER,
 } from './wiring/constants';

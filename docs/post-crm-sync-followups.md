@@ -95,6 +95,10 @@ Regenerated output will supersede A0/A0.5/A0.6 hand work in
 `src/shared/base-classes/*` and `src/modules/field_values/` — pure cleanup,
 current hand-extended files still function identically.
 
+## NestJS DI × Biome `import type` foot-gun (HS-6 incident)
+
+When `bunx @biomejs/biome check --write` runs on a file that injects a class via NestJS constructor DI, Biome's `organizeImports` safe-fix can silently demote `import { X }` to `import type { X }` because X appears only as a constructor parameter type annotation. TypeScript erases type-only imports at compile time, so NestJS can no longer use the class as a DI token at runtime — producing `Nest can't resolve dependencies of Foo (?, ...)` boot errors. The fix is to restore value imports for any class that NestJS must resolve at runtime. To avoid the issue: after any `biome --write` on files containing `@Injectable()` or `@Inject()`, grep the diff for newly-added `import type` lines and restore them to `import { ... }` for any class used as a constructor parameter.
+
 ## Event bus integration (B7 deferred)
 
 `SyncCrmEntitiesUseCase` could emit events on completion for downstream

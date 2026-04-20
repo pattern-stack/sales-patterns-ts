@@ -27,10 +27,14 @@ export interface ISyncSink<TCanonical> {
    *
    * Returns the local row id and the canonical projection of the saved row
    * (so the orchestrator can record it on `sync_run_items.local_id`).
+   *
+   * `provider` is the adapter domain string (e.g. 'salesforce-crm',
+   * 'hubspot-crm') persisted on the DB row. Passed from ExecuteSyncInput.
    */
   upsertByExternalId(
     userId: string,
     record: TCanonical,
+    provider: string,
   ): Promise<{ id: string; saved: TCanonical }>;
 
   /** Soft-delete by external_id. Called when Change.operation === 'deleted'. */

@@ -157,7 +157,6 @@ path. Remaining stubs:
 
 | Stub | Location | Replaces with |
 |------|----------|---------------|
-| `STUB_PROVIDER = 'salesforce-crm'` | `wiring/constants.ts` | Per-integration provider dispatch from integrations table (follow-up) |
 | `StubSyncSubscriptionStore` | `subscriptions/sync-subscription.store.ts` | DB-backed cursor persistence (follow-up) |
 | `StubLoopbackFingerprintStore` | `loopback/loopback-fingerprint.store.ts` | Redis-backed store for cross-process loopback suppression (follow-up) |
 | `InMemoryOAuthStateStore` | `auth/oauth/oauth-state.store.ts` | Redis-backed state store (follow-up) |

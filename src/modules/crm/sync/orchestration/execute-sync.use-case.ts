@@ -185,7 +185,7 @@ export class ExecuteSyncUseCase<T extends Record<string, unknown>> {
           }
 
           // 4. Apply
-          const { id: localId, saved } = await sink.upsertByExternalId(userId, change.record);
+          const { id: localId, saved } = await sink.upsertByExternalId(userId, change.record, provider);
 
           const operation = existing === null ? 'created' : 'updated';
           if (operation === 'created') counts.created += 1;

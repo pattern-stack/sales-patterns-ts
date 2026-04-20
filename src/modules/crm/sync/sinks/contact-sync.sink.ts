@@ -10,8 +10,6 @@ import type { DrizzleTx } from '@shared/types/drizzle';
 import type { CanonicalContact } from '../../models/canonical-contact';
 import type { ISyncSink } from '../protocols';
 
-const PROVIDER = 'salesforce-crm';
-
 @Injectable()
 export class ContactSyncSink implements ISyncSink<CanonicalContact> {
   constructor(
@@ -35,6 +33,7 @@ export class ContactSyncSink implements ISyncSink<CanonicalContact> {
   async upsertByExternalId(
     userId: string,
     record: CanonicalContact,
+    provider: string,
   ): Promise<{ id: string; saved: CanonicalContact }> {
     const accountId = record.accountExternalId
       ? (await this.accountRepo.findByUserIdAndExternalId(userId, record.accountExternalId))?.id ??
@@ -44,7 +43,7 @@ export class ContactSyncSink implements ISyncSink<CanonicalContact> {
     const write: Partial<Contact> = {
       userId,
       externalId: record.externalId,
-      provider: PROVIDER,
+      provider,
       firstName: record.firstName,
       lastName: record.lastName,
       email: record.email,
