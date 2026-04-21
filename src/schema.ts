@@ -10,3 +10,16 @@
  */
 export * from './generated/schema';
 export * from './shared/subsystems/events/domain-events.schema';
+export {
+  jobs,
+  jobRuns,
+  jobSteps,
+  jobRunStatusEnum,
+  jobStepKindEnum,
+  jobStepStatusEnum,
+  collisionModeEnum,
+  replayFromEnum,
+  parentClosePolicyEnum,
+  waitKindEnum,
+  triggerSourceEnum,
+} from './shared/subsystems/jobs/job-orchestration.schema';

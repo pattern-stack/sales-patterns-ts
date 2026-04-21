@@ -256,3 +256,99 @@ CREATE TABLE "public"."domain_events" (
 CREATE INDEX "idx_domain_events_status_occurred_at" ON "public"."domain_events" ("status", "occurred_at");
 CREATE INDEX "idx_domain_events_aggregate" ON "public"."domain_events" ("aggregate_id", "aggregate_type");
 CREATE INDEX "idx_domain_events_pool_status_occurred_at" ON "public"."domain_events" ("pool", "status", "occurred_at");
+
+-- JOBS SUBSYSTEM (Phase B) — ADR-022 job orchestration tables
+CREATE TYPE "public"."job_collision_mode" AS ENUM('queue', 'reject', 'replace');
+
+CREATE TYPE "public"."job_run_status" AS ENUM('pending', 'running', 'waiting', 'completed', 'failed', 'timed_out', 'canceled');
+
+CREATE TYPE "public"."job_step_kind" AS ENUM('task');
+
+CREATE TYPE "public"."job_step_status" AS ENUM('pending', 'running', 'completed', 'failed', 'skipped');
+
+CREATE TYPE "public"."job_parent_close_policy" AS ENUM('terminate', 'cancel', 'abandon');
+
+CREATE TYPE "public"."job_replay_from" AS ENUM('scratch', 'last_step', 'last_checkpoint');
+
+CREATE TYPE "public"."job_trigger_source" AS ENUM('manual', 'schedule', 'event', 'parent');
+
+CREATE TYPE "public"."job_wait_kind" AS ENUM('signal');
+
+CREATE TABLE "job_run" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"job_type" text NOT NULL,
+	"job_version" integer NOT NULL,
+	"parent_run_id" uuid,
+	"root_run_id" uuid NOT NULL,
+	"parent_close_policy" "job_parent_close_policy" DEFAULT 'terminate' NOT NULL,
+	"scope_entity_type" text,
+	"scope_entity_id" text,
+	"tenant_id" text,
+	"tags" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"pool" text NOT NULL,
+	"priority" integer DEFAULT 0 NOT NULL,
+	"concurrency_key" text,
+	"dedupe_key" text,
+	"status" "job_run_status" DEFAULT 'pending' NOT NULL,
+	"input" jsonb NOT NULL,
+	"output" jsonb,
+	"error" jsonb,
+	"trigger_source" "job_trigger_source" NOT NULL,
+	"trigger_ref" text,
+	"run_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"started_at" timestamp with time zone,
+	"finished_at" timestamp with time zone,
+	"claimed_at" timestamp with time zone,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"wait_kind" "job_wait_kind",
+	"resume_token" text,
+	"wait_deadline" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "job_step" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"job_run_id" uuid NOT NULL,
+	"step_id" text NOT NULL,
+	"kind" "job_step_kind" DEFAULT 'task' NOT NULL,
+	"seq" integer NOT NULL,
+	"status" "job_step_status" DEFAULT 'pending' NOT NULL,
+	"input" jsonb,
+	"output" jsonb,
+	"error" jsonb,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"started_at" timestamp with time zone,
+	"finished_at" timestamp with time zone
+);
+
+CREATE TABLE "job" (
+	"type" text PRIMARY KEY NOT NULL,
+	"version" integer DEFAULT 1 NOT NULL,
+	"pool" text NOT NULL,
+	"scope_entity_type" text,
+	"retry_policy" jsonb NOT NULL,
+	"timeout_ms" integer,
+	"concurrency_key_template" text,
+	"collision_mode" "job_collision_mode" DEFAULT 'queue' NOT NULL,
+	"dedupe_key_template" text,
+	"dedupe_window_ms" integer,
+	"priority_default" integer DEFAULT 0 NOT NULL,
+	"replay_from" "job_replay_from" DEFAULT 'last_checkpoint' NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE INDEX "idx_job_run_claim" ON "job_run" USING btree ("status","pool","run_at");
+
+CREATE INDEX "idx_job_run_root" ON "job_run" USING btree ("root_run_id");
+
+CREATE INDEX "idx_job_run_scope" ON "job_run" USING btree ("scope_entity_type","scope_entity_id");
+
+CREATE INDEX "idx_job_run_dedupe" ON "job_run" USING btree ("job_type","dedupe_key") WHERE "job_run"."dedupe_key" IS NOT NULL;
+
+CREATE INDEX "idx_job_run_concurrency" ON "job_run" USING btree ("concurrency_key") WHERE "job_run"."concurrency_key" IS NOT NULL AND "job_run"."status" IN ('pending','running');
+
+CREATE UNIQUE INDEX "idx_job_step_run_step" ON "job_step" USING btree ("job_run_id","step_id");
+
+CREATE INDEX "idx_job_step_timeline" ON "job_step" USING btree ("job_run_id","seq");
