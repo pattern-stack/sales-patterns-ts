@@ -70,6 +70,7 @@ import {
 import { StubLoopbackFingerprintStore } from "./loopback";
 import type { IAuthStrategy, ICrmPort } from "./ports/crm.port";
 import { StubSyncSubscriptionStore } from "./subscriptions";
+import { TypedEventBus, TYPED_EVENT_BUS } from "@shared/subsystems/events";
 import { SyncCrmEntitiesUseCase } from "./use-cases/sync-crm-entities.use-case";
 import { SyncCrmSchemaUseCase } from "./use-cases/sync-crm-schema.use-case";
 import { WriteCrmFieldUseCase } from "./use-cases/write-crm-field.use-case";
@@ -345,6 +346,7 @@ import {
 				fieldValues: FieldValueService,
 				oppContact: OpportunityContactService,
 				oppContactRepo: OpportunityContactRepository,
+				events: TypedEventBus,
 			) =>
 				new SyncCrmEntitiesUseCase({
 					adapter: sfdc,
@@ -366,6 +368,7 @@ import {
 						oppRepo,
 						contactRepo,
 					),
+					events,
 				}),
 			inject: [
 				CRM_AUTH_STRATEGY,
@@ -383,6 +386,7 @@ import {
 				FieldValueService,
 				OpportunityContactService,
 				OpportunityContactRepository,
+				TYPED_EVENT_BUS,
 			],
 		},
 		{

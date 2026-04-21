@@ -1,0 +1,25 @@
+type: crm_sync_failed
+direction: change
+aggregate: integration
+version: 1
+description: Emitted when a CRM sync run fails for a given integration + entity.
+payload:
+  integration_id:
+    type: uuid
+  user_id:
+    type: uuid
+  provider:
+    type: string
+  entity_type:
+    type: string
+    description: "Which entity in the run failed: opportunity | account | contact. Null for run-level failure."
+    nullable: true
+  error_message:
+    type: string
+  error_code:
+    type: string
+    description: "Typed error code (e.g. integration_broken, rate_limited, validation). Null for untyped errors."
+    nullable: true
+  run_id:
+    type: uuid
+    nullable: true

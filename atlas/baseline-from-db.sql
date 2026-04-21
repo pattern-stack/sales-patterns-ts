@@ -237,16 +237,22 @@ CREATE TABLE "public"."opportunity_contacts" (
 -- Create index "opportunity_contacts_unique_idx" to table: "opportunity_contacts"
 CREATE UNIQUE INDEX "opportunity_contacts_unique_idx" ON "public"."opportunity_contacts" ("contact_id", "opportunity_id", "type", "valid_from");
 
--- SPIKE: simulate adding domain_events table (would land via Drizzle change)
-CREATE TABLE "domain_events" (
-  "id" uuid NOT NULL DEFAULT gen_random_uuid(),
+-- EVENTS SUBSYSTEM (Phase A) — domain_events outbox table
+CREATE TABLE "public"."domain_events" (
+  "id" uuid NOT NULL,
   "type" text NOT NULL,
-  "aggregate_id" uuid NOT NULL,
+  "aggregate_id" text NOT NULL,
   "aggregate_type" text NOT NULL,
   "payload" jsonb NOT NULL,
-  "occurred_at" timestamp NOT NULL DEFAULT now(),
+  "occurred_at" timestamp WITH TIME ZONE NOT NULL,
+  "processed_at" timestamp WITH TIME ZONE NULL,
+  "status" text NOT NULL DEFAULT 'pending',
+  "error" text NULL,
   "metadata" jsonb NULL,
+  "pool" text NULL,
+  "direction" text NULL,
   PRIMARY KEY ("id")
 );
-CREATE INDEX "domain_events_aggregate_idx" ON "domain_events" ("aggregate_type", "aggregate_id");
-CREATE INDEX "domain_events_type_idx" ON "domain_events" ("type");
+CREATE INDEX "idx_domain_events_status_occurred_at" ON "public"."domain_events" ("status", "occurred_at");
+CREATE INDEX "idx_domain_events_aggregate" ON "public"."domain_events" ("aggregate_id", "aggregate_type");
+CREATE INDEX "idx_domain_events_pool_status_occurred_at" ON "public"."domain_events" ("pool", "status", "occurred_at");

@@ -1,0 +1,27 @@
+type: crm_entity_persisted
+direction: change
+aggregate: integration
+version: 1
+description: Emitted after a single CRM entity (opportunity/account/contact) is upserted during a sync run.
+payload:
+  integration_id:
+    type: uuid
+  user_id:
+    type: uuid
+  provider:
+    type: string
+  entity_type:
+    type: string
+    description: "opportunity | account | contact"
+  internal_id:
+    type: uuid
+    description: "Row id in the local entity table (post-upsert)."
+  external_id:
+    type: string
+    description: "Provider-side id (SFDC Id / HubSpot object id)."
+  operation:
+    type: string
+    description: "created | updated | noop_loopback"
+  run_id:
+    type: uuid
+    nullable: true

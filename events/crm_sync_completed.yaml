@@ -1,0 +1,24 @@
+type: crm_sync_completed
+direction: change
+aggregate: integration
+version: 1
+description: Emitted after a CRM sync run completes successfully for a given integration.
+payload:
+  integration_id:
+    type: uuid
+  user_id:
+    type: uuid
+  provider:
+    type: string
+  counts:
+    type: json
+    description: "Per-entity upsert counts: { opportunity: number, account: number, contact: number }"
+  cursor:
+    type: json
+    description: "Post-run cursor state per entity (CrmSyncCursor)."
+  duration_ms:
+    type: number
+  run_id:
+    type: uuid
+    description: "SyncRun row id for cross-reference with sync_run_items."
+    nullable: true

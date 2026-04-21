@@ -6,6 +6,7 @@ import { OpportunityContactsHandModule } from './modules/opportunity_contacts/op
 import { SearchModule } from './modules/search/search.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { CrmSyncModule } from './modules/crm/sync/crm-sync.module';
+import { EventsModule } from './shared/subsystems/events';
 
 /**
  * AppModule — wires DatabaseModule (global) + the GENERATED_MODULES barrel
@@ -23,6 +24,7 @@ import { CrmSyncModule } from './modules/crm/sync/crm-sync.module';
   imports: [
     DatabaseModule,
     CryptoModule,
+    EventsModule.forRoot({ backend: 'drizzle' }),
     SearchModule,
     OpportunityContactsHandModule,
     ...GENERATED_MODULES,

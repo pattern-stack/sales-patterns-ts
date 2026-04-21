@@ -29,6 +29,7 @@ import {
   type OpportunitySyncPort,
   type TransactionRunner,
 } from './sync-crm-entities.contracts';
+import type { TypedEventBus } from '@shared/subsystems/events';
 
 export interface SyncCrmEntitiesInput {
   integrationId: string;
@@ -60,6 +61,12 @@ export interface SyncCrmEntitiesUseCaseOptions {
   fingerprints?: ILoopbackFingerprintStore;
   /** Override for tests. Production uses CRM_ENTITY_GRAPH. */
   graph?: CrmEntityGraph;
+  /**
+   * Optional typed event bus. When wired (production), emits crm_sync_started /
+   * crm_entity_persisted / crm_sync_completed / crm_sync_failed at the four
+   * canonical sites. Absent in unit tests that don't exercise event emission.
+   */
+  events?: TypedEventBus;
 }
 
 /**
@@ -92,6 +99,7 @@ export class SyncCrmEntitiesUseCase {
   private readonly opportunityContacts: OpportunityContactAssociationSyncPort;
   private readonly fingerprints: ILoopbackFingerprintStore | undefined;
   private readonly graph: CrmEntityGraph;
+  private readonly events: TypedEventBus | undefined;
 
   constructor(opts: SyncCrmEntitiesUseCaseOptions) {
     this.adapter = opts.adapter;
@@ -105,10 +113,42 @@ export class SyncCrmEntitiesUseCase {
     this.opportunityContacts = opts.opportunityContacts;
     this.fingerprints = opts.fingerprints;
     this.graph = opts.graph ?? CRM_ENTITY_GRAPH;
+    this.events = opts.events;
   }
 
   async execute(input: SyncCrmEntitiesInput): Promise<SyncCrmEntitiesResult> {
+    const startedAt = Date.now();
     const order = topologicalSort(this.graph);
+
+    await this.events?.publish('crm_sync_started', input.integrationId, {
+      integrationId: input.integrationId,
+      userId: input.userId,
+      provider: input.provider,
+      entityTypes: order as unknown as Record<string, unknown>,
+      cursor: null,
+    });
+
+    try {
+      return await this.runSync(input, order, startedAt);
+    } catch (err) {
+      await this.events?.publish('crm_sync_failed', input.integrationId, {
+        integrationId: input.integrationId,
+        userId: input.userId,
+        provider: input.provider,
+        entityType: null,
+        errorMessage: err instanceof Error ? err.message : String(err),
+        errorCode: err instanceof Error ? err.name : null,
+        runId: null,
+      });
+      throw err;
+    }
+  }
+
+  private async runSync(
+    input: SyncCrmEntitiesInput,
+    order: CrmEntityType[],
+    startedAt: number,
+  ): Promise<SyncCrmEntitiesResult> {
     const counts: SyncCrmEntitiesResult['counts'] = {
       opportunity: 0,
       account: 0,
@@ -158,6 +198,16 @@ export class SyncCrmEntitiesUseCase {
       );
     }
 
+    await this.events?.publish('crm_sync_completed', input.integrationId, {
+      integrationId: input.integrationId,
+      userId: input.userId,
+      provider: input.provider,
+      counts: counts as unknown as Record<string, unknown>,
+      cursor: mergedCursor as unknown as Record<string, unknown>,
+      durationMs: Date.now() - startedAt,
+      runId: null,
+    });
+
     return { counts, cursor: mergedCursor };
   }
 
@@ -178,12 +228,35 @@ export class SyncCrmEntitiesUseCase {
       return { count: 0, cursor: page.cursor };
     }
 
+    const persisted: Array<{
+      externalId: string;
+      internalId: string;
+      operation: 'created' | 'updated';
+    }> = [];
     await this.tx.run(async () => {
       for (const record of page.records) {
         if (await this.isOwnEchoRecord(entityType, record)) continue;
-        await this.persistRecord(entityType, record, input, accountIdMap);
+        const outcome = await this.persistRecord(entityType, record, input, accountIdMap);
+        persisted.push({
+          externalId: record.externalId,
+          internalId: outcome.internalId,
+          operation: outcome.operation,
+        });
       }
     });
+
+    for (const p of persisted) {
+      await this.events?.publish('crm_entity_persisted', input.integrationId, {
+        integrationId: input.integrationId,
+        userId: input.userId,
+        provider: input.provider,
+        entityType: entityType,
+        internalId: p.internalId,
+        externalId: p.externalId,
+        operation: p.operation,
+        runId: null,
+      });
+    }
 
     return { count: page.records.length, cursor: page.cursor };
   }
@@ -193,21 +266,18 @@ export class SyncCrmEntitiesUseCase {
     record: CanonicalCrmRecordFor<CrmEntityType>,
     input: SyncCrmEntitiesInput,
     accountIdMap: Map<string, string>,
-  ): Promise<void> {
+  ): Promise<{ internalId: string; operation: 'created' | 'updated' }> {
     switch (entityType) {
       case 'account':
-        await this.persistAccount(record as CanonicalAccount, input, accountIdMap);
-        return;
+        return this.persistAccount(record as CanonicalAccount, input, accountIdMap);
       case 'contact':
-        await this.persistContact(record as CanonicalContact, input, accountIdMap);
-        return;
+        return this.persistContact(record as CanonicalContact, input, accountIdMap);
       case 'opportunity':
-        await this.persistOpportunity(
+        return this.persistOpportunity(
           record as CanonicalOpportunity,
           input,
           accountIdMap,
         );
-        return;
     }
   }
 
@@ -219,7 +289,7 @@ export class SyncCrmEntitiesUseCase {
     record: CanonicalAccount,
     input: SyncCrmEntitiesInput,
     accountIdMap: Map<string, string>,
-  ): Promise<void> {
+  ): Promise<{ internalId: string; operation: 'created' | 'updated' }> {
     const write = canonicalToAccountWrite(
       input.userId,
       input.provider,
@@ -240,13 +310,14 @@ export class SyncCrmEntitiesUseCase {
       row.id,
       record.fields,
     );
+    return { internalId: row.id, operation: existing ? 'updated' : 'created' };
   }
 
   private async persistContact(
     record: CanonicalContact,
     input: SyncCrmEntitiesInput,
     accountIdMap: Map<string, string>,
-  ): Promise<void> {
+  ): Promise<{ internalId: string; operation: 'created' | 'updated' }> {
     const write = canonicalToContactWrite(
       input.userId,
       input.provider,
@@ -266,13 +337,14 @@ export class SyncCrmEntitiesUseCase {
       row.id,
       record.fields,
     );
+    return { internalId: row.id, operation: existing ? 'updated' : 'created' };
   }
 
   private async persistOpportunity(
     record: CanonicalOpportunity,
     input: SyncCrmEntitiesInput,
     accountIdMap: Map<string, string>,
-  ): Promise<void> {
+  ): Promise<{ internalId: string; operation: 'created' | 'updated' }> {
     const write = canonicalToOpportunityWrite(
       input.userId,
       input.provider,
@@ -292,6 +364,7 @@ export class SyncCrmEntitiesUseCase {
       row.id,
       record.fields,
     );
+    return { internalId: row.id, operation: existing ? 'updated' : 'created' };
   }
 
   private async syncOpportunityContacts(

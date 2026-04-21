@@ -1,0 +1,20 @@
+type: crm_sync_started
+direction: change
+aggregate: integration
+version: 1
+description: Emitted when a CRM sync run starts for a given integration + entity subset.
+payload:
+  integration_id:
+    type: uuid
+  user_id:
+    type: uuid
+  provider:
+    type: string
+    description: "salesforce-crm | hubspot-crm"
+  entity_types:
+    type: json
+    description: "Array of CrmEntityType values included in this run (e.g. [opportunity, account, contact])"
+  cursor:
+    type: json
+    description: "Pre-run cursor state per entity (CrmSyncCursor)."
+    nullable: true
