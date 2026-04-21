@@ -49,6 +49,35 @@ Remaining scope on the adapter side:
 - End-to-end smoke against seeded portal (HS-8)
 - Extraction findings doc (HS-9) — gates any upstream movement
 
+## Association identity model — pair-identity vs row-identity providers
+
+`CanonicalAssociation.externalId: string` assumes providers issue a row ID
+for the relationship itself (SFDC `OpportunityContactRole.Id`). HubSpot
+doesn't — deal↔contact links have no row ID, the pair `(dealId, contactId)`
+IS the identity. Current handling synthesizes `externalId =
+"${dealId}:${contactId}"`, which works for inbound upsert but breaks:
+
+- **Delete/recreate detection** — remove Jane, re-add Jane next week;
+  synthesized externalId is identical, upsert is a no-op. Lost Jolt Effect
+  signal.
+- **Role-change writes** — SFDC allows `PATCH OpportunityContactRole/{id}`;
+  HubSpot requires delete-then-create, racing inbound sync.
+- **Port leak** — `ICrmPort.updateAssociation` (if added) would encode the
+  asymmetry via string concatenation rather than naming it.
+
+**Proper fix = ADR-11 temporal junctions** (see next section). Identity
+becomes `(source, target, valid_from)`; provider row IDs become preserved
+reference fields, not primary keys. Both provider shapes converge.
+
+**Interim port cleanup** (lower-cost, doesn't solve lifecycle): replace
+`externalId: string` with a discriminated union:
+`identity: { type: 'rowId'; externalId: string } | { type: 'pair'; sourceExternalId; targetExternalId }`.
+Makes the asymmetry explicit instead of hiding it in a synthesized string.
+
+**Scope implication for outbound writes (Stack 4):** HubSpot outbound must
+stay entity-fields-only until this is resolved. SFDC association writes
+work fine (row ID available) but keep parity for now.
+
 ## opportunity_stage_history temporal junction (ADR-11)
 
 Track when each opportunity entered/exited each stage. Enables Jolt Effect
@@ -98,6 +127,17 @@ current hand-extended files still function identically.
 ## NestJS DI × Biome `import type` foot-gun (HS-6 incident)
 
 When `bunx @biomejs/biome check --write` runs on a file that injects a class via NestJS constructor DI, Biome's `organizeImports` safe-fix can silently demote `import { X }` to `import type { X }` because X appears only as a constructor parameter type annotation. TypeScript erases type-only imports at compile time, so NestJS can no longer use the class as a DI token at runtime — producing `Nest can't resolve dependencies of Foo (?, ...)` boot errors. The fix is to restore value imports for any class that NestJS must resolve at runtime. To avoid the issue: after any `biome --write` on files containing `@Injectable()` or `@Inject()`, grep the diff for newly-added `import type` lines and restore them to `import { ... }` for any class used as a constructor parameter.
+
+## Per-integration write dispatch (Stack 4 follow-up)
+
+`CrmModule` hardcodes `WriteCrmFieldUseCase` with `SalesforceCrmAdapter`
+at `crm.module.ts:388`. HubSpot writes via DI pick the wrong adapter.
+Needs the same per-integration dispatch HS-7 introduced for poll
+strategies — key on `integrations.provider` and select the adapter.
+
+Smoke scripts (`scripts/{hubspot,sfdc}-write-smoke.ts`) work around this
+by constructing `WriteCrmFieldUseCase` directly. Production REST/MCP
+surface (when added) cannot.
 
 ## Event bus integration (B7 deferred)
 

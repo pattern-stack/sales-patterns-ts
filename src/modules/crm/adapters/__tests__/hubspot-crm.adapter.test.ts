@@ -451,15 +451,140 @@ describe("HubSpotCrmAdapter", () => {
 		});
 	});
 
-	describe("outbound stubs + describe stubs", () => {
-		it("create/update/updateMany throw not-implemented", () => {
+	describe("outbound writes", () => {
+		it("create(opportunity) POSTs to /objects/deals with coerced properties", async () => {
+			const calls: Array<{ url: string; init?: RequestInit }> = [];
 			const adapter = new HubSpotCrmAdapter({
 				authStrategy: AUTH,
-				fetch: async () => jsonResponse({}),
+				fetch: async (input, init) => {
+					calls.push({ url: String(input), init });
+					return jsonResponse({ id: "deal-123", properties: {} });
+				},
 			});
-			expect(() => adapter.create()).toThrow(/not yet implemented/);
-			expect(() => adapter.update()).toThrow(/not yet implemented/);
-			expect(() => adapter.updateMany()).toThrow(/not yet implemented/);
+
+			const result = await adapter.create(CREDS, "opportunity", {
+				dealname: "New Deal",
+				amount: 5000,
+				is_priority: true,
+				closedate: new Date("2026-06-01T00:00:00Z"),
+				empty_field: null,
+			});
+
+			expect(result).toEqual({ externalId: "deal-123" });
+			expect(calls).toHaveLength(1);
+			expect(calls[0].url).toContain("/crm/v3/objects/deals");
+			expect(calls[0].init?.method).toBe("POST");
+			const body = JSON.parse(String(calls[0].init?.body)) as {
+				properties: Record<string, string | number>;
+			};
+			expect(body.properties.dealname).toBe("New Deal");
+			expect(body.properties.amount).toBe(5000);
+			expect(body.properties.is_priority).toBe("true");
+			expect(body.properties.closedate).toBe("2026-06-01T00:00:00.000Z");
+			expect(body.properties.empty_field).toBe("");
+		});
+
+		it("create(account) POSTs to /objects/companies", async () => {
+			let capturedUrl = "";
+			const adapter = new HubSpotCrmAdapter({
+				authStrategy: AUTH,
+				fetch: async (input) => {
+					capturedUrl = String(input);
+					return jsonResponse({ id: "co-42", properties: {} });
+				},
+			});
+			const result = await adapter.create(CREDS, "account", { name: "Acme" });
+			expect(result).toEqual({ externalId: "co-42" });
+			expect(capturedUrl).toContain("/crm/v3/objects/companies");
+		});
+
+		it("create(contact) POSTs to /objects/contacts", async () => {
+			let capturedUrl = "";
+			const adapter = new HubSpotCrmAdapter({
+				authStrategy: AUTH,
+				fetch: async (input) => {
+					capturedUrl = String(input);
+					return jsonResponse({ id: "ct-7", properties: {} });
+				},
+			});
+			const result = await adapter.create(CREDS, "contact", { email: "a@b.co" });
+			expect(result).toEqual({ externalId: "ct-7" });
+			expect(capturedUrl).toContain("/crm/v3/objects/contacts");
+		});
+
+		it("update(opportunity) PATCHes /objects/deals/{id}", async () => {
+			const calls: Array<{ url: string; init?: RequestInit }> = [];
+			const adapter = new HubSpotCrmAdapter({
+				authStrategy: AUTH,
+				fetch: async (input, init) => {
+					calls.push({ url: String(input), init });
+					return jsonResponse({ id: "deal-9" });
+				},
+			});
+			await adapter.update(CREDS, "opportunity", "deal-9", { amount: 99 });
+			expect(calls[0].url).toContain("/crm/v3/objects/deals/deal-9");
+			expect(calls[0].init?.method).toBe("PATCH");
+			const body = JSON.parse(String(calls[0].init?.body)) as {
+				properties: Record<string, unknown>;
+			};
+			expect(body.properties).toEqual({ amount: 99 });
+		});
+
+		it("updateMany posts one batch for <=100 records", async () => {
+			const calls: Array<{ url: string; body: unknown }> = [];
+			const adapter = new HubSpotCrmAdapter({
+				authStrategy: AUTH,
+				fetch: async (input, init) => {
+					calls.push({
+						url: String(input),
+						body: JSON.parse(String(init?.body)),
+					});
+					return jsonResponse({});
+				},
+			});
+			const records = Array.from({ length: 50 }, (_, i) => ({
+				externalId: `deal-${i}`,
+				fields: { amount: i * 100 },
+			}));
+			await adapter.updateMany(CREDS, "opportunity", records);
+			expect(calls).toHaveLength(1);
+			expect(calls[0].url).toContain("/crm/v3/objects/deals/batch/update");
+			const body = calls[0].body as { inputs: Array<{ id: string }> };
+			expect(body.inputs).toHaveLength(50);
+			expect(body.inputs[0].id).toBe("deal-0");
+		});
+
+		it("updateMany chunks beyond 100 records", async () => {
+			const calls: Array<{ count: number }> = [];
+			const adapter = new HubSpotCrmAdapter({
+				authStrategy: AUTH,
+				fetch: async (_input, init) => {
+					const body = JSON.parse(String(init?.body)) as {
+						inputs: unknown[];
+					};
+					calls.push({ count: body.inputs.length });
+					return jsonResponse({});
+				},
+			});
+			const records = Array.from({ length: 250 }, (_, i) => ({
+				externalId: `d-${i}`,
+				fields: { amount: i },
+			}));
+			await adapter.updateMany(CREDS, "opportunity", records);
+			expect(calls.map((c) => c.count)).toEqual([100, 100, 50]);
+		});
+
+		it("updateMany is a no-op on empty records", async () => {
+			let called = false;
+			const adapter = new HubSpotCrmAdapter({
+				authStrategy: AUTH,
+				fetch: async () => {
+					called = true;
+					return jsonResponse({});
+				},
+			});
+			await adapter.updateMany(CREDS, "opportunity", []);
+			expect(called).toBe(false);
 		});
 	});
 

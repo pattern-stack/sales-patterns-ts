@@ -298,6 +298,44 @@ export class HubSpotRestClient {
 		});
 	}
 
+	async updateContact(
+		id: string,
+		properties: Record<string, string | number>,
+	): Promise<HubSpotContact> {
+		return this.request<HubSpotContact>(`/crm/v3/objects/contacts/${id}`, {
+			method: "PATCH",
+			body: JSON.stringify({ properties }),
+		});
+	}
+
+	async updateDeal(
+		id: string,
+		properties: Record<string, string | number>,
+	): Promise<HubSpotDeal> {
+		return this.request<HubSpotDeal>(`/crm/v3/objects/deals/${id}`, {
+			method: "PATCH",
+			body: JSON.stringify({ properties }),
+		});
+	}
+
+	/**
+	 * Batch update via /crm/v3/objects/{type}/batch/update. HubSpot caps each
+	 * batch at 100 inputs — caller is responsible for chunking beyond that.
+	 */
+	async batchUpdate(
+		objectType: "deals" | "companies" | "contacts",
+		inputs: { id: string; properties: Record<string, string | number> }[],
+	): Promise<void> {
+		if (inputs.length === 0) return;
+		await this.request<unknown>(
+			`/crm/v3/objects/${objectType}/batch/update`,
+			{
+				method: "POST",
+				body: JSON.stringify({ inputs }),
+			},
+		);
+	}
+
 	// ── Search by unique key (idempotency) ─────────────────────────
 
 	async searchCompaniesByDomain(

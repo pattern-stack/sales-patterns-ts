@@ -102,6 +102,37 @@ const HUBSPOT_CORE_PROPERTIES: Record<CrmEntityType, readonly string[]> = {
 };
 
 const SYNC_PAGE_SIZE = 100;
+const HUBSPOT_BATCH_LIMIT = 100;
+
+/**
+ * Coerce a canonical `fields: Record<string, unknown>` bag into HubSpot's
+ * `Record<string, string | number>` property shape.
+ *
+ * - Dates become ISO strings (HubSpot accepts ISO for datetime properties).
+ * - Booleans become "true" / "false" (HubSpot convention).
+ * - null / undefined become empty string, which clears the property on PATCH.
+ * - Objects and arrays are JSON-stringified (callers should avoid passing
+ *   these; HubSpot has no native complex property type).
+ */
+function coerceProperties(
+	fields: Record<string, unknown>,
+): Record<string, string | number> {
+	const out: Record<string, string | number> = {};
+	for (const [key, value] of Object.entries(fields)) {
+		if (value === null || value === undefined) {
+			out[key] = "";
+		} else if (typeof value === "string" || typeof value === "number") {
+			out[key] = value;
+		} else if (typeof value === "boolean") {
+			out[key] = value ? "true" : "false";
+		} else if (value instanceof Date) {
+			out[key] = value.toISOString();
+		} else {
+			out[key] = JSON.stringify(value);
+		}
+	}
+	return out;
+}
 
 /**
  * HubSpot implementation of ICrmPort.
@@ -119,8 +150,7 @@ export class HubSpotCrmAdapter implements ICrmPort {
 	readonly authStrategy: IAuthStrategy;
 	readonly syncCapabilities: ISyncCapabilities = {
 		inbound: ["polling"],
-		// Outbound not implemented yet — follow-up issue.
-		outbound: [],
+		outbound: ["single", "batch"],
 	};
 	private readonly fetchImpl?: FetchLike;
 	private readonly customProperties: Partial<
@@ -322,22 +352,80 @@ export class HubSpotCrmAdapter implements ICrmPort {
 		});
 	}
 
-	// ── ICrmPort — outbound write (HS-4: stubs) ───────────────────
+	// ── ICrmPort — outbound write ─────────────────────────────────
 
-	create(): Promise<{ externalId: string }> {
-		throw new Error(
-			"HubSpot outbound writes not yet implemented — see stack-3 follow-up",
-		);
+	async create(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+		fields: Record<string, unknown>,
+	): Promise<{ externalId: string }> {
+		return this.withErrors(async () => {
+			const client = this.client(credentials);
+			const properties = coerceProperties(fields);
+			switch (entityType) {
+				case "opportunity": {
+					const deal = await client.createDeal({ properties });
+					return { externalId: deal.id };
+				}
+				case "account": {
+					const company = await client.createCompany({ properties });
+					return { externalId: company.id };
+				}
+				case "contact": {
+					const contact = await client.createContact({ properties });
+					return { externalId: contact.id };
+				}
+			}
+		});
 	}
-	update(): Promise<void> {
-		throw new Error(
-			"HubSpot outbound writes not yet implemented — see stack-3 follow-up",
-		);
+
+	async update(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+		externalId: string,
+		fields: Record<string, unknown>,
+	): Promise<void> {
+		return this.withErrors(async () => {
+			const client = this.client(credentials);
+			const properties = coerceProperties(fields);
+			switch (entityType) {
+				case "opportunity":
+					await client.updateDeal(externalId, properties);
+					return;
+				case "account":
+					await client.updateCompany(externalId, properties);
+					return;
+				case "contact":
+					await client.updateContact(externalId, properties);
+					return;
+			}
+		});
 	}
-	updateMany(): Promise<void> {
-		throw new Error(
-			"HubSpot outbound writes not yet implemented — see stack-3 follow-up",
-		);
+
+	/**
+	 * Batch update via HubSpot's /batch/update endpoint. Caps at 100 inputs
+	 * per request (HubSpot API limit) so we chunk.
+	 */
+	async updateMany(
+		credentials: CrmCredentials,
+		entityType: CrmEntityType,
+		records: { externalId: string; fields: Record<string, unknown> }[],
+	): Promise<void> {
+		if (records.length === 0) return;
+		return this.withErrors(async () => {
+			const client = this.client(credentials);
+			const objectType = this.objectTypeFor(entityType);
+			const inputs = records.map((r) => ({
+				id: r.externalId,
+				properties: coerceProperties(r.fields),
+			}));
+			for (let i = 0; i < inputs.length; i += HUBSPOT_BATCH_LIMIT) {
+				await client.batchUpdate(
+					objectType,
+					inputs.slice(i, i + HUBSPOT_BATCH_LIMIT),
+				);
+			}
+		});
 	}
 
 	// ── ICrmPort — schema discovery ───────────────────────────────
