@@ -58,13 +58,19 @@ jobs:
     #   redis_url: redis://...
 
   # ── Multi-tenancy (JOB-8) ──
-  multi_tenant: false              # true → enforce tenantId on all calls
+  multi_tenant: true               # userId is our tenant; every call must pass tenantId
 
   # ── Worker topology ──
-  worker_mode: embedded            # embedded | standalone
+  # Standalone: worker.ts runs in a separate process from the API.
+  # Chosen after seeing embedded workers lock up the API on stale jobs
+  # in a prior project. Switch criteria for going back to embedded:
+  # deploy overhead outweighs isolation benefit (not realistic for
+  # dealbrain).
+  worker_mode: standalone
 
   # ── Pools (logical lanes; one worker per pool) ──
   pools:
+    # Reserved framework pools — drain the IEventBus outbox
     events_inbound:
       queue: jobs-events-inbound
       concurrency: 20
@@ -77,10 +83,20 @@ jobs:
       queue: jobs-events-outbound
       concurrency: 10
       reserved: true
+    # User pools — framework defaults
     interactive:
       queue: jobs-interactive
       concurrency: 20
     batch:
       queue: jobs-batch
       concurrency: 5
+    # App-defined pools
+    crm_sync:
+      queue: jobs-crm-sync
+      concurrency: 4               # inbound poll workers; gated on CRM rate limits
+      description: Inbound CRM polling and entity persistence
+    crm_outbound:
+      queue: jobs-crm-outbound
+      concurrency: 8               # outbound writes to CRM providers
+      description: Writes to CRM providers (create/update/batch)
 

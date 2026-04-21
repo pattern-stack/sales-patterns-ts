@@ -207,6 +207,39 @@ HubSpot env vars:
   `HUBSPOT_REDIRECT_URI` — OAuth credentials
 - `HUBSPOT_PORTAL_ID` — captured for reference (not read at runtime)
 
+## Jobs subsystem — standalone worker by default
+
+Job execution runs in a **separate process** from the API (`worker.ts` at the
+project root, NOT `JobWorkerModule.forRoot({ mode: 'embedded' })` in
+AppModule). This is a deliberate choice after seeing embedded workers lock
+up the API on stale jobs in a prior project.
+
+Running:
+```
+bun src/main.ts                                      # API server, no worker
+bun worker.ts                                        # job worker, no API
+POOLS=crm_sync,events_outbound bun worker.ts        # dedicate worker to pools
+```
+
+Config lives in two places that must stay in sync:
+- `codegen.config.yaml: jobs` — pool definitions + `multi_tenant: true` + `worker_mode: standalone`
+- `worker.ts` — `JobsDomainModule.forRoot` / `JobWorkerModule.forRoot` options
+
+Multi-tenancy is ON (`userId` is our tenant). Every orchestrator/service call
+must pass `tenantId`; missing value throws `MissingTenantIdError`.
+
+User pools registered today:
+- `crm_sync` (concurrency 4) — inbound CRM polling + entity persistence
+- `crm_outbound` (concurrency 8) — outbound writes to providers
+- `interactive` (20) — user-triggered work (UI exports etc.)
+- `batch` (5) — default for `@JobHandler` with no pool
+- Reserved `events_inbound/change/outbound` — drained by the events subsystem, not user handlers
+
+**When to revisit the embedded/standalone decision:** if deploy overhead
+measurably outweighs isolation benefit (not realistic for dealbrain at
+current scale) OR if a workload legitimately needs the API's NestJS
+container (unlikely; handler DI works standalone).
+
 ## HubSpot Sandbox State
 
 The connected HubSpot dev portal (`343182496`, `findtempo.co`) is seeded by

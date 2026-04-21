@@ -1,14 +1,19 @@
 /**
- * Standalone job worker entrypoint — emitted by `codegen subsystem install jobs`.
+ * Standalone job worker entrypoint.
  *
- * Boots a Nest application context (NO HTTP listener) wiring the jobs domain
- * module plus JobWorkerModule in `standalone` mode. Run with:
+ * Runs in a SEPARATE process from the API server. Rationale:
+ * - Isolation: runaway / stuck jobs do NOT block HTTP handlers. We chose
+ *   standalone after seeing embedded workers lock up the API on stale jobs.
+ * - Independent scaling: workers and API scale on different signals.
+ * - Per-pool dedication possible (start multiple worker processes with
+ *   different POOLS env vars to dedicate a pool to its own process).
  *
- *   bun worker.ts
+ * Invocation:
+ *   bun worker.ts                                         # claims all non-reserved pools
+ *   POOLS=crm_sync,events_outbound bun worker.ts          # restricted to listed pools
  *
- * Embedded mode (single-process) is configured by importing
- * JobWorkerModule.forRoot({ mode: 'embedded' }) inside AppModule instead —
- * see the commented guidance injected into `src/main.ts`.
+ * Matches AppModule's jobs config — same backend, same multi-tenancy.
+ * If you change either here, change the other.
  *
  * SIGTERM triggers graceful shutdown bounded by SHUTDOWN_TIMEOUT_MS; after the
  * timeout the process exits hard so orchestrators (systemd, Kubernetes) can
@@ -24,11 +29,33 @@ import { JobWorkerModule } from '@shared/subsystems/jobs/job-worker.module';
 
 const SHUTDOWN_TIMEOUT_MS = 30_000;
 
+/**
+ * Optional pool allowlist — set POOLS="a,b,c" to restrict this worker
+ * process to specific pools. Useful for dedicating a beefy instance to
+ * crm_sync while a smaller instance handles events_change etc. Undefined
+ * means "claim every non-reserved pool"; JobWorkerModule also always
+ * attaches workers to reserved events_* pools so outbox drain works.
+ */
+function parsePools(): string[] | undefined {
+  const raw = process.env.POOLS?.trim();
+  if (!raw) return undefined;
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 @Module({
   imports: [
     DatabaseModule,
-    JobsDomainModule.forRoot({ backend: 'drizzle' }),
-    JobWorkerModule.forRoot({ mode: 'standalone' }),
+    JobsDomainModule.forRoot({ backend: 'drizzle', multiTenant: true }),
+    JobWorkerModule.forRoot({
+      mode: 'standalone',
+      backend: 'drizzle',
+      multiTenant: true,
+      pools: parsePools(),
+      shutdownTimeoutMs: SHUTDOWN_TIMEOUT_MS,
+    }),
   ],
 })
 class WorkerAppModule {}
