@@ -19,10 +19,9 @@ import {
   ContactSyncSink,
   OpportunitySyncSink,
 } from '../src/modules/crm/sync/sinks';
-import { PostgresCursorStore } from '../src/modules/crm/sync/stores/postgres-cursor.store';
+import { PostgresCursorStore } from '../src/subsystems/sync/backends/postgres-cursor.store';
 import { SyncRunRecorderService } from '../src/modules/crm/sync/orchestration/sync-run-recorder.service';
-import { ExecuteSyncUseCase } from '../src/modules/crm/sync/orchestration/execute-sync.use-case';
-import { DeepEqualDiffer } from '../src/modules/crm/sync/orchestration/deep-equal-differ';
+import { ExecuteSyncUseCase, DeepEqualDiffer } from '../src/subsystems/sync/runtime';
 import { SyncRunItemRepository } from '../src/modules/sync_run_items/sync_run_item.repository';
 import type { SyncSubscription } from '../src/modules/sync_subscriptions/sync_subscription.entity';
 import type { IChangeSource, ISyncSink } from '../src/modules/crm/sync/protocols';
