@@ -3,10 +3,21 @@
 Observations from implementing HubSpot outbound writes (parity with SFDC)
 and writing bidirectional smoke scripts for both providers.
 
-**Status (2026-04-20):** Implementation + unit tests shipped. Live
-sandbox verification (running the two smoke scripts against the seeded
-portals) not yet run — blocked on a clean dev environment with valid
-tokens. Adapter code is typechecked + unit-verified.
+**Status (2026-04-20):**
+- HubSpot outbound: **live-verified end-to-end** against portal 343182496.
+  `bun scripts/hubspot-write-smoke.ts` passes all 5 assertions (update
+  succeeds, readback matches, fingerprint recorded, single-shot clear,
+  revert).
+- SFDC outbound: **unit-tested only**. Live smoke blocked on expired
+  refresh token in v1's DB (couldn't extract live-credential path) —
+  revisit when an SFDC sandbox is freshly connected either via v2's
+  OAuth flow or a v1 reauth. Adapter `create/update/updateMany` paths
+  are covered in `salesforce-crm.adapter.test.ts`.
+
+**Side finding (incidental):** `IntegrationBrokenError` propagates
+cleanly through `withAuthRetry` when the refresh itself fails — the
+signal surfaces as a typed error rather than silently looping. Observed
+while attempting the SFDC smoke with v1's expired tokens.
 
 ## What shipped
 
