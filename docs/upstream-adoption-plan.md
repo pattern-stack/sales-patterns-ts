@@ -9,10 +9,12 @@
 
 ## TL;DR
 
-1. **CRM is more centralized than it looks.** The `ICrmPort` + canonical models + entity graph are 100% domain-centralized; provider adapters are thin. ~22% of CRM-adjacent code already lives in provider-agnostic subsystems (`src/subsystems/{auth,sync}/`).
-2. **Hoisting to upstream `@pattern-stack/codegen` is gated on the Patterns RFC** (in flight on `feat/patterns-primitive` branch, ADR-031). Until that lands, we keep the subsystem extracts in-repo as `src/subsystems/`.
-3. **Events + Jobs Phase 1 is shipped upstream** (15 PRs merged 2026-04-20). We can adopt both NOW via `pts codegen subsystem install`. Doing so unlocks (a) the deferred B7 event-emission work, (b) replacing our hand-rolled sync orchestration with a real job orchestrator, (c) clearing the path for transcripts/Gong/etc. by giving every workstream a uniform job substrate.
-4. **Recommended sequence:** Events (1 day) → Jobs (3-5 days) → migrate sync orchestration to jobs (1 week) → revisit hoisting once Patterns lands.
+1. **We're owners + contributors, not downstream consumers.** Upstream issues #59 (auth) and #60 (sync subsystem) are open, waiting for OUR extracts to land as PRs. "Adoption" = "consume what we shape." Bug fixes flow both ways.
+2. **CRM is more centralized than it looks.** The `ICrmPort` + canonical models + entity graph are 100% domain-centralized; provider adapters are thin. ~22% of CRM-adjacent code already lives in provider-agnostic subsystems (`src/subsystems/{auth,sync}/`).
+3. **Patterns primitive is gated on RFC** (`feat/patterns-primitive` branch, ADR-031). Until that lands, the `CrmEntity` Pattern stays in-repo. Auth + sync subsystems do NOT need Patterns and can hoist independently.
+4. **Events + Jobs Phase 1 is shipped upstream** (15 PRs merged 2026-04-20). We adopt now — and we own polish issues + the next phase.
+5. **The Event-to-Job Bridge (ADR-023) is greenfield.** Referenced as "Phase 2" in ADR-022 but no spec written. Given Dealbrain is the canonical use case (sync run + outbound write + webhook ingest all need bridging), we're the natural author. Material new upstream IP we'd contribute.
+6. **Recommended sequence:** Events install + B7 emit (1 day) → Jobs install (3-5 days) → write ADR-023 + bridge implementation (1 week) → migrate sync orchestration to jobs through the bridge (1 week) → close upstream issues #59 + #60.
 
 ---
 
@@ -177,72 +179,115 @@ Slow CRM writes won't stall change-event propagation; outbound webhooks won't qu
 
 ---
 
-## Part 5 — Recommended Sequence
+## Part 5 — Sequence (App-Side + Upstream Interleaved)
 
-### Phase A — Adopt Events (1 day)
+Because we're owners, every phase has both an **app-side** column (changes here in `dealbrain-v2`) and an **upstream** column (PRs/issues against `codegen-patterns`). Plan them together.
 
-**Goal:** close the B7 deferred event-emission work; surface `crm.sync.*` events to any future consumer (UI status bar, analytics, LLM context refresh).
+### Phase A — Adopt Events + Emit B7 (1 day)
 
-1. Run `pts codegen subsystem install events` (per EVT-8 scaffold). Lands in `src/subsystems/events/` matching our existing layout.
-2. Atlas migration: add `domain_events` table.
-3. Wire `EventsModule.forRoot({ backend: 'drizzle' })` in `app.module.ts`.
-4. Declare first events in `events/*.yaml`:
-   - `crm_sync_started.yaml`, `crm_sync_completed.yaml`, `crm_sync_failed.yaml`, `crm_entity_persisted.yaml`
-5. `pts codegen gen-all` to emit typed `TypedEventBus` facade.
-6. Update `SyncCrmEntitiesUseCase` to inject `TYPED_EVENT_BUS` + emit at the four sites.
-7. One smoke: trigger sync, query `domain_events` table, assert events present.
+| App-side (`dealbrain-v2`) | Upstream (`codegen-patterns`) |
+|---|---|
+| `pts codegen subsystem install events` (EVT-8 scaffold) | None — Phase 1 stable. File polish PRs as we hit issues. |
+| Atlas migration: `domain_events` table | — |
+| Wire `EventsModule.forRoot({ backend: 'drizzle' })` in `app.module.ts` | — |
+| Declare events: `crm_sync_started.yaml`, `crm_sync_completed.yaml`, `crm_sync_failed.yaml`, `crm_entity_persisted.yaml` | — |
+| `pts codegen gen-all` → typed `TypedEventBus` facade | — |
+| Update `SyncCrmEntitiesUseCase` to emit at 4 sites | — |
+| Smoke: run sync, query `domain_events`, assert events persisted | — |
 
-**No consumers needed** — outbox-pattern persistence is the value. Subscribers wire up later.
+**Validation gain:** we shake out the `subsystem install` workflow against a real consumer (this repo). Anything weird becomes an upstream fix PR.
 
-### Phase B — Adopt Jobs subsystem (3-5 days)
+### Phase B — Adopt Jobs Substrate (3-5 days)
 
-**Goal:** install the orchestration layer without yet migrating existing flows. Foundation for Phase C.
+| App-side | Upstream |
+|---|---|
+| `pts codegen subsystem install jobs` (JOB-6 scaffold) | Open polish PRs hit during install |
+| Atlas migration: `job`, `job_run`, `job_step` tables | — |
+| `JobsDomainModule.forRoot({ multiTenant: true })` + `JobWorkerModule.forRoot({ pools: [...] })` | — |
+| Smoke `@JobHandler` proving enqueue → claim → step recording → completion | — |
+| **Don't migrate sync yet** — substrate first | — |
 
-1. Run `pts codegen subsystem install jobs` (per JOB-6 scaffold). Lands in `src/subsystems/jobs/`.
-2. Atlas migration: add `job`, `job_run`, `job_step` tables.
-3. Wire `JobsDomainModule.forRoot({ multiTenant: true })` (we want tenant scoping — `userId` is our tenant) + `JobWorkerModule.forRoot({ pools: ['crm_sync', 'crm_outbound'] })`.
-4. Verify worker boots, claims-loop runs, no jobs land yet.
-5. Add a smoke `@JobHandler` (e.g., `EchoJob`) to prove enqueue → worker claim → completion → step recording.
+### Phase C — Author ADR-023 (Event-to-Job Bridge) — Greenfield (1 week)
 
-**Don't migrate anything yet.** Just stand up the substrate.
+**This is the unique upstream contribution.** ADR-022 §"Phase 2" sketched it (one paragraph, 4 bullets):
 
-### Phase C — Migrate `SyncCrmEntitiesUseCase` to a job (1 week)
+> `IJobBridge`, `job_trigger` and `bridge_delivery` tables, cron scheduler loop, event-bus subscriber that matches triggers and enqueues runs. Depends on events-codegen for typed event references in trigger rules.
 
-**Goal:** the highest-value migration. Sync becomes scheduled, replayable, scoped, observable.
+That's the entire upstream artifact today. We write the ADR.
 
-1. Convert `SyncCrmEntitiesUseCase` to `SyncCrmEntitiesJobHandler extends JobHandlerBase<SyncInput>`.
-2. Each entity domain becomes `ctx.step('sync_account', () => ...)` — memoized, replayable.
-3. Replace `SyncRunRecorderService` callers with `IJobRunService.listForScope({ scope: { entityType: 'integration', entityId } })`.
-4. Schedule per-integration cron via `IJobOrchestrator.schedule()`.
-5. Deprecate `sync_runs` + `sync_run_items` tables (data migration if any consumers, otherwise drop).
-6. Outbound: `WriteCrmFieldUseCase` becomes `WriteCrmFieldJobHandler` triggered from the `events_outbound` pool subscriber.
+| App-side | Upstream |
+|---|---|
+| Drive design via the dealbrain use case (CRM sync trigger, outbound write trigger, webhook trigger) | **Author `docs/adrs/ADR-023-event-to-job-bridge.md`** |
+| First `IJobBridge` consumer scaffold | **Open epic + child issues (BR-1..BR-N) following the JOB-1..8 / EVT-1..8 cadence** |
+| Bind `crm.sync.completed` event → `notify_dependents` job (proof-of-life trigger) | **PR sequence: schema → protocol → backends → tests → scaffold → docs/skill** |
+| Bind `crm.outbound.write.requested` event → `WriteCrmFieldJobHandler` | (same) |
 
-This is the meat of the integration. After Phase C, CRM sync looks like every other workstream we'll add (transcripts, calendar, files).
+**Open design questions for ADR-023 — to resolve in the spec:**
+1. **Trigger declaration: YAML or in-code?** Events are YAML-declared (per EVT-2). Jobs are in-code (`@JobHandler`). Triggers naturally span both. Probably YAML in `triggers/*.yaml` referencing event types + job types declared elsewhere.
+2. **Filter expressions.** Bind only when `event.payload.entityType == 'opportunity'`? CEL? Zod predicate? Hand-coded predicate functions?
+3. **Idempotency.** A re-published event must not enqueue a duplicate job. `bridge_delivery` table tracks (event_id, trigger_id) pairs; idempotency_key on the job prevents dupes.
+4. **Failure semantics.** Trigger handler errors — retry the bridge step or DLQ? Events stay in outbox regardless?
+5. **Multi-tenancy.** `tenant_id` propagation from event to job — automatic copy or explicit map step?
+6. **Per-pool routing.** Bridge writes jobs into the pool the job declares, but does the bridge LISTEN per-pool? Probably one bridge process subscribing to `events_*` pools, dispatching to any job pool.
+7. **Scope inheritance.** When `crm.sync.completed { integrationId: 'X' }` triggers `notify_dependents`, does the new job inherit `scope: { entityType: 'integration', entityId: 'X' }` automatically?
 
-### Phase D — Hoist when Patterns lands (deferred)
+We have unique signal on these because (a) we're the consumer, (b) we're authoring the protocol. Iterate the spec against real bind cases in this repo.
 
-Watch `feat/patterns-primitive` branch + ADR-031. When merged:
+### Phase D — Migrate Sync Orchestration via Bridge (1 week)
 
-1. Re-evaluate hoisting `@pattern-stack/auth` and `@pattern-stack/sync` as proper packages (they don't strictly need Patterns, but the package conventions will mature alongside the RFC).
-2. Define `CrmEntity` Pattern in `src/patterns/` (per ADR-14 in this repo's spec).
-3. Migrate `OpportunityRepository`-style hand-written base classes to `Pattern.compose()` form.
-4. PR upstream consumer demo for the `CrmEntity` Pattern.
+**Now we use the bridge for real work.**
+
+| App-side | Upstream |
+|---|---|
+| `SyncCrmEntitiesUseCase` → `SyncCrmEntitiesJobHandler extends JobHandlerBase` | — |
+| Per-entity sink → `ctx.step('sync_account', ...)` memoized | — |
+| `WriteCrmFieldUseCase` → `WriteCrmFieldJobHandler` triggered from outbound bridge | — |
+| Schedule per-integration cron via `IJobOrchestrator.schedule()` | — |
+| Replace `SyncRunRecorderService` callers with `IJobRunService.listForScope()` | — |
+| Deprecate `sync_runs` + `sync_run_items` tables (no known consumers, drop) | — |
+| Bridge bind: `crm.outbound.write.requested` → write job | Bridge integration tests in this repo become regression suite for upstream bridge backend |
+
+After Phase D: CRM sync looks like every other workstream. Transcripts, calendar, files all get the same shape free.
+
+### Phase E — Close upstream issues #59 + #60 (auth + sync hoisting) (parallel work, 3-5 days)
+
+We're already overdue on these. They're open issues against `codegen-patterns` waiting for our extracts.
+
+| App-side | Upstream |
+|---|---|
+| Re-verify `src/subsystems/auth/` is package-clean (no app imports leaking out) | **PR for #59** — package `runtime/subsystems/auth/` mirroring events + jobs structure. Findings doc → ADR draft. |
+| Re-verify `src/subsystems/sync/` is package-clean | **PR for #60** — package `runtime/subsystems/sync/`. Same shape. |
+| Update repo to import from upstream (when merged) | Land both, tag release, switch import paths here. |
+
+**Doesn't depend on Patterns RFC.** These are plain subsystems following ADR-008's protocol/backend/factory pattern (same as events/jobs). Pattern primitive is for higher-order Patterns like `CrmEntity`.
+
+### Phase F — Hoist `CrmEntity` Pattern when RFC lands (deferred)
+
+Watch `feat/patterns-primitive` (commit `c6c9332`) + ADR-031. When merged:
+1. Define `CrmEntity` Pattern in `src/patterns/crm-entity/` per ADR-14 (this repo's spec).
+2. Migrate `OpportunityRepository extends CrmEntityRepository<T>` style hand-written bases to `Pattern.compose()` form.
+3. PR upstream consumer demo for the `CrmEntity` Pattern.
+4. Re-evaluate `ICrmPort` itself as a Pattern (HS-9 marked it extraction-ready).
 
 ---
 
 ## Part 6 — Risks + Open Questions
 
-1. **Phase 1 maturity.** Upstream Events + Jobs Phase 1 just landed. There are open polish PRs (F4, F11, F9+F10) and a TEST-SESSION-1 retrospective in flight. Adopting now means living on the edge — we may hit issues that get fixed in upstream patches and need to re-run `subsystem install` to pull updates. Recommend pinning to a specific commit and bumping deliberately.
+1. **Phase 1 maturity (lower risk for us than for downstream consumers).** Open polish PRs (F4, F11, F9+F10) and a TEST-SESSION-1 retrospective are in flight. As owners we expect to fix issues we hit, not work around them. Recommend installing against a specific upstream commit, opening fix PRs as we hit issues, then bumping when the fixes land. Standard ownership cadence.
 
-2. **`subsystem install` workflow not yet exercised here.** EVT-8 / JOB-6 scaffold templates exist but we haven't run them. First adoption may surface integration friction with our `pts codegen` engine setup (`patterns.yaml: codegen.engine: ../../Projects/codegen-patterns`).
+2. **`subsystem install` workflow not yet exercised here.** EVT-8 / JOB-6 scaffold templates exist but we haven't run them in this repo. First adoption may surface integration friction with our `pts codegen` engine setup. We're the natural reporter + fixer.
 
-3. **Schema migration tooling shift.** Upstream now requires Atlas, not `drizzle-kit push`. We currently use neither (codegen output ships Drizzle definitions; we sync schema by re-running codegen). Adopting subsystems means committing to Atlas for at least the subsystem schemas — will set precedent for the whole project.
+3. **Schema migration tooling shift.** Upstream now requires Atlas, not `drizzle-kit push`. We currently use neither (codegen output ships Drizzle definitions; we sync schema by re-running codegen). Adopting subsystems means committing to Atlas for at least the subsystem schemas — sets precedent for the whole project. Worth a short ADR in this repo on whether we adopt Atlas project-wide or scope it to subsystems only.
 
-4. **`SyncRunRecorderService` deprecation.** It writes to CRM-specific tables and any UI/analytics consumers would need updating. No known consumers today (sync run data only consumed by the recorder itself + the smoke output), but worth checking.
+4. **`SyncRunRecorderService` deprecation.** It writes to CRM-specific tables and any UI/analytics consumers would need updating. No known consumers today (sync run data only consumed by the recorder itself + the smoke output). Verify before drop.
 
-5. **BullMQ deferral.** Upstream Phase 1 Jobs is Drizzle-backend-only. If we ever want Bull Board's UI or BullMQ Flow Producer's parent/child semantics, we wait until Phase 6+. Given Bull Board would actually be useful for debugging CRM sync, this might motivate keeping the existing `pollStrategies` for a while OR contributing the BullMQ backend upstream.
+5. **BullMQ deferral.** Upstream Phase 1 Jobs is Drizzle-backend-only. If we ever want Bull Board's UI or BullMQ FlowProducer's parent/child semantics, we wait until Phase 6+. As owners, we could prioritize a BullMQ backend if Dealbrain's debugging needs justify it — but Phase 1 Drizzle backend covers everything functional. UI is the only gap.
 
-6. **Patterns RFC convergence timeline.** Could be days, could be weeks. Don't block our adoption work on it — Events + Jobs are independent.
+6. **Patterns RFC convergence timeline.** Could be days, could be weeks. Don't block adoption — Events + Jobs are independent of Patterns. The `CrmEntity` Pattern (Phase F) waits.
+
+7. **ADR-023 design space is still wide open.** The 7 questions in Phase C aren't all answered upstream. We resolve them in our spec draft. Some will be opinion calls (YAML triggers vs. in-code) where we make the call grounded in this repo's actual binds.
+
+8. **Two-way contribution flow.** When we hit an issue in upstream and fix it, the upstream PR review cycle is on us. Plan for round-trip latency. The fix landing locally then waiting on upstream merge before others can consume it is standard but adds calendar friction.
 
 ---
 
@@ -257,7 +302,10 @@ Watch `feat/patterns-primitive` branch + ADR-031. When merged:
 
 ## Decision points for you
 
-1. **Adopt Events Phase A immediately, or wait?** Recommend YES — small, isolated, closes B7, no migration cost. Upstream is stable enough.
-2. **Phase B + C this week, or push to next week?** Recommend stretching to next week — Phase A first, validate the install pattern, then go big.
-3. **Hoist `@subsystems/auth` and `@subsystems/sync` upstream now (no Patterns) or wait?** Recommend wait — adds packaging overhead with only 2 consumers each. Transcripts work would justify it.
-4. **Keep or drop the existing `sync_runs` / `sync_run_items` tables once jobs are migrated?** Decision deferred to Phase C — depends on whether any UI/analytics gets built against them in the meantime.
+1. **Adopt Events Phase A immediately, or wait?** Recommend YES — small, isolated, closes B7, no migration cost. Upstream is stable enough; if we hit polish issues we own the fix.
+2. **Phase B + Phase C (ADR-023) this week, or push?** Recommend Phase B this week (mechanical), Phase C (bridge ADR + impl) next week. Phase C is the unique IP and benefits from a fresh head.
+3. **Hoist `@subsystems/auth` and `@subsystems/sync` upstream now (issues #59 + #60), or wait?** Recommend doing them in parallel with Phase A/B — they're already overdue (open issues since 2026-04-19/20) and the work is mostly extraction-doc. Don't wait for transcripts.
+4. **Keep or drop the existing `sync_runs` / `sync_run_items` tables once jobs are migrated?** Decision deferred to Phase D — depends on whether any UI/analytics gets built against them in the meantime.
+5. **Atlas project-wide or subsystems-only?** Decide before Phase A. Quick ADR in this repo. If subsystems-only, we maintain two migration paths (codegen-emitted entity tables stay on `drizzle-kit push` / regen). If project-wide, we cut over everything at once.
+6. **BullMQ backend prioritization.** Do we want Bull Board badly enough to push BullMQ orchestrator backend to Phase 2 instead of Phase 6? Argument for: CRM sync visibility is worth it. Argument against: distracts from bridge + signals work that's actually new IP.
+7. **Bridge consumer-first or upstream-first?** When we author ADR-023, do we (a) ship the implementation in `dealbrain-v2` first, then extract upstream once it's working (per "build first, extract later" — `feedback_build_first_extract_later.md` memory), or (b) write the spec + scaffold upstream first and consume it here? The pattern from auth + sync extraction was option (a). Recommend same.
