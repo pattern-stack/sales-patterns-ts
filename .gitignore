@@ -7,5 +7,8 @@ dist/
 .claude/sessions/
 .claude/worktrees/
 
-# Codegen output — regenerated locally, should not be committed
-src/generated/
+# Codegen output — frontend/agentic trees are orphaned, don't commit.
+# modules.ts + schema.ts ARE load-bearing backend wiring, keep them tracked.
+src/generated/*
+!src/generated/modules.ts
+!src/generated/schema.ts
