@@ -242,71 +242,81 @@ function email(first: string, last: string, domain: string): string {
   return `${first.toLowerCase()}.${last.toLowerCase()}@${domain}`;
 }
 
+/**
+ * FICTIONAL contacts — invented names at real company domains.
+ *
+ * Prior revision used real executive names from public sources (founder
+ * bios, team pages, etc.) which is PII we shouldn't be seeding into a
+ * sandbox we'll share screenshots / LLM prompts / demos from. All 44
+ * entries below are invented — no accidental collision with real
+ * employees of these companies intended. Shape, role mix, and engagement
+ * sources preserved so sync smokes exercise identical code paths.
+ */
 export const CONTACTS: ContactDef[] = [
   // ── Sales Pipeline companies (3 contacts each) ──────────────
-  { firstName: 'Karri',   lastName: 'Saarinen',  email: email('karri', 'saarinen', 'linear.app'),        jobTitle: 'CEO',               companyName: 'Linear',       engagementSource: 'founder_intro' },
-  { firstName: 'Jori',    lastName: 'Lallo',     email: email('jori', 'lallo', 'linear.app'),            jobTitle: 'Co-Founder',        companyName: 'Linear',       engagementSource: 'founder_intro' },
-  { firstName: 'Tuomas',  lastName: 'Artman',    email: email('tuomas', 'artman', 'linear.app'),         jobTitle: 'VP Engineering',    companyName: 'Linear',       engagementSource: 'outbound' },
+  { firstName: 'Morgan',  lastName: 'Ashwood',    email: email('morgan', 'ashwood', 'linear.app'),          jobTitle: 'CEO',               companyName: 'Linear',       engagementSource: 'founder_intro' },
+  { firstName: 'Rowan',   lastName: 'Blackburn',  email: email('rowan', 'blackburn', 'linear.app'),         jobTitle: 'Co-Founder',        companyName: 'Linear',       engagementSource: 'founder_intro' },
+  { firstName: 'Sage',    lastName: 'Cartwright', email: email('sage', 'cartwright', 'linear.app'),         jobTitle: 'VP Engineering',    companyName: 'Linear',       engagementSource: 'outbound' },
 
-  { firstName: 'James',   lastName: 'Hawkins',   email: email('james', 'hawkins', 'posthog.com'),        jobTitle: 'CEO',               companyName: 'PostHog',      engagementSource: 'yc_batch' },
-  { firstName: 'Tim',     lastName: 'Glaser',    email: email('tim', 'glaser', 'posthog.com'),           jobTitle: 'CTO',               companyName: 'PostHog' },
-  { firstName: 'Charles', lastName: 'Cook',      email: email('charles', 'cook', 'posthog.com'),         jobTitle: 'VP Product',        companyName: 'PostHog',      engagementSource: 'conference' },
+  { firstName: 'Quinn',   lastName: 'Dovercourt', email: email('quinn', 'dovercourt', 'posthog.com'),       jobTitle: 'CEO',               companyName: 'PostHog',      engagementSource: 'yc_batch' },
+  { firstName: 'Rhys',    lastName: 'Everhart',   email: email('rhys', 'everhart', 'posthog.com'),          jobTitle: 'CTO',               companyName: 'PostHog' },
+  { firstName: 'Wren',    lastName: 'Fenworth',   email: email('wren', 'fenworth', 'posthog.com'),          jobTitle: 'VP Product',        companyName: 'PostHog',      engagementSource: 'conference' },
 
-  { firstName: 'Guillermo', lastName: 'Rauch',   email: email('guillermo', 'rauch', 'vercel.com'),       jobTitle: 'CEO',               companyName: 'Vercel',       engagementSource: 'inbound_signup' },
-  { firstName: 'Tom',     lastName: 'Occhino',   email: email('tom', 'occhino', 'vercel.com'),           jobTitle: 'VP Engineering',    companyName: 'Vercel' },
-  { firstName: 'Leo',     lastName: 'Lamprecht', email: email('leo', 'lamprecht', 'vercel.com'),         jobTitle: 'Head of DevRel',    companyName: 'Vercel',       engagementSource: 'conference' },
+  { firstName: 'Piper',   lastName: 'Gladstone',  email: email('piper', 'gladstone', 'vercel.com'),         jobTitle: 'CEO',               companyName: 'Vercel',       engagementSource: 'inbound_signup' },
+  { firstName: 'Kade',    lastName: 'Huxworth',   email: email('kade', 'huxworth', 'vercel.com'),           jobTitle: 'VP Engineering',    companyName: 'Vercel' },
+  { firstName: 'Indra',   lastName: 'Ironsmith',  email: email('indra', 'ironsmith', 'vercel.com'),         jobTitle: 'Head of DevRel',    companyName: 'Vercel',       engagementSource: 'conference' },
 
-  { firstName: 'David',   lastName: 'Hsu',       email: email('david', 'hsu', 'retool.com'),             jobTitle: 'CEO',               companyName: 'Retool',       engagementSource: 'outbound' },
-  { firstName: 'Alex',    lastName: 'Rattray',   email: email('alex', 'rattray', 'retool.com'),          jobTitle: 'Head of Platform',  companyName: 'Retool' },
-  { firstName: 'Liz',     lastName: 'Nguyen',    email: email('liz', 'nguyen', 'retool.com'),            jobTitle: 'VP Sales',          companyName: 'Retool',       engagementSource: 'linkedin' },
+  { firstName: 'Juno',    lastName: 'Jettway',    email: email('juno', 'jettway', 'retool.com'),            jobTitle: 'CEO',               companyName: 'Retool',       engagementSource: 'outbound' },
+  { firstName: 'Marlo',   lastName: 'Kestrelby',  email: email('marlo', 'kestrelby', 'retool.com'),         jobTitle: 'Head of Platform',  companyName: 'Retool' },
+  { firstName: 'Nova',    lastName: 'Larkspur',   email: email('nova', 'larkspur', 'retool.com'),           jobTitle: 'VP Sales',          companyName: 'Retool',       engagementSource: 'linkedin' },
 
-  { firstName: 'Paul',    lastName: 'Copplestone', email: email('paul', 'copplestone', 'supabase.com'),  jobTitle: 'CEO',               companyName: 'Supabase',     engagementSource: 'yc_batch' },
-  { firstName: 'Ant',     lastName: 'Wilson',    email: email('ant', 'wilson', 'supabase.com'),          jobTitle: 'CTO',               companyName: 'Supabase' },
-  { firstName: 'Tyler',   lastName: 'Shukert',   email: email('tyler', 'shukert', 'supabase.com'),       jobTitle: 'DevRel Lead',       companyName: 'Supabase',     engagementSource: 'conference' },
+  { firstName: 'Orin',    lastName: 'Mosswood',   email: email('orin', 'mosswood', 'supabase.com'),         jobTitle: 'CEO',               companyName: 'Supabase',     engagementSource: 'yc_batch' },
+  { firstName: 'Perrin',  lastName: 'Nettlebrook',email: email('perrin', 'nettlebrook', 'supabase.com'),    jobTitle: 'CTO',               companyName: 'Supabase' },
+  { firstName: 'Briar',   lastName: 'Ormsbury',   email: email('briar', 'ormsbury', 'supabase.com'),        jobTitle: 'DevRel Lead',       companyName: 'Supabase',     engagementSource: 'conference' },
 
-  { firstName: 'Colin',   lastName: 'Sidoti',    email: email('colin', 'sidoti', 'clerk.com'),           jobTitle: 'CEO',               companyName: 'Clerk',        engagementSource: 'inbound_demo' },
-  { firstName: 'Braden',  lastName: 'Sidoti',    email: email('braden', 'sidoti', 'clerk.com'),          jobTitle: 'Co-Founder',        companyName: 'Clerk' },
-  { firstName: 'Sean',    lastName: 'Kelly',     email: email('sean', 'kelly', 'clerk.com'),             jobTitle: 'Head of Engineering', companyName: 'Clerk' },
+  { firstName: 'Corin',   lastName: 'Pembridge', email: email('corin', 'pembridge', 'clerk.com'),           jobTitle: 'CEO',               companyName: 'Clerk',        engagementSource: 'inbound_demo' },
+  { firstName: 'Dahlia',  lastName: 'Quillman',  email: email('dahlia', 'quillman', 'clerk.com'),           jobTitle: 'Co-Founder',        companyName: 'Clerk' },
+  { firstName: 'Ember',   lastName: 'Ravenscar', email: email('ember', 'ravenscar', 'clerk.com'),           jobTitle: 'Head of Engineering', companyName: 'Clerk' },
 
-  { firstName: 'David',   lastName: 'Cramer',    email: email('david', 'cramer', 'sentry.io'),           jobTitle: 'CTO',               companyName: 'Sentry',       engagementSource: 'inbound_demo' },
-  { firstName: 'Milin',   lastName: 'Desai',     email: email('milin', 'desai', 'sentry.io'),            jobTitle: 'CEO',               companyName: 'Sentry',       engagementSource: 'referral' },
-  { firstName: 'Neha',    lastName: 'Hossain',   email: email('neha', 'hossain', 'sentry.io'),           jobTitle: 'VP Sales',          companyName: 'Sentry' },
+  { firstName: 'Finch',   lastName: 'Stokeworth', email: email('finch', 'stokeworth', 'sentry.io'),         jobTitle: 'CTO',               companyName: 'Sentry',       engagementSource: 'inbound_demo' },
+  { firstName: 'Gale',    lastName: 'Thornbury',  email: email('gale', 'thornbury', 'sentry.io'),           jobTitle: 'CEO',               companyName: 'Sentry',       engagementSource: 'referral' },
+  { firstName: 'Haven',   lastName: 'Underwood',  email: email('haven', 'underwood', 'sentry.io'),          jobTitle: 'VP Sales',          companyName: 'Sentry' },
 
-  { firstName: 'Edith',   lastName: 'Harbaugh',  email: email('edith', 'harbaugh', 'launchdarkly.com'),  jobTitle: 'CEO',               companyName: 'LaunchDarkly', engagementSource: 'outbound' },
-  { firstName: 'John',    lastName: 'Kodumal',   email: email('john', 'kodumal', 'launchdarkly.com'),    jobTitle: 'CTO',               companyName: 'LaunchDarkly' },
-  { firstName: 'Mike',    lastName: 'Zorn',      email: email('mike', 'zorn', 'launchdarkly.com'),       jobTitle: 'VP Engineering',    companyName: 'LaunchDarkly' },
+  { firstName: 'Iris',    lastName: 'Vesperlane', email: email('iris', 'vesperlane', 'launchdarkly.com'),   jobTitle: 'CEO',               companyName: 'LaunchDarkly', engagementSource: 'outbound' },
+  { firstName: 'Jesper',  lastName: 'Whitlock',   email: email('jesper', 'whitlock', 'launchdarkly.com'),   jobTitle: 'CTO',               companyName: 'LaunchDarkly' },
+  { firstName: 'Kestrel', lastName: 'Xander',     email: email('kestrel', 'xander', 'launchdarkly.com'),    jobTitle: 'VP Engineering',    companyName: 'LaunchDarkly' },
 
   // ── Prospecting Pipeline (2 contacts each — early funnel, less coverage) ──
-  { firstName: 'Jake',    lastName: 'Cooper',    email: email('jake', 'cooper', 'railway.app'),          jobTitle: 'CEO',               companyName: 'Railway',      engagementSource: 'cold_email' },
-  { firstName: 'Alan',    lastName: 'DeLonga',   email: email('alan', 'delonga', 'railway.app'),         jobTitle: 'Founder',           companyName: 'Railway' },
+  { firstName: 'Larkin',  lastName: 'Yarrowmede', email: email('larkin', 'yarrowmede', 'railway.app'),      jobTitle: 'CEO',               companyName: 'Railway',      engagementSource: 'cold_email' },
+  { firstName: 'Mabry',   lastName: 'Zephyrbrook',email: email('mabry', 'zephyrbrook', 'railway.app'),      jobTitle: 'Founder',           companyName: 'Railway' },
 
-  { firstName: 'Anurag',  lastName: 'Goel',      email: email('anurag', 'goel', 'render.com'),           jobTitle: 'CEO',               companyName: 'Render',       engagementSource: 'linkedin' },
-  { firstName: 'Neil',    lastName: 'Mehta',     email: email('neil', 'mehta', 'render.com'),            jobTitle: 'VP Engineering',    companyName: 'Render' },
+  { firstName: 'Nessa',   lastName: 'Amberdale',  email: email('nessa', 'amberdale', 'render.com'),         jobTitle: 'CEO',               companyName: 'Render',       engagementSource: 'linkedin' },
+  { firstName: 'Onyx',    lastName: 'Beldenridge',email: email('onyx', 'beldenridge', 'render.com'),        jobTitle: 'VP Engineering',    companyName: 'Render' },
 
-  { firstName: 'Sam',     lastName: 'Lambert',   email: email('sam', 'lambert', 'planetscale.com'),      jobTitle: 'CEO',               companyName: 'PlanetScale',  engagementSource: 'outbound' },
-  { firstName: 'Nick',    lastName: 'Van Wiggeren', email: email('nick', 'vanwiggeren', 'planetscale.com'), jobTitle: 'VP Engineering', companyName: 'PlanetScale' },
+  { firstName: 'Petra',   lastName: 'Crestwood',  email: email('petra', 'crestwood', 'planetscale.com'),    jobTitle: 'CEO',               companyName: 'PlanetScale',  engagementSource: 'outbound' },
+  { firstName: 'Quade',   lastName: 'Dunholme',   email: email('quade', 'dunholme', 'planetscale.com'),     jobTitle: 'VP Engineering',    companyName: 'PlanetScale' },
 
-  { firstName: 'Neil',    lastName: 'Jagdish Patel', email: email('neil', 'jagdishpatel', 'axiom.co'),  jobTitle: 'Co-Founder',         companyName: 'Axiom',        engagementSource: 'cold_email' },
-  { firstName: 'Tola',    lastName: 'Ore-Aruwaji', email: email('tola', 'oreruwaji', 'axiom.co'),       jobTitle: 'Co-Founder',         companyName: 'Axiom' },
+  { firstName: 'Rowen',   lastName: 'Elmsworth',  email: email('rowen', 'elmsworth', 'axiom.co'),           jobTitle: 'Co-Founder',        companyName: 'Axiom',        engagementSource: 'cold_email' },
+  { firstName: 'Sable',   lastName: 'Forthwick',  email: email('sable', 'forthwick', 'axiom.co'),           jobTitle: 'Co-Founder',        companyName: 'Axiom' },
 
-  { firstName: 'Vijaye',  lastName: 'Raji',      email: email('vijaye', 'raji', 'statsig.com'),          jobTitle: 'CEO',               companyName: 'Statsig',      engagementSource: 'conference' },
-  { firstName: 'Tim',     lastName: 'Chan',      email: email('tim', 'chan', 'statsig.com'),             jobTitle: 'Head of Product',   companyName: 'Statsig' },
+  { firstName: 'Teague',  lastName: 'Greycliff',  email: email('teague', 'greycliff', 'statsig.com'),       jobTitle: 'CEO',               companyName: 'Statsig',      engagementSource: 'conference' },
+  { firstName: 'Vale',    lastName: 'Havermere',  email: email('vale', 'havermere', 'statsig.com'),         jobTitle: 'Head of Product',   companyName: 'Statsig' },
 
   // ── Partnerships Pipeline (2 contacts each — BD + technical) ──
-  { firstName: 'Matthew', lastName: 'Prince',    email: email('matthew', 'prince', 'cloudflare.com'),    jobTitle: 'CEO',               companyName: 'Cloudflare',   engagementSource: 'partner_program' },
-  { firstName: 'Rita',    lastName: 'Kozlov',    email: email('rita', 'kozlov', 'cloudflare.com'),       jobTitle: 'VP Product, Workers', companyName: 'Cloudflare', engagementSource: 'partner_program' },
+  { firstName: 'Wystan',  lastName: 'Ivorlock',   email: email('wystan', 'ivorlock', 'cloudflare.com'),     jobTitle: 'CEO',               companyName: 'Cloudflare',   engagementSource: 'partner_program' },
+  { firstName: 'Yara',    lastName: 'Juniper',    email: email('yara', 'juniper', 'cloudflare.com'),        jobTitle: 'VP Product, Workers', companyName: 'Cloudflare', engagementSource: 'partner_program' },
 
-  { firstName: 'Patrick', lastName: 'Collison',  email: email('patrick', 'collison', 'stripe.com'),      jobTitle: 'CEO',               companyName: 'Stripe',       engagementSource: 'partner_program' },
-  { firstName: 'Will',    lastName: 'Gaybrick',  email: email('will', 'gaybrick', 'stripe.com'),         jobTitle: 'President, Product', companyName: 'Stripe',      engagementSource: 'partner_program' },
+  { firstName: 'Zephyr',  lastName: 'Kestrelmoor',email: email('zephyr', 'kestrelmoor', 'stripe.com'),      jobTitle: 'CEO',               companyName: 'Stripe',       engagementSource: 'partner_program' },
+  { firstName: 'Auden',   lastName: 'Lockwell',   email: email('auden', 'lockwell', 'stripe.com'),          jobTitle: 'President, Product', companyName: 'Stripe',      engagementSource: 'partner_program' },
 
-  { firstName: 'Wade',    lastName: 'Foster',    email: email('wade', 'foster', 'zapier.com'),           jobTitle: 'CEO',               companyName: 'Zapier',       engagementSource: 'partner_program' },
-  { firstName: 'Bryan',   lastName: 'Helmig',    email: email('bryan', 'helmig', 'zapier.com'),          jobTitle: 'CTO',               companyName: 'Zapier' },
+  { firstName: 'Bren',    lastName: 'Marlowton',  email: email('bren', 'marlowton', 'zapier.com'),          jobTitle: 'CEO',               companyName: 'Zapier',       engagementSource: 'partner_program' },
+  { firstName: 'Cael',    lastName: 'Northfield', email: email('cael', 'northfield', 'zapier.com'),         jobTitle: 'CTO',               companyName: 'Zapier' },
 
-  { firstName: 'Peter',   lastName: 'Reinhardt', email: email('peter', 'reinhardt', 'segment.com'),      jobTitle: 'Former CEO',        companyName: 'Segment',      engagementSource: 'partner_program' },
-  { firstName: 'Calvin',  lastName: 'French-Owen', email: email('calvin', 'frenchowen', 'segment.com'), jobTitle: 'Former CTO',        companyName: 'Segment' },
+  { firstName: 'Delia',   lastName: 'Overbrook',  email: email('delia', 'overbrook', 'segment.com'),        jobTitle: 'Former CEO',        companyName: 'Segment',      engagementSource: 'partner_program' },
+  { firstName: 'Ewan',    lastName: 'Palegrove',  email: email('ewan', 'palegrove', 'segment.com'),         jobTitle: 'Former CTO',        companyName: 'Segment' },
 
-  { firstName: 'Jeff',    lastName: 'Barr',      email: email('jeff', 'barr', 'amazon.com'),             jobTitle: 'VP, Developer Advocacy', companyName: 'AWS Activate', engagementSource: 'partner_program' },
-  { firstName: 'Werner',  lastName: 'Vogels',    email: email('werner', 'vogels', 'amazon.com'),         jobTitle: 'CTO',               companyName: 'AWS Activate', engagementSource: 'partner_program' },
+  { firstName: 'Fenn',    lastName: 'Quentbury',  email: email('fenn', 'quentbury', 'amazon.com'),          jobTitle: 'VP, Developer Advocacy', companyName: 'AWS Activate', engagementSource: 'partner_program' },
+  { firstName: 'Graye',   lastName: 'Rushmoor',   email: email('graye', 'rushmoor', 'amazon.com'),          jobTitle: 'CTO',               companyName: 'AWS Activate', engagementSource: 'partner_program' },
 ];
 
 // ────────────────────────────────────────────────────────────────
@@ -351,34 +361,34 @@ export interface DealDef {
 
 export const DEALS: DealDef[] = [
   // ── Sales Pipeline — 8 deals ────────────────────────────────────────
-  { name: 'Linear — Expansion Enterprise',        pipelineKey: 'sales', stageKey: 'contractsent',             companyName: 'Linear',       contactEmails: ['karri.saarinen@linear.app', 'tuomas.artman@linear.app'],        amount:  180_000, closeDate: '2026-05-30', customArr: 180000 },
-  { name: 'PostHog — New Logo Pro',               pipelineKey: 'sales', stageKey: 'decisionmakerboughtin',    companyName: 'PostHog',      contactEmails: ['james.hawkins@posthog.com', 'tim.glaser@posthog.com'],          amount:   95_000, closeDate: '2026-06-15', customArr: 95000  },
-  { name: 'Vercel — Platform Enterprise',         pipelineKey: 'sales', stageKey: 'presentationscheduled',    companyName: 'Vercel',       contactEmails: ['guillermo.rauch@vercel.com', 'tom.occhino@vercel.com'],         amount:  420_000, closeDate: '2026-07-31', customArr: 420000 },
-  { name: 'Retool — Full Platform',               pipelineKey: 'sales', stageKey: 'qualifiedtobuy',           companyName: 'Retool',       contactEmails: ['david.hsu@retool.com', 'liz.nguyen@retool.com'],                 amount:  260_000, closeDate: '2026-08-15', customArr: 260000 },
-  { name: 'Supabase — Team Pro',                  pipelineKey: 'sales', stageKey: 'appointmentscheduled',     companyName: 'Supabase',     contactEmails: ['paul.copplestone@supabase.com'],                                 amount:   45_000, closeDate: '2026-09-01'                     },
-  { name: 'Clerk — Auth Enterprise',              pipelineKey: 'sales', stageKey: 'presentationscheduled',    companyName: 'Clerk',        contactEmails: ['colin.sidoti@clerk.com', 'sean.kelly@clerk.com'],                amount:   68_000, closeDate: '2026-06-30', customArr: 68000  },
-  { name: 'Sentry — Observability Tier-1',        pipelineKey: 'sales', stageKey: 'closedwon',                companyName: 'Sentry',       contactEmails: ['david.cramer@sentry.io', 'milin.desai@sentry.io'],               amount:  310_000, closeDate: '2026-04-01', customArr: 310000 },
-  { name: 'LaunchDarkly — Rollout Platform',      pipelineKey: 'sales', stageKey: 'closedlost',               companyName: 'LaunchDarkly', contactEmails: ['edith.harbaugh@launchdarkly.com', 'john.kodumal@launchdarkly.com'], amount: 195_000, closeDate: '2026-03-15', customArr: 195000 },
+  { name: 'Linear — Expansion Enterprise',        pipelineKey: 'sales', stageKey: 'contractsent',             companyName: 'Linear',       contactEmails: ['morgan.ashwood@linear.app', 'sage.cartwright@linear.app'],       amount:  180_000, closeDate: '2026-05-30', customArr: 180000 },
+  { name: 'PostHog — New Logo Pro',               pipelineKey: 'sales', stageKey: 'decisionmakerboughtin',    companyName: 'PostHog',      contactEmails: ['quinn.dovercourt@posthog.com', 'rhys.everhart@posthog.com'],    amount:   95_000, closeDate: '2026-06-15', customArr: 95000  },
+  { name: 'Vercel — Platform Enterprise',         pipelineKey: 'sales', stageKey: 'presentationscheduled',    companyName: 'Vercel',       contactEmails: ['piper.gladstone@vercel.com', 'kade.huxworth@vercel.com'],       amount:  420_000, closeDate: '2026-07-31', customArr: 420000 },
+  { name: 'Retool — Full Platform',               pipelineKey: 'sales', stageKey: 'qualifiedtobuy',           companyName: 'Retool',       contactEmails: ['juno.jettway@retool.com', 'nova.larkspur@retool.com'],          amount:  260_000, closeDate: '2026-08-15', customArr: 260000 },
+  { name: 'Supabase — Team Pro',                  pipelineKey: 'sales', stageKey: 'appointmentscheduled',     companyName: 'Supabase',     contactEmails: ['orin.mosswood@supabase.com'],                                   amount:   45_000, closeDate: '2026-09-01'                     },
+  { name: 'Clerk — Auth Enterprise',              pipelineKey: 'sales', stageKey: 'presentationscheduled',    companyName: 'Clerk',        contactEmails: ['corin.pembridge@clerk.com', 'ember.ravenscar@clerk.com'],       amount:   68_000, closeDate: '2026-06-30', customArr: 68000  },
+  { name: 'Sentry — Observability Tier-1',        pipelineKey: 'sales', stageKey: 'closedwon',                companyName: 'Sentry',       contactEmails: ['finch.stokeworth@sentry.io', 'gale.thornbury@sentry.io'],        amount:  310_000, closeDate: '2026-04-01', customArr: 310000 },
+  { name: 'LaunchDarkly — Rollout Platform',      pipelineKey: 'sales', stageKey: 'closedlost',               companyName: 'LaunchDarkly', contactEmails: ['iris.vesperlane@launchdarkly.com', 'jesper.whitlock@launchdarkly.com'], amount: 195_000, closeDate: '2026-03-15', customArr: 195000 },
 
   // ── Renewals Pipeline — 4 deals (same companies as Sales, renewal cycle) ──
-  { name: 'Linear — FY27 Renewal',                pipelineKey: 'renewals',      stageKey: 'under_review',     companyName: 'Linear',       contactEmails: ['karri.saarinen@linear.app'],                                   amount:  180_000, closeDate: '2026-10-30', customArr: 180000 },
-  { name: 'Vercel — Enterprise Renewal FY27',     pipelineKey: 'renewals',      stageKey: 'in_negotiation',   companyName: 'Vercel',       contactEmails: ['guillermo.rauch@vercel.com'],                                   amount:  420_000, closeDate: '2026-11-01', customArr: 420000 },
-  { name: 'Sentry — Multi-Year Renewal',          pipelineKey: 'renewals',      stageKey: 'renewed',          companyName: 'Sentry',       contactEmails: ['milin.desai@sentry.io'],                                        amount:  620_000, closeDate: '2026-04-01', customArr: 620000 },
-  { name: 'LaunchDarkly — Churn (FY26)',          pipelineKey: 'renewals',      stageKey: 'churned',          companyName: 'LaunchDarkly', contactEmails: ['edith.harbaugh@launchdarkly.com'],                               amount:  195_000, closeDate: '2026-03-31'                     },
+  { name: 'Linear — FY27 Renewal',                pipelineKey: 'renewals',      stageKey: 'under_review',     companyName: 'Linear',       contactEmails: ['morgan.ashwood@linear.app'],                                   amount:  180_000, closeDate: '2026-10-30', customArr: 180000 },
+  { name: 'Vercel — Enterprise Renewal FY27',     pipelineKey: 'renewals',      stageKey: 'in_negotiation',   companyName: 'Vercel',       contactEmails: ['piper.gladstone@vercel.com'],                                   amount:  420_000, closeDate: '2026-11-01', customArr: 420000 },
+  { name: 'Sentry — Multi-Year Renewal',          pipelineKey: 'renewals',      stageKey: 'renewed',          companyName: 'Sentry',       contactEmails: ['gale.thornbury@sentry.io'],                                     amount:  620_000, closeDate: '2026-04-01', customArr: 620000 },
+  { name: 'LaunchDarkly — Churn (FY26)',          pipelineKey: 'renewals',      stageKey: 'churned',          companyName: 'LaunchDarkly', contactEmails: ['iris.vesperlane@launchdarkly.com'],                              amount:  195_000, closeDate: '2026-03-31'                     },
 
   // ── Prospecting Pipeline — 5 deals (pre-qualification, no amounts required) ──
-  { name: 'Railway — Discovery',                  pipelineKey: 'prospecting',   stageKey: 'first_touch',      companyName: 'Railway',      contactEmails: ['jake.cooper@railway.app'],                                       closeDate: '2026-07-15' },
-  { name: 'Render — Qualify',                     pipelineKey: 'prospecting',   stageKey: 'meeting_booked',   companyName: 'Render',       contactEmails: ['anurag.goel@render.com'],                                        closeDate: '2026-07-30' },
-  { name: 'PlanetScale — Discovery',              pipelineKey: 'prospecting',   stageKey: 'researching',      companyName: 'PlanetScale',  contactEmails: ['sam.lambert@planetscale.com'],                                   closeDate: '2026-08-20' },
-  { name: 'Axiom — Intro',                        pipelineKey: 'prospecting',   stageKey: 'new_lead',         companyName: 'Axiom',        contactEmails: ['neil.jagdishpatel@axiom.co'],                                    closeDate: '2026-09-15' },
-  { name: 'Statsig — Convert',                    pipelineKey: 'prospecting',   stageKey: 'qualified',        companyName: 'Statsig',      contactEmails: ['vijaye.raji@statsig.com', 'tim.chan@statsig.com'],               closeDate: '2026-07-01' },
+  { name: 'Railway — Discovery',                  pipelineKey: 'prospecting',   stageKey: 'first_touch',      companyName: 'Railway',      contactEmails: ['larkin.yarrowmede@railway.app'],                                 closeDate: '2026-07-15' },
+  { name: 'Render — Qualify',                     pipelineKey: 'prospecting',   stageKey: 'meeting_booked',   companyName: 'Render',       contactEmails: ['nessa.amberdale@render.com'],                                    closeDate: '2026-07-30' },
+  { name: 'PlanetScale — Discovery',              pipelineKey: 'prospecting',   stageKey: 'researching',      companyName: 'PlanetScale',  contactEmails: ['petra.crestwood@planetscale.com'],                               closeDate: '2026-08-20' },
+  { name: 'Axiom — Intro',                        pipelineKey: 'prospecting',   stageKey: 'new_lead',         companyName: 'Axiom',        contactEmails: ['rowen.elmsworth@axiom.co'],                                      closeDate: '2026-09-15' },
+  { name: 'Statsig — Convert',                    pipelineKey: 'prospecting',   stageKey: 'qualified',        companyName: 'Statsig',      contactEmails: ['teague.greycliff@statsig.com', 'vale.havermere@statsig.com'],    closeDate: '2026-07-01' },
 
   // ── Partnerships Pipeline — 5 deals (no $ amounts; BD-driven) ────────
-  { name: 'Cloudflare — Workers Integration',     pipelineKey: 'partnerships',  stageKey: 'co_sell_activated', companyName: 'Cloudflare',  contactEmails: ['rita.kozlov@cloudflare.com', 'matthew.prince@cloudflare.com'],  closeDate: '2026-05-15' },
-  { name: 'Stripe — Billing Co-Sell',             pipelineKey: 'partnerships',  stageKey: 'joint_planning',    companyName: 'Stripe',      contactEmails: ['will.gaybrick@stripe.com'],                                      closeDate: '2026-06-30' },
-  { name: 'Zapier — App Directory Launch',        pipelineKey: 'partnerships',  stageKey: 'launched',          companyName: 'Zapier',      contactEmails: ['wade.foster@zapier.com', 'bryan.helmig@zapier.com'],              closeDate: '2026-02-28' },
-  { name: 'Segment — CDP Integration',            pipelineKey: 'partnerships',  stageKey: 'agreement_drafting', companyName: 'Segment',    contactEmails: ['peter.reinhardt@segment.com'],                                   closeDate: '2026-07-31' },
-  { name: 'AWS Activate — ISV Accelerate',        pipelineKey: 'partnerships',  stageKey: 'intro_call',        companyName: 'AWS Activate', contactEmails: ['jeff.barr@amazon.com'],                                          closeDate: '2026-10-15' },
+  { name: 'Cloudflare — Workers Integration',     pipelineKey: 'partnerships',  stageKey: 'co_sell_activated', companyName: 'Cloudflare',  contactEmails: ['yara.juniper@cloudflare.com', 'wystan.ivorlock@cloudflare.com'], closeDate: '2026-05-15' },
+  { name: 'Stripe — Billing Co-Sell',             pipelineKey: 'partnerships',  stageKey: 'joint_planning',    companyName: 'Stripe',      contactEmails: ['auden.lockwell@stripe.com'],                                     closeDate: '2026-06-30' },
+  { name: 'Zapier — App Directory Launch',        pipelineKey: 'partnerships',  stageKey: 'launched',          companyName: 'Zapier',      contactEmails: ['bren.marlowton@zapier.com', 'cael.northfield@zapier.com'],       closeDate: '2026-02-28' },
+  { name: 'Segment — CDP Integration',            pipelineKey: 'partnerships',  stageKey: 'agreement_drafting', companyName: 'Segment',    contactEmails: ['delia.overbrook@segment.com'],                                   closeDate: '2026-07-31' },
+  { name: 'AWS Activate — ISV Accelerate',        pipelineKey: 'partnerships',  stageKey: 'intro_call',        companyName: 'AWS Activate', contactEmails: ['fenn.quentbury@amazon.com'],                                     closeDate: '2026-10-15' },
 ];
 
 // ────────────────────────────────────────────────────────────────

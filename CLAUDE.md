@@ -212,8 +212,10 @@ HubSpot env vars:
 The connected HubSpot dev portal (`343182496`, `findtempo.co`) is seeded by
 `bun scripts/hubspot-seed.ts` with the Meridian dataset:
 - 1 pipeline (HubSpot default — free tier caps at 1 deal pipeline)
-- 18 companies, 44 contacts, 22 deals partitioned via `deal_category`
-  custom property (sales/prospecting/renewals/partnerships)
+- 18 companies (real SaaS company names — public entities, not PII),
+  44 contacts (fully fictional names at real company domains),
+  22 deals partitioned via `deal_category` custom property
+  (sales/prospecting/renewals/partnerships)
 - 4 custom properties: `deals.meridian_custom_arr`, `deals.deal_category`,
   `companies.meridian_tier`, `contacts.engagement_source`
 - ~54 deal↔company + deal↔contact associations
@@ -221,6 +223,14 @@ The connected HubSpot dev portal (`343182496`, `findtempo.co`) is seeded by
 Seed is idempotent — rerun matches by domain/email/name. See
 `.claude/skills/hubspot/SKILL.md` for the full "Current portal state"
 section + `scripts/hubspot.ts` CLI usage.
+
+**Contact data policy:** `scripts/meridian/seed-data.ts` CONTACTS are
+invented — NO real executives, founders, or employees of the listed
+companies. Prior revisions used real public names (ported from
+`Tempo-Systems/dealbrain/scripts/salesforce/src/seed.ts` which predates
+this concern); those were replaced 2026-04-20. Do NOT re-port contacts
+from v1. If v1 data is ever needed as a reference, strip names before
+importing. Wipe script: `bun scripts/hubspot-wipe-seeded.ts`.
 
 ## Active work — CRM Stack 3 (HubSpot adapter)
 
