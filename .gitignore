@@ -6,3 +6,6 @@ dist/
 *.log
 .claude/sessions/
 .claude/worktrees/
+
+# Codegen output — regenerated locally, should not be committed
+src/generated/
