@@ -1,4 +1,5 @@
 import { Controller, Get, Post, Patch, Delete, Body, Headers, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { FindOpportunityByIdUseCase } from './use-cases/find-opportunity-by-id.use-case';
 import { ListOpportunitiesUseCase } from './use-cases/list-opportunities.use-case';
 import { FindOpportunityByIdWithFieldsUseCase } from './use-cases/find-opportunity-by-id-with-fields.use-case';
@@ -13,6 +14,11 @@ import { UpdateOpportunitySchema } from './dto/update-opportunity.dto';
 import type { UpdateOpportunityDto } from './dto/update-opportunity.dto';
 import type { Opportunity } from './opportunity.entity';
 
+// OPENAPI-3: decorators reference registered schemas by `$ref` because
+// CLP DTOs are Zod-derived types (OPENAPI-2 registers them by name at
+// onModuleInit). `ErrorResponseDto` is auto-registered by the shared
+// registry.
+@ApiBearerAuth()
 @Controller('opportunities')
 export class OpportunityController {
   constructor(
@@ -26,22 +32,47 @@ export class OpportunityController {
     private readonly deleteUseCase: DeleteOpportunityUseCase,
   ) {}
 
+  @ApiOperation({ summary: 'List opportunities', operationId: 'listOpportunitys' })
+  @ApiResponse({
+    status: 200,
+    schema: { type: 'array', items: { $ref: '#/components/schemas/OpportunityOutputDto' } },
+  })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
   @Get()
   async getAll(): Promise<Opportunity[]> {
     return this.listUseCase.execute();
   }
 
+  @ApiOperation({
+    summary: 'List opportunities with EAV fields',
+    operationId: 'listOpportunitysWithFields',
+  })
+  @ApiResponse({ status: 200 })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
   @Get('with-fields')
   async getAllWithFields(): Promise<Array<Opportunity & { fields: Record<string, unknown> }>> {
     return this.listWithFieldsUseCase.execute();
   }
 
+  @ApiOperation({ summary: 'Find opportunity by id', operationId: 'findOpportunityById' })
+  @ApiResponse({ status: 200, schema: { $ref: '#/components/schemas/OpportunityOutputDto' } })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 404, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @Get(':id')
   async getById(@Param('id', ParseUUIDPipe) id: string): Promise<Opportunity> {
     // Use case throws NotFoundException on null/undefined (D2)
     return this.findByIdUseCase.execute(id);
   }
 
+  @ApiOperation({
+    summary: 'Find opportunity with EAV fields',
+    operationId: 'findOpportunityByIdWithFields',
+  })
+  @ApiResponse({ status: 200 })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 404, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @Get(':id/with-fields')
   async getByIdWithFields(
     @Param('id', ParseUUIDPipe) id: string,
@@ -52,6 +83,11 @@ export class OpportunityController {
   }
 
 
+  @ApiOperation({ summary: 'Create opportunity', operationId: 'createOpportunity' })
+  @ApiBody({ schema: { $ref: '#/components/schemas/CreateOpportunityDto' } })
+  @ApiResponse({ status: 201, schema: { $ref: '#/components/schemas/OpportunityOutputDto' } })
+  @ApiResponse({ status: 400, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
   @Post()
   async create(
     @Body(new ZodValidationPipe(CreateOpportunitySchema)) dto: CreateOpportunityDto,
@@ -61,6 +97,13 @@ export class OpportunityController {
     return this.createUseCase.execute(dto, { actor: { tenantId, userId } });
   }
 
+  @ApiOperation({ summary: 'Update opportunity', operationId: 'updateOpportunity' })
+  @ApiBody({ schema: { $ref: '#/components/schemas/UpdateOpportunityDto' } })
+  @ApiResponse({ status: 200, schema: { $ref: '#/components/schemas/OpportunityOutputDto' } })
+  @ApiResponse({ status: 400, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 404, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @Patch(':id')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -73,6 +116,11 @@ export class OpportunityController {
     return entity;
   }
 
+  @ApiOperation({ summary: 'Delete opportunity', operationId: 'deleteOpportunity' })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 404, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @Delete(':id')
   async remove(
     @Param('id', ParseUUIDPipe) id: string,

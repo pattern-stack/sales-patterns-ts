@@ -1,4 +1,5 @@
 import { Controller, Get, Post, Patch, Delete, Body, Headers, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { FindSyncRunByIdUseCase } from './use-cases/find-sync_run-by-id.use-case';
 import { ListSyncRunsUseCase } from './use-cases/list-sync_runs.use-case';
 import { ZodValidationPipe } from '@shared/pipes/zod-validation.pipe';
@@ -11,6 +12,11 @@ import { UpdateSyncRunSchema } from './dto/update-sync_run.dto';
 import type { UpdateSyncRunDto } from './dto/update-sync_run.dto';
 import type { SyncRun } from './sync_run.entity';
 
+// OPENAPI-3: decorators reference registered schemas by `$ref` because
+// CLP DTOs are Zod-derived types (OPENAPI-2 registers them by name at
+// onModuleInit). `ErrorResponseDto` is auto-registered by the shared
+// registry.
+@ApiBearerAuth()
 @Controller('sync_runs')
 export class SyncRunController {
   constructor(
@@ -22,11 +28,22 @@ export class SyncRunController {
     private readonly deleteUseCase: DeleteSyncRunUseCase,
   ) {}
 
+  @ApiOperation({ summary: 'List sync_runs', operationId: 'listSyncRuns' })
+  @ApiResponse({
+    status: 200,
+    schema: { type: 'array', items: { $ref: '#/components/schemas/SyncRunOutputDto' } },
+  })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
   @Get()
   async getAll(): Promise<SyncRun[]> {
     return this.listUseCase.execute();
   }
 
+  @ApiOperation({ summary: 'Find sync_run by id', operationId: 'findSyncRunById' })
+  @ApiResponse({ status: 200, schema: { $ref: '#/components/schemas/SyncRunOutputDto' } })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 404, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @Get(':id')
   async getById(@Param('id', ParseUUIDPipe) id: string): Promise<SyncRun> {
     // Use case throws NotFoundException on null/undefined (D2)
@@ -34,6 +51,11 @@ export class SyncRunController {
   }
 
 
+  @ApiOperation({ summary: 'Create sync_run', operationId: 'createSyncRun' })
+  @ApiBody({ schema: { $ref: '#/components/schemas/CreateSyncRunDto' } })
+  @ApiResponse({ status: 201, schema: { $ref: '#/components/schemas/SyncRunOutputDto' } })
+  @ApiResponse({ status: 400, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
   @Post()
   async create(
     @Body(new ZodValidationPipe(CreateSyncRunSchema)) dto: CreateSyncRunDto,
@@ -43,6 +65,13 @@ export class SyncRunController {
     return this.createUseCase.execute(dto, { actor: { tenantId, userId } });
   }
 
+  @ApiOperation({ summary: 'Update sync_run', operationId: 'updateSyncRun' })
+  @ApiBody({ schema: { $ref: '#/components/schemas/UpdateSyncRunDto' } })
+  @ApiResponse({ status: 200, schema: { $ref: '#/components/schemas/SyncRunOutputDto' } })
+  @ApiResponse({ status: 400, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 404, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @Patch(':id')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -55,6 +84,11 @@ export class SyncRunController {
     return entity;
   }
 
+  @ApiOperation({ summary: 'Delete sync_run', operationId: 'deleteSyncRun' })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 404, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @Delete(':id')
   async remove(
     @Param('id', ParseUUIDPipe) id: string,
