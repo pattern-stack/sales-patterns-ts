@@ -251,6 +251,7 @@ CREATE TABLE "public"."domain_events" (
   "metadata" jsonb NULL,
   "pool" text NULL,
   "direction" text NULL,
+  "tenant_id" text NULL,
   PRIMARY KEY ("id")
 );
 CREATE INDEX "idx_domain_events_status_occurred_at" ON "public"."domain_events" ("status", "occurred_at");
@@ -352,3 +353,25 @@ CREATE INDEX "idx_job_run_concurrency" ON "job_run" USING btree ("concurrency_ke
 CREATE UNIQUE INDEX "idx_job_step_run_step" ON "job_step" USING btree ("job_run_id","step_id");
 
 CREATE INDEX "idx_job_step_timeline" ON "job_step" USING btree ("job_run_id","seq");
+
+-- BRIDGE SUBSYSTEM (Phase A) — bridge_delivery idempotency ledger (ADR-023)
+CREATE TYPE "public"."bridge_delivery_status" AS ENUM('pending', 'delivered', 'skipped', 'failed');
+
+CREATE TABLE "public"."bridge_delivery" (
+  "id" uuid NOT NULL DEFAULT gen_random_uuid(),
+  "event_id" uuid NOT NULL REFERENCES "public"."domain_events"("id"),
+  "trigger_id" text NOT NULL,
+  "wrapper_run_id" uuid NULL REFERENCES "public"."job_run"("id"),
+  "user_run_id" uuid NULL REFERENCES "public"."job_run"("id"),
+  "status" "public"."bridge_delivery_status" NOT NULL DEFAULT 'pending',
+  "skip_reason" text NULL,
+  "error" jsonb NULL,
+  "tenant_id" text NULL,
+  "attempted_at" timestamp WITH TIME ZONE NOT NULL DEFAULT now(),
+  "delivered_at" timestamp WITH TIME ZONE NULL,
+  PRIMARY KEY ("id"),
+  CONSTRAINT "uq_bridge_delivery_event_trigger" UNIQUE ("event_id", "trigger_id")
+);
+CREATE INDEX "idx_bridge_delivery_event" ON "public"."bridge_delivery" ("event_id");
+CREATE INDEX "idx_bridge_delivery_status" ON "public"."bridge_delivery" ("status") WHERE "status" IN ('pending', 'failed');
+CREATE INDEX "idx_bridge_delivery_user_run" ON "public"."bridge_delivery" ("user_run_id") WHERE "user_run_id" IS NOT NULL;
