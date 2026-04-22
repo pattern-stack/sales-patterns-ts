@@ -8,11 +8,13 @@
     "start": "bun src/main.ts"
   },
   "dependencies": {
+    "@anatine/zod-openapi": "^2.2.8",
     "@jsforce/jsforce-node": "^3.10.14",
     "@nestjs/common": "^10.4.0",
     "@nestjs/core": "^10.4.0",
     "@nestjs/platform-express": "^10.4.0",
     "@nestjs/swagger": "^11.3.0",
+    "@pattern-stack/codegen": "^0.4.1",
     "drizzle-orm": "^0.45.2",
     "ioredis": "^5.10.1",
     "pg": "^8.13.0",

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, Global } from '@nestjs/common';
 import { DatabaseModule } from './shared/database/database.module';
 import { CryptoModule } from './shared/crypto/crypto.module';
 import { GENERATED_MODULES } from './generated/modules';
@@ -8,6 +8,23 @@ import { CrmModule } from './modules/crm/crm.module';
 import { CrmSyncModule } from './modules/crm/sync/crm-sync.module';
 import { EventsModule } from './shared/subsystems/events';
 import { JobsDomainModule } from './shared/subsystems/jobs/jobs-domain.module';
+import { OPENAPI_REGISTRY, OpenApiRegistry } from './shared/openapi';
+
+/**
+ * OpenApiModule — @Global() wrapper around the OPENAPI_REGISTRY singleton.
+ *
+ * OPENAPI-4: every generated entity module @Inject(OPENAPI_REGISTRY) to
+ * register its Zod DTOs at onModuleInit (OPENAPI-2). NestJS's DI scoping
+ * means providers declared in AppModule are NOT automatically visible
+ * inside imported feature modules. Making the provider module @Global()
+ * broadcasts the token to every module in the application graph.
+ */
+@Global()
+@Module({
+  providers: [{ provide: OPENAPI_REGISTRY, useValue: new OpenApiRegistry() }],
+  exports: [OPENAPI_REGISTRY],
+})
+class OpenApiModule {}
 
 /**
  * AppModule — wires DatabaseModule (global) + the GENERATED_MODULES barrel
@@ -29,6 +46,7 @@ import { JobsDomainModule } from './shared/subsystems/jobs/jobs-domain.module';
     JobsDomainModule.forRoot({ backend: 'drizzle', multiTenant: true }),
     SearchModule,
     OpportunityContactsHandModule,
+    OpenApiModule,
     ...GENERATED_MODULES,
     CrmModule,
     CrmSyncModule,
