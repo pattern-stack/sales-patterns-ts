@@ -13,6 +13,19 @@
  *   - LIFECYCLE events carry an entity snapshot in payload.
  *   - CHANGE events carry per-field old/new diffs.
  *   - Controlled per-entity via `emitLifecycleEvents` flag (default: true).
+ *
+ * Direction + tenantId stamping (ADR-023 §Directions, §Multi-tenancy):
+ *   Lifecycle and change events describe tenant-owned state changes, so they
+ *   carry `metadata.direction='change'` and get routed to the `events_change`
+ *   reserved pool by the bridge drain. We stamp direction directly (not via
+ *   `TypedEventBus.publish`) because lifecycle event types
+ *   (`<entity>.created`, `<entity>.field_changed`, …) are not registered in
+ *   the generated `eventRegistry` — `getEventMetadata` would throw. The
+ *   tenantId is derived from the snapshot's `userId` (our tenant column, per
+ *   CLAUDE.md "Jobs subsystem — `userId` is our tenant") so downstream
+ *   bridge-fanout handlers receive a tenant-scoped event rather than a
+ *   null-tenant (cross-tenant) one. Callers that cannot produce a snapshot
+ *   are expected to fetch one and pass it, mirroring `BaseService.update()`.
  */
 
 import { randomUUID } from 'crypto';
@@ -75,6 +88,20 @@ export function diffSnapshots(
 	return changes;
 }
 
+/**
+ * Extract the tenantId (our `userId` column) from an entity snapshot.
+ * Returns `null` when the snapshot has no `userId` — lets the bridge drain
+ * route the event without a MissingTenantIdError, and leaves cross-tenant
+ * semantics explicit rather than implicit.
+ */
+function tenantIdFromSnapshot(
+	snapshot: Record<string, unknown> | undefined,
+): string | null {
+	if (!snapshot) return null;
+	const userId = snapshot['userId'];
+	return typeof userId === 'string' ? userId : null;
+}
+
 // ============================================================================
 // Event builders
 // ============================================================================
@@ -92,7 +119,11 @@ export function buildLifecycleEvent(
 		aggregateType: entityName,
 		payload: snapshot ? { snapshot } : {},
 		occurredAt: new Date(),
-		metadata: { category: 'lifecycle' as EventCategory },
+		metadata: {
+			category: 'lifecycle' as EventCategory,
+			direction: 'change',
+			tenantId: tenantIdFromSnapshot(snapshot),
+		},
 	};
 }
 
@@ -100,7 +131,9 @@ export function buildChangeEvents(
 	entityName: string,
 	entityId: string,
 	changes: Array<{ field: string; oldValue: unknown; newValue: unknown }>,
+	snapshot?: Record<string, unknown>,
 ): DomainEvent[] {
+	const tenantId = tenantIdFromSnapshot(snapshot);
 	return changes.map((c) => ({
 		id: randomUUID(),
 		type: `${entityName}.field_changed`,
@@ -112,7 +145,11 @@ export function buildChangeEvents(
 			newValue: c.newValue,
 		},
 		occurredAt: new Date(),
-		metadata: { category: 'change' as EventCategory },
+		metadata: {
+			category: 'change' as EventCategory,
+			direction: 'change',
+			tenantId,
+		},
 	}));
 }
 

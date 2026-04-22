@@ -9,6 +9,7 @@ import { CrmSyncModule } from './modules/crm/sync/crm-sync.module';
 import { EventsModule } from './shared/subsystems/events';
 import { JobsDomainModule } from './shared/subsystems/jobs/jobs-domain.module';
 import { BridgeModule } from './shared/subsystems/bridge';
+import { ObservabilityModule } from './shared/observability/observability.module';
 
 /**
  * AppModule — wires DatabaseModule (global) + the GENERATED_MODULES barrel
@@ -29,6 +30,7 @@ import { BridgeModule } from './shared/subsystems/bridge';
     EventsModule.forRoot({ backend: 'drizzle', multiTenant: true }),
     JobsDomainModule.forRoot({ backend: 'drizzle', multiTenant: true }),
     BridgeModule.forRoot({ backend: 'drizzle', multiTenant: true }),
+    ObservabilityModule,
     SearchModule,
     OpportunityContactsHandModule,
     ...GENERATED_MODULES,
