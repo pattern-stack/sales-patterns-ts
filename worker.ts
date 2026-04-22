@@ -5,12 +5,14 @@
  * - Isolation: runaway / stuck jobs do NOT block HTTP handlers. We chose
  *   standalone after seeing embedded workers lock up the API on stale jobs.
  * - Independent scaling: workers and API scale on different signals.
- * - Per-pool dedication possible (start multiple worker processes with
- *   different POOLS env vars to dedicate a pool to its own process).
  *
- * Invocation:
- *   bun worker.ts                                         # claims all non-reserved pools
- *   POOLS=crm_sync,events_outbound bun worker.ts          # restricted to listed pools
+ * Standard split-worker topology (two processes):
+ *   POOLS=events_inbound,events_change,events_outbound bun worker.ts   # worker-events
+ *   POOLS=crm_sync,crm_outbound,interactive,batch bun worker.ts        # worker-user
+ *
+ * Dev fallback (single process, all pools):
+ *   bun worker.ts   # no POOLS env → polls all 7 pools; convenient but not
+ *                   # production topology (bridge drain competes with user work)
  *
  * Matches AppModule's jobs config — same backend, same multi-tenancy.
  * If you change either here, change the other.
@@ -30,20 +32,31 @@ import { BRIDGE_RESERVED_POOLS } from '@shared/subsystems/bridge';
 
 const SHUTDOWN_TIMEOUT_MS = 30_000;
 
+// User pools — must stay in sync with codegen.config.yaml:jobs.pools
+const USER_POOLS = ['crm_sync', 'crm_outbound', 'interactive', 'batch'];
+
 /**
- * Optional pool allowlist — set POOLS="a,b,c" to restrict this worker
- * process to specific pools. Useful for dedicating a beefy instance to
- * crm_sync while a smaller instance handles events_change etc. Undefined
- * means "claim every non-reserved pool"; JobWorkerModule also always
- * attaches workers to reserved events_* pools so outbox drain works.
+ * Resolve the pools this worker process should poll.
+ *
+ * When POOLS is set, use exactly those pools — the caller (patterns.yaml
+ * worker-events / worker-user entries, or ops) is responsible for correct
+ * partitioning. When POOLS is unset, default to all pools (reserved +
+ * user) for the single-process dev fallback.
+ *
+ * Critically: never implicitly merge BRIDGE_RESERVED_POOLS into an explicit
+ * POOLS list. worker-user must NOT poll events_* or it races with
+ * worker-events for wrapper claims → double-delivery risk.
  */
-function parsePools(): string[] | undefined {
+function resolvePools(): string[] {
   const raw = process.env.POOLS?.trim();
-  if (!raw) return undefined;
-  return raw
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  if (raw) {
+    return raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  // Dev fallback: single process claims everything.
+  return [...BRIDGE_RESERVED_POOLS, ...USER_POOLS];
 }
 
 @Module({
@@ -54,7 +67,7 @@ function parsePools(): string[] | undefined {
       mode: 'standalone',
       backend: 'drizzle',
       multiTenant: true,
-      pools: [...BRIDGE_RESERVED_POOLS, ...(parsePools() ?? [])],
+      pools: resolvePools(),
       shutdownTimeoutMs: SHUTDOWN_TIMEOUT_MS,
     }),
   ],
