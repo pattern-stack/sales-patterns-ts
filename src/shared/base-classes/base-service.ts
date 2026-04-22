@@ -153,7 +153,7 @@ export abstract class BaseService<TRepo extends IBaseRepository<TEntity>, TEntit
       if (before) {
         const changes = diffSnapshots(before, after);
         if (changes.length > 0) {
-          events.push(...buildChangeEvents(this.entityName!, id, changes));
+          events.push(...buildChangeEvents(this.entityName!, id, changes, after));
         }
       }
       void emitSafely(this.eventBus, events);
@@ -164,14 +164,28 @@ export abstract class BaseService<TRepo extends IBaseRepository<TEntity>, TEntit
 
   /**
    * Delete an entity by id.
-   * Emits a LIFECYCLE 'deleted' event.
+   * Emits a LIFECYCLE 'deleted' event carrying a pre-delete snapshot so the
+   * event can be tenant-scoped (tenantId derived from snapshot.userId — see
+   * `lifecycle-events.ts`). Mirrors `update()`'s gated pre-fetch pattern.
    * Pass `tx` to run inside a caller-owned transaction.
    */
   async delete(id: string, tx?: DrizzleTx): Promise<void> {
+    // Snapshot before delete — gated on _shouldEmit() so entities that don't
+    // publish lifecycle events pay zero additional DB cost. See
+    // `lifecycle-events.ts` for why the snapshot is required (tenantId
+    // derivation).
+    let snapshot: Record<string, unknown> | undefined;
+    if (this._shouldEmit()) {
+      const existing = await this.repository.findById(id);
+      if (existing) {
+        snapshot = entitySnapshot(existing as Record<string, unknown>);
+      }
+    }
+
     await this.repository.delete(id, tx);
 
     if (this._shouldEmit()) {
-      const event = buildLifecycleEvent(this.entityName!, 'deleted', id);
+      const event = buildLifecycleEvent(this.entityName!, 'deleted', id, snapshot);
       void emitSafely(this.eventBus, [event]);
     }
   }
