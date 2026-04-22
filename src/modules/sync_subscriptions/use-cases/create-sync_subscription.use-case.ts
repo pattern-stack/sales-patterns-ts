@@ -7,7 +7,10 @@ import type { SyncSubscription } from '../sync_subscription.entity';
 export class CreateSyncSubscriptionUseCase {
   constructor(private readonly service: SyncSubscriptionService) {}
 
-  async execute(dto: CreateSyncSubscriptionDto): Promise<SyncSubscription> {
+  async execute(
+    dto: CreateSyncSubscriptionDto,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<SyncSubscription> {
     return this.service.create(dto);
   }
 }

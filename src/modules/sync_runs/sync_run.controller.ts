@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Headers, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
 import { FindSyncRunByIdUseCase } from './use-cases/find-sync_run-by-id.use-case';
 import { ListSyncRunsUseCase } from './use-cases/list-sync_runs.use-case';
 import { ZodValidationPipe } from '@shared/pipes/zod-validation.pipe';
@@ -37,23 +37,31 @@ export class SyncRunController {
   @Post()
   async create(
     @Body(new ZodValidationPipe(CreateSyncRunSchema)) dto: CreateSyncRunDto,
+    @Headers('x-tenant-id') tenantId?: string,
+    @Headers('x-user-id') userId?: string,
   ): Promise<SyncRun> {
-    return this.createUseCase.execute(dto);
+    return this.createUseCase.execute(dto, { actor: { tenantId, userId } });
   }
 
   @Patch(':id')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(UpdateSyncRunSchema)) dto: UpdateSyncRunDto,
+    @Headers('x-tenant-id') tenantId?: string,
+    @Headers('x-user-id') userId?: string,
   ): Promise<SyncRun> {
-    const entity = await this.updateUseCase.execute(id, dto);
+    const entity = await this.updateUseCase.execute(id, dto, { actor: { tenantId, userId } });
     if (!entity) throw new NotFoundException(`SyncRun ${id} not found`);
     return entity;
   }
 
   @Delete(':id')
-  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.deleteUseCase.execute(id);
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('x-tenant-id') tenantId?: string,
+    @Headers('x-user-id') userId?: string,
+  ): Promise<void> {
+    return this.deleteUseCase.execute(id, { actor: { tenantId, userId } });
   }
 
 }

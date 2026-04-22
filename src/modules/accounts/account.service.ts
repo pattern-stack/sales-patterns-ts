@@ -17,7 +17,7 @@ export class AccountService extends WithAnalytics(
   protected override eventBus: any = undefined;
 
   constructor(
-    protected readonly repository: AccountRepository,
+    protected override readonly repository: AccountRepository,
     private readonly fieldValues: FieldValueService,
   ) {
     super(repository);

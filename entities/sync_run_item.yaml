@@ -8,7 +8,7 @@ entity:
   name: sync_run_item
   plural: sync_run_items
   table: sync_run_items
-  family: base
+  pattern: Base
   folder_structure: nested
 
 fields:

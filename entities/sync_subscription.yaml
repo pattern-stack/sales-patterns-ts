@@ -11,7 +11,7 @@ entity:
   name: sync_subscription
   plural: sync_subscriptions
   table: sync_subscriptions
-  family: base
+  pattern: Base
   folder_structure: nested
 
 fields:

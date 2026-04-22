@@ -6,7 +6,7 @@ entity:
   name: pipeline
   plural: pipelines
   table: pipelines
-  family: base
+  pattern: Base
   folder_structure: nested
 
 fields:

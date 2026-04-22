@@ -7,7 +7,11 @@ import type { SyncRunItem } from '../sync_run_item.entity';
 export class UpdateSyncRunItemUseCase {
   constructor(private readonly service: SyncRunItemService) {}
 
-  async execute(id: string, dto: UpdateSyncRunItemDto): Promise<SyncRunItem | null> {
+  async execute(
+    id: string,
+    dto: UpdateSyncRunItemDto,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<SyncRunItem | null> {
     return this.service.update(id, dto);
   }
 }

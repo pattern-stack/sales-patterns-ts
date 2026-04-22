@@ -12,7 +12,7 @@ entity:
   name: integration
   plural: integrations
   table: integrations
-  family: base
+  pattern: Base
   folder_structure: nested
 
 fields:

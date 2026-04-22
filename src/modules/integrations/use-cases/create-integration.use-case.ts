@@ -7,7 +7,10 @@ import type { Integration } from '../integration.entity';
 export class CreateIntegrationUseCase {
   constructor(private readonly service: IntegrationService) {}
 
-  async execute(dto: CreateIntegrationDto): Promise<Integration> {
+  async execute(
+    dto: CreateIntegrationDto,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<Integration> {
     return this.service.create(dto);
   }
 }

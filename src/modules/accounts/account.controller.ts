@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Headers, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
 import { FindAccountByIdUseCase } from './use-cases/find-account-by-id.use-case';
 import { ListAccountsUseCase } from './use-cases/list-accounts.use-case';
 import { FindAccountByIdWithFieldsUseCase } from './use-cases/find-account-by-id-with-fields.use-case';
@@ -55,23 +55,31 @@ export class AccountController {
   @Post()
   async create(
     @Body(new ZodValidationPipe(CreateAccountSchema)) dto: CreateAccountDto,
+    @Headers('x-tenant-id') tenantId?: string,
+    @Headers('x-user-id') userId?: string,
   ): Promise<Account> {
-    return this.createUseCase.execute(dto);
+    return this.createUseCase.execute(dto, { actor: { tenantId, userId } });
   }
 
   @Patch(':id')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(UpdateAccountSchema)) dto: UpdateAccountDto,
+    @Headers('x-tenant-id') tenantId?: string,
+    @Headers('x-user-id') userId?: string,
   ): Promise<Account> {
-    const entity = await this.updateUseCase.execute(id, dto);
+    const entity = await this.updateUseCase.execute(id, dto, { actor: { tenantId, userId } });
     if (!entity) throw new NotFoundException(`Account ${id} not found`);
     return entity;
   }
 
   @Delete(':id')
-  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.deleteUseCase.execute(id);
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('x-tenant-id') tenantId?: string,
+    @Headers('x-user-id') userId?: string,
+  ): Promise<void> {
+    return this.deleteUseCase.execute(id, { actor: { tenantId, userId } });
   }
 
 }

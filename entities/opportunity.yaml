@@ -6,7 +6,7 @@ entity:
   name: opportunity
   plural: opportunities
   table: opportunities
-  family: synced
+  pattern: Synced
   folder_structure: nested
 
 # EAV dual-write (ADR-13) — codegen emits compound create/update use cases

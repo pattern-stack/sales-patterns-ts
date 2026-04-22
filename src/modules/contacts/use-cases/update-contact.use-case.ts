@@ -25,6 +25,7 @@ export class UpdateContactUseCase {
   async execute(
     id: string,
     dto: UpdateContactDto & { fields?: Record<string, unknown> },
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
   ): Promise<Contact | null> {
     return this.db.transaction(async (tx) => {
       const { fields, ...core } = dto;

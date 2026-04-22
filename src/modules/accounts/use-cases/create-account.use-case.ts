@@ -26,6 +26,7 @@ export class CreateAccountUseCase {
 
   async execute(
     dto: CreateAccountDto & { fields?: Record<string, unknown> },
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
   ): Promise<Account> {
     return this.db.transaction(async (tx) => {
       const { fields, ...core } = dto;

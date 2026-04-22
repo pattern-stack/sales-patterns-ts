@@ -7,7 +7,11 @@ import type { RecordType } from '../record_type.entity';
 export class UpdateRecordTypeUseCase {
   constructor(private readonly service: RecordTypeService) {}
 
-  async execute(id: string, dto: UpdateRecordTypeDto): Promise<RecordType | null> {
+  async execute(
+    id: string,
+    dto: UpdateRecordTypeDto,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<RecordType | null> {
     return this.service.update(id, dto);
   }
 }

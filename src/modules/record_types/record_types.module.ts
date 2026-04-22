@@ -26,6 +26,6 @@ import { DeleteRecordTypeUseCase } from './use-cases/delete-record_type.use-case
     UpdateRecordTypeUseCase,
     DeleteRecordTypeUseCase,
   ],
-  exports: [RecordTypeService, RecordTypeRepository],
+  exports: [RecordTypeService],  // Only service is exported (ADR-002)
 })
 export class RecordTypesModule {}

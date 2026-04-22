@@ -7,7 +7,7 @@ entity:
   name: stage
   plural: stages
   table: stages
-  family: base
+  pattern: Base
   folder_structure: nested
 
 fields:

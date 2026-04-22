@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   boolean,
   jsonb,
   pgTable,
@@ -13,7 +14,11 @@ export const accounts = pgTable(
   'accounts',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    parentAccountId: uuid('parent_account_id'),
+    // WARNING: on_delete: 'restrict' is a no-op when this entity uses soft_delete.
+    // BaseService.delete() issues UPDATE … SET deleted_at = now(), not DELETE, so Postgres
+    // cascade rules never fire for a soft-deleted parent. This FK constraint only applies on
+    // hard-delete (e.g. admin purge). See ADR-021: docs/adrs/ADR-021-on-delete-semantics.md
+    parentAccountId: uuid('parent_account_id').references((): AnyPgColumn => accounts.id, { onDelete: 'restrict' }),
     userId: uuid('user_id').notNull(),
     name: text('name').notNull(),
     website: text('website'),

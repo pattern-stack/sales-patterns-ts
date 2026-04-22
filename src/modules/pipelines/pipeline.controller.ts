@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Headers, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
 import { FindPipelineByIdUseCase } from './use-cases/find-pipeline-by-id.use-case';
 import { ListPipelinesUseCase } from './use-cases/list-pipelines.use-case';
 import { ZodValidationPipe } from '@shared/pipes/zod-validation.pipe';
@@ -37,23 +37,31 @@ export class PipelineController {
   @Post()
   async create(
     @Body(new ZodValidationPipe(CreatePipelineSchema)) dto: CreatePipelineDto,
+    @Headers('x-tenant-id') tenantId?: string,
+    @Headers('x-user-id') userId?: string,
   ): Promise<Pipeline> {
-    return this.createUseCase.execute(dto);
+    return this.createUseCase.execute(dto, { actor: { tenantId, userId } });
   }
 
   @Patch(':id')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(UpdatePipelineSchema)) dto: UpdatePipelineDto,
+    @Headers('x-tenant-id') tenantId?: string,
+    @Headers('x-user-id') userId?: string,
   ): Promise<Pipeline> {
-    const entity = await this.updateUseCase.execute(id, dto);
+    const entity = await this.updateUseCase.execute(id, dto, { actor: { tenantId, userId } });
     if (!entity) throw new NotFoundException(`Pipeline ${id} not found`);
     return entity;
   }
 
   @Delete(':id')
-  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.deleteUseCase.execute(id);
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('x-tenant-id') tenantId?: string,
+    @Headers('x-user-id') userId?: string,
+  ): Promise<void> {
+    return this.deleteUseCase.execute(id, { actor: { tenantId, userId } });
   }
 
 }

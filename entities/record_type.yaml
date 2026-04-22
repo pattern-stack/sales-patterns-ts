@@ -7,7 +7,7 @@ entity:
   name: record_type
   plural: record_types
   table: record_types
-  family: base
+  pattern: Base
   folder_structure: nested
 
 fields:

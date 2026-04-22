@@ -17,7 +17,7 @@ export class ContactService extends WithAnalytics(
   protected override eventBus: any = undefined;
 
   constructor(
-    protected readonly repository: ContactRepository,
+    protected override readonly repository: ContactRepository,
     private readonly fieldValues: FieldValueService,
   ) {
     super(repository);

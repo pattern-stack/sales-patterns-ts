@@ -7,7 +7,10 @@ import type { RecordType } from '../record_type.entity';
 export class CreateRecordTypeUseCase {
   constructor(private readonly service: RecordTypeService) {}
 
-  async execute(dto: CreateRecordTypeDto): Promise<RecordType> {
+  async execute(
+    dto: CreateRecordTypeDto,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<RecordType> {
     return this.service.create(dto);
   }
 }

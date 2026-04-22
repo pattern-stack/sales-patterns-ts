@@ -16,7 +16,7 @@ export class StageService extends WithAnalytics(
   protected override eventBus: any = undefined;
 
   constructor(
-    protected readonly repository: StageRepository,
+    protected override readonly repository: StageRepository,
   ) {
     super(repository);
   }

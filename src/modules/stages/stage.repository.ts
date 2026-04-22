@@ -13,7 +13,7 @@ export class StageRepository extends BaseRepository<Stage> {
   protected override readonly behaviors: BehaviorConfig = {
     timestamps: true,
     softDelete: true,
-    userTracking: false,
+    userTracking: true,
   };
 
   constructor(@Inject(DRIZZLE) db: DrizzleClient) {

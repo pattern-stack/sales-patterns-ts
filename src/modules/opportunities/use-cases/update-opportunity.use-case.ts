@@ -25,6 +25,7 @@ export class UpdateOpportunityUseCase {
   async execute(
     id: string,
     dto: UpdateOpportunityDto & { fields?: Record<string, unknown> },
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
   ): Promise<Opportunity | null> {
     return this.db.transaction(async (tx) => {
       const { fields, ...core } = dto;

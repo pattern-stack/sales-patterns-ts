@@ -13,7 +13,7 @@ export class PipelineRepository extends BaseRepository<Pipeline> {
   protected override readonly behaviors: BehaviorConfig = {
     timestamps: true,
     softDelete: true,
-    userTracking: false,
+    userTracking: true,
   };
 
   constructor(@Inject(DRIZZLE) db: DrizzleClient) {

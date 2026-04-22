@@ -7,7 +7,10 @@ import type { SyncRun } from '../sync_run.entity';
 export class CreateSyncRunUseCase {
   constructor(private readonly service: SyncRunService) {}
 
-  async execute(dto: CreateSyncRunDto): Promise<SyncRun> {
+  async execute(
+    dto: CreateSyncRunDto,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<SyncRun> {
     return this.service.create(dto);
   }
 }

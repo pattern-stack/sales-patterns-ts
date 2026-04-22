@@ -16,7 +16,7 @@ export class SyncSubscriptionService extends WithAnalytics(
   protected override eventBus: any = undefined;
 
   constructor(
-    protected readonly repository: SyncSubscriptionRepository,
+    protected override readonly repository: SyncSubscriptionRepository,
   ) {
     super(repository);
   }

@@ -16,7 +16,7 @@ export class PipelineService extends WithAnalytics(
   protected override eventBus: any = undefined;
 
   constructor(
-    protected readonly repository: PipelineRepository,
+    protected override readonly repository: PipelineRepository,
   ) {
     super(repository);
   }

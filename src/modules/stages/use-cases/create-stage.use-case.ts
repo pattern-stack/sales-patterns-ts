@@ -7,7 +7,10 @@ import type { Stage } from '../stage.entity';
 export class CreateStageUseCase {
   constructor(private readonly service: StageService) {}
 
-  async execute(dto: CreateStageDto): Promise<Stage> {
+  async execute(
+    dto: CreateStageDto,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<Stage> {
     return this.service.create(dto);
   }
 }

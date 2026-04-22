@@ -5,7 +5,10 @@ import { ContactService } from '../contact.service';
 export class DeleteContactUseCase {
   constructor(private readonly service: ContactService) {}
 
-  async execute(id: string): Promise<void> {
+  async execute(
+    id: string,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<void> {
     return this.service.delete(id);
   }
 }

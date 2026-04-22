@@ -7,7 +7,11 @@ import type { Pipeline } from '../pipeline.entity';
 export class UpdatePipelineUseCase {
   constructor(private readonly service: PipelineService) {}
 
-  async execute(id: string, dto: UpdatePipelineDto): Promise<Pipeline | null> {
+  async execute(
+    id: string,
+    dto: UpdatePipelineDto,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<Pipeline | null> {
     return this.service.update(id, dto);
   }
 }

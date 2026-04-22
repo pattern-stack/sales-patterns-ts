@@ -16,7 +16,7 @@ export class RecordTypeService extends WithAnalytics(
   protected override eventBus: any = undefined;
 
   constructor(
-    protected readonly repository: RecordTypeRepository,
+    protected override readonly repository: RecordTypeRepository,
   ) {
     super(repository);
   }

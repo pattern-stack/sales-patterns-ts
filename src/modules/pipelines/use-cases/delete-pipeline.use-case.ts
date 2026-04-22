@@ -5,7 +5,10 @@ import { PipelineService } from '../pipeline.service';
 export class DeletePipelineUseCase {
   constructor(private readonly service: PipelineService) {}
 
-  async execute(id: string): Promise<void> {
+  async execute(
+    id: string,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<void> {
     return this.service.delete(id);
   }
 }

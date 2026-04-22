@@ -10,7 +10,7 @@ entity:
   name: sync_run
   plural: sync_runs
   table: sync_runs
-  family: base
+  pattern: Base
   folder_structure: nested
 
 fields:

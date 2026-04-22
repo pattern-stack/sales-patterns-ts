@@ -17,7 +17,7 @@ export class OpportunityService extends WithAnalytics(
   protected override eventBus: any = undefined;
 
   constructor(
-    protected readonly repository: OpportunityRepository,
+    protected override readonly repository: OpportunityRepository,
     private readonly fieldValues: FieldValueService,
   ) {
     super(repository);

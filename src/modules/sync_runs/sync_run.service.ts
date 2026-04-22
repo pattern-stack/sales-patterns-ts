@@ -16,7 +16,7 @@ export class SyncRunService extends WithAnalytics(
   protected override eventBus: any = undefined;
 
   constructor(
-    protected readonly repository: SyncRunRepository,
+    protected override readonly repository: SyncRunRepository,
   ) {
     super(repository);
   }

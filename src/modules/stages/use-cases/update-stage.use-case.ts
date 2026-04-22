@@ -7,7 +7,11 @@ import type { Stage } from '../stage.entity';
 export class UpdateStageUseCase {
   constructor(private readonly service: StageService) {}
 
-  async execute(id: string, dto: UpdateStageDto): Promise<Stage | null> {
+  async execute(
+    id: string,
+    dto: UpdateStageDto,
+    _opts?: { actor?: { tenantId?: string | null; userId?: string } },
+  ): Promise<Stage | null> {
     return this.service.update(id, dto);
   }
 }

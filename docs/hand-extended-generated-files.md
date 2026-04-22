@@ -17,6 +17,8 @@ Each entry must carry a `HAND-EXTENDED GENERATED FILE` banner at the top that po
 | `src/modules/integrations/integration.repository.ts` | `findActiveByUser` (excludes soft-deleted, filters by provider) | Stack D — ConnectIntegrationUseCase uses this for the "does an active integration already exist" pre-check. |
 | `src/modules/integrations/integrations.module.ts` | Providers + exports for `Connect/Disconnect/Refresh/ListUser` IntegrationUseCase quartet | Stack D OAuth use-case surface; exports broader than ADR-002 service-only because CrmModule composes directly. Follow-up: route through service methods. |
 | `src/modules/opportunities/opportunities.module.ts`, `src/modules/accounts/accounts.module.ts`, `src/modules/contacts/contacts.module.ts`, `src/modules/opportunity_contacts/opportunity_contacts.module.ts` | Broader `exports` (repository + service, not service-only) | CrmModule composes these repositories directly. Narrowing to service-only per ADR-002 requires refactoring CrmModule first (tracked in spec 2026-04-19-sync-engine-protocols.md Phase 1). |
+| `src/modules/field_definitions/field_definition.service.ts` | `findByUserIdAndEntityType(userId, entityType)` delegating to the repo method of the same name | CrmModule resolves custom field definitions by (user, entity type) when routing EAV writes. Loss on regen surfaces as a TS error in crm.module.ts. |
+| `src/modules/accounts/account.entity.ts` | `AnyPgColumn` type annotation on the self-referential `parentAccountId.references()` callback | Drizzle self-referential FKs trigger TS7022/TS7024 circular inference without the annotation. Template currently emits the `.references()` without the return-type hint. |
 
 ## Regeneration rule
 
