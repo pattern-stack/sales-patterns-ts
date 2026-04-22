@@ -9,6 +9,8 @@ import { CrmSyncModule } from './modules/crm/sync/crm-sync.module';
 import { EventsModule } from './shared/subsystems/events';
 import { JobsDomainModule } from './shared/subsystems/jobs/jobs-domain.module';
 import { OPENAPI_REGISTRY, OpenApiRegistry } from './shared/openapi';
+import { BridgeModule } from './shared/subsystems/bridge';
+import { ObservabilityModule } from './shared/observability/observability.module';
 
 /**
  * OpenApiModule — @Global() wrapper around the OPENAPI_REGISTRY singleton.
@@ -42,8 +44,10 @@ class OpenApiModule {}
   imports: [
     DatabaseModule,
     CryptoModule,
-    EventsModule.forRoot({ backend: 'drizzle' }),
+    EventsModule.forRoot({ backend: 'drizzle', multiTenant: true }),
     JobsDomainModule.forRoot({ backend: 'drizzle', multiTenant: true }),
+    BridgeModule.forRoot({ backend: 'drizzle', multiTenant: true }),
+    ObservabilityModule,
     SearchModule,
     OpportunityContactsHandModule,
     OpenApiModule,
