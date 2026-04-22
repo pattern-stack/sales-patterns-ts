@@ -1,9 +1,14 @@
-import { Module } from '@nestjs/common';
+import { Inject, Module, type OnModuleInit } from '@nestjs/common';
+import { OPENAPI_REGISTRY, type OpenApiRegistry } from '@shared/openapi';
 import { DatabaseModule } from '@shared/database/database.module';
 
 import { SyncRunItemRepository } from './sync_run_item.repository';
 import { SyncRunItemService } from './sync_run_item.service';
 import { SyncRunItemController } from './sync_run_item.controller';
+// OPENAPI-2: Zod schemas registered with OpenApiRegistry at module init.
+import { CreateSyncRunItemSchema } from './dto/create-sync_run_item.dto';
+import { UpdateSyncRunItemSchema } from './dto/update-sync_run_item.dto';
+import { SyncRunItemOutputSchema } from './dto/sync_run_item-output.dto';
 import { FindSyncRunItemByIdUseCase } from './use-cases/find-sync_run_item-by-id.use-case';
 import { ListSyncRunItemsUseCase } from './use-cases/list-sync_run_items.use-case';
 import { CreateSyncRunItemUseCase } from './use-cases/create-sync_run_item.use-case';
@@ -30,4 +35,21 @@ import { declarativeQueryClasses } from './use-cases/declarative-queries';
   ],
   exports: [SyncRunItemService],  // Only service is exported (ADR-002)
 })
-export class SyncRunItemsModule {}
+export class SyncRunItemsModule implements OnModuleInit {
+  // OPENAPI-2: register this entity's Zod schemas with the shared
+  // OpenApiRegistry at module init. OPENAPI-4 awaits `build()` at boot
+  // to emit the full /docs-json document.
+  constructor(
+    @Inject(OPENAPI_REGISTRY) private readonly openApi: OpenApiRegistry,
+  ) {}
+
+  onModuleInit(): void {
+    this.openApi.registerSchema('CreateSyncRunItemDto', CreateSyncRunItemSchema);
+    this.openApi.registerSchema('UpdateSyncRunItemDto', UpdateSyncRunItemSchema);
+    // CLP pipeline names the response schema <Entity>OutputDto (matches
+    // classNames.outputDto); the OPENAPI-2 spec sketch uses "ResponseDto"
+    // but existing CLP code already publishes OutputDto everywhere, so we
+    // keep consistency. OPENAPI-3 decorators reference the same name.
+    this.openApi.registerSchema('SyncRunItemOutputDto', SyncRunItemOutputSchema);
+  }
+}

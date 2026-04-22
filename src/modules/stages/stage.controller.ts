@@ -1,4 +1,5 @@
 import { Controller, Get, Post, Patch, Delete, Body, Headers, NotFoundException, Param, ParseUUIDPipe } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { FindStageByIdUseCase } from './use-cases/find-stage-by-id.use-case';
 import { ListStagesUseCase } from './use-cases/list-stages.use-case';
 import { ZodValidationPipe } from '@shared/pipes/zod-validation.pipe';
@@ -11,6 +12,11 @@ import { UpdateStageSchema } from './dto/update-stage.dto';
 import type { UpdateStageDto } from './dto/update-stage.dto';
 import type { Stage } from './stage.entity';
 
+// OPENAPI-3: decorators reference registered schemas by `$ref` because
+// CLP DTOs are Zod-derived types (OPENAPI-2 registers them by name at
+// onModuleInit). `ErrorResponseDto` is auto-registered by the shared
+// registry.
+@ApiBearerAuth()
 @Controller('stages')
 export class StageController {
   constructor(
@@ -22,11 +28,22 @@ export class StageController {
     private readonly deleteUseCase: DeleteStageUseCase,
   ) {}
 
+  @ApiOperation({ summary: 'List stages', operationId: 'listStages' })
+  @ApiResponse({
+    status: 200,
+    schema: { type: 'array', items: { $ref: '#/components/schemas/StageOutputDto' } },
+  })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
   @Get()
   async getAll(): Promise<Stage[]> {
     return this.listUseCase.execute();
   }
 
+  @ApiOperation({ summary: 'Find stage by id', operationId: 'findStageById' })
+  @ApiResponse({ status: 200, schema: { $ref: '#/components/schemas/StageOutputDto' } })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 404, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @Get(':id')
   async getById(@Param('id', ParseUUIDPipe) id: string): Promise<Stage> {
     // Use case throws NotFoundException on null/undefined (D2)
@@ -34,6 +51,11 @@ export class StageController {
   }
 
 
+  @ApiOperation({ summary: 'Create stage', operationId: 'createStage' })
+  @ApiBody({ schema: { $ref: '#/components/schemas/CreateStageDto' } })
+  @ApiResponse({ status: 201, schema: { $ref: '#/components/schemas/StageOutputDto' } })
+  @ApiResponse({ status: 400, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
   @Post()
   async create(
     @Body(new ZodValidationPipe(CreateStageSchema)) dto: CreateStageDto,
@@ -43,6 +65,13 @@ export class StageController {
     return this.createUseCase.execute(dto, { actor: { tenantId, userId } });
   }
 
+  @ApiOperation({ summary: 'Update stage', operationId: 'updateStage' })
+  @ApiBody({ schema: { $ref: '#/components/schemas/UpdateStageDto' } })
+  @ApiResponse({ status: 200, schema: { $ref: '#/components/schemas/StageOutputDto' } })
+  @ApiResponse({ status: 400, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 404, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @Patch(':id')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -55,6 +84,11 @@ export class StageController {
     return entity;
   }
 
+  @ApiOperation({ summary: 'Delete stage', operationId: 'deleteStage' })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 401, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiResponse({ status: 404, schema: { $ref: '#/components/schemas/ErrorResponseDto' } })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @Delete(':id')
   async remove(
     @Param('id', ParseUUIDPipe) id: string,
