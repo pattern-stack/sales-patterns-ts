@@ -29,7 +29,8 @@ apps:
 #   #   vault: Development
 
 codegen:
-  engine: ../../Projects/codegen-patterns
+  # works from the npm install. Escape hatch below if local hacking needed:
+  # engine: /Users/dug/Projects/codegen-patterns
+  # templates_dir: /Users/dug/Projects/codegen-patterns/templates
   runtime: bun
   entities_dir: entities
-  templates_dir: ../../Projects/codegen-patterns/templates
