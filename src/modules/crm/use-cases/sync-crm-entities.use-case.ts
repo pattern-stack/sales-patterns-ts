@@ -126,7 +126,7 @@ export class SyncCrmEntitiesUseCase {
       provider: input.provider,
       entityTypes: order as unknown as Record<string, unknown>,
       cursor: null,
-    });
+    }, { metadata: { tenantId: input.userId } });
 
     try {
       return await this.runSync(input, order, startedAt);
@@ -139,7 +139,7 @@ export class SyncCrmEntitiesUseCase {
         errorMessage: err instanceof Error ? err.message : String(err),
         errorCode: err instanceof Error ? err.name : null,
         runId: null,
-      });
+      }, { metadata: { tenantId: input.userId } });
       throw err;
     }
   }
@@ -206,7 +206,7 @@ export class SyncCrmEntitiesUseCase {
       cursor: mergedCursor as unknown as Record<string, unknown>,
       durationMs: Date.now() - startedAt,
       runId: null,
-    });
+    }, { metadata: { tenantId: input.userId } });
 
     return { counts, cursor: mergedCursor };
   }
@@ -255,7 +255,7 @@ export class SyncCrmEntitiesUseCase {
         externalId: p.externalId,
         operation: p.operation,
         runId: null,
-      });
+      }, { metadata: { tenantId: input.userId } });
     }
 
     return { count: page.records.length, cursor: page.cursor };

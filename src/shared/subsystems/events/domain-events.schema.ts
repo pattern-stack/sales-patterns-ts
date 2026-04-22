@@ -52,6 +52,7 @@ export const domainEvents = pgTable(
     pool: text('pool'),
     /** Routing direction: `inbound` | `change` | `outbound`. Populated by DrizzleEventBus.publish() in EVT-4. */
     direction: text('direction'),
+    tenantId: text('tenant_id'),                // scaffold-time conditional — see EVT-8
   },
   (t) => ({
     /** Polling drain filter (existing — promoted from comment to declaration in EVT-1). */
