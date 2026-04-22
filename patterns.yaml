@@ -22,6 +22,10 @@ apps:
     command: "npm run dev"
     working_dir: "frontend"
     port: 3000
+  worker-events:
+    command: "POOLS=events_inbound,events_change,events_outbound bun worker.ts"
+  worker-user:
+    command: "POOLS=crm_sync,crm_outbound,interactive,batch bun worker.ts"
 
 # secrets:
 #   backend: local  # "local" | "keychain" | "1password"
@@ -29,7 +33,10 @@ apps:
 #   #   vault: Development
 
 codegen:
-  engine: ../../Projects/codegen-patterns
+  # Engine resolved from node_modules/@pattern-stack/codegen (^0.3.2).
+  # 0.3.2 fixed the runtimeRoot() resolver so `cdp subsystem install bridge`
+  # works from the npm install. Escape hatch below if local hacking needed:
+  # engine: /Users/dug/Projects/codegen-patterns
+  # templates_dir: /Users/dug/Projects/codegen-patterns/templates
   runtime: bun
   entities_dir: entities
-  templates_dir: ../../Projects/codegen-patterns/templates

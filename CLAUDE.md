@@ -214,12 +214,23 @@ project root, NOT `JobWorkerModule.forRoot({ mode: 'embedded' })` in
 AppModule). This is a deliberate choice after seeing embedded workers lock
 up the API on stale jobs in a prior project.
 
-Running:
+**Standard split-worker topology (two processes):**
 ```
-bun src/main.ts                                      # API server, no worker
-bun worker.ts                                        # job worker, no API
-POOLS=crm_sync,events_outbound bun worker.ts        # dedicate worker to pools
+bun src/main.ts                                                    # API server
+POOLS=events_inbound,events_change,events_outbound bun worker.ts  # worker-events
+POOLS=crm_sync,crm_outbound,interactive,batch bun worker.ts       # worker-user
 ```
+
+These are registered in `patterns.yaml:apps` as `worker-events` and `worker-user`.
+Split is important: reserved `events_*` pools must NOT be mixed into the same
+process as user pools — the bridge drain would race with user-pool workers for
+wrapper claims, risking double-delivery.
+
+**Dev fallback (single process):**
+```
+bun worker.ts   # no POOLS env → polls all 7 pools (3 reserved + 4 user)
+```
+Convenient for local dev; not production topology.
 
 Config lives in two places that must stay in sync:
 - `codegen.config.yaml: jobs` — pool definitions + `multi_tenant: true` + `worker_mode: standalone`
@@ -233,7 +244,7 @@ User pools registered today:
 - `crm_outbound` (concurrency 8) — outbound writes to providers
 - `interactive` (20) — user-triggered work (UI exports etc.)
 - `batch` (5) — default for `@JobHandler` with no pool
-- Reserved `events_inbound/change/outbound` — drained by the events subsystem, not user handlers
+- Reserved `events_inbound/change/outbound` (concurrency 32 each) — bridge drain only; never target with a user `@JobHandler`
 
 **When to revisit the embedded/standalone decision:** if deploy overhead
 measurably outweighs isolation benefit (not realistic for dealbrain at

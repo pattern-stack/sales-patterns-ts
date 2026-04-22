@@ -94,7 +94,14 @@ export interface JobWorkerModuleOptions {
   workerFactory?: (options: JobWorkerOptions) => Pick<JobWorker, 'onModuleInit' | 'onModuleDestroy'>;
 }
 
-const JOB_WORKER_MODULE_OPTIONS = Symbol('JOB_WORKER_MODULE_OPTIONS');
+/**
+ * DI token for the resolved `JobWorkerModuleOptions`. Exported so other
+ * subsystems can inject it `@Optional()` and inspect the active
+ * configuration — e.g. `BridgeModule.onModuleInit` checks
+ * `options.pools` against `BRIDGE_RESERVED_POOLS` to fail fast when a
+ * reserved pool isn't being polled (BRIDGE-8).
+ */
+export const JOB_WORKER_MODULE_OPTIONS = Symbol('JOB_WORKER_MODULE_OPTIONS');
 
 /**
  * The lifecycle holder. Named `JobWorkerOrchestrator` in the spec to avoid
@@ -221,6 +228,12 @@ export class JobWorkerOrchestrator implements OnModuleInit, OnModuleDestroy {
   ): void {
     const offenders: Array<{ handlerClass: string; pool: string }> = [];
     for (const entry of entries) {
+      // Framework-owned handlers (`@framework/*` job types) are allowed in
+      // reserved pools — that is in fact the entire point of the reserved
+      // `events_*` pools (ADR-022 + ADR-023). The reserved-pool guard
+      // exists to keep USER handlers out, not the framework's own
+      // bridge-delivery handler. BRIDGE-5 introduced this exemption.
+      if (entry.type.startsWith('@framework/')) continue;
       const declaredPool = entry.meta.pool ?? 'batch';
       const def = poolConfig.get(declaredPool);
       if (def?.reserved) {
