@@ -26,6 +26,7 @@ import { NestFactory } from '@nestjs/core';
 import { DatabaseModule } from '@shared/database/database.module';
 import { JobsDomainModule } from '@shared/subsystems/jobs/jobs-domain.module';
 import { JobWorkerModule } from '@shared/subsystems/jobs/job-worker.module';
+import { BRIDGE_RESERVED_POOLS } from '@shared/subsystems/bridge';
 
 const SHUTDOWN_TIMEOUT_MS = 30_000;
 
@@ -53,7 +54,7 @@ function parsePools(): string[] | undefined {
       mode: 'standalone',
       backend: 'drizzle',
       multiTenant: true,
-      pools: parsePools(),
+      pools: [...BRIDGE_RESERVED_POOLS, ...(parsePools() ?? [])],
       shutdownTimeoutMs: SHUTDOWN_TIMEOUT_MS,
     }),
   ],
