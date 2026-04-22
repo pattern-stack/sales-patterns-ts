@@ -1,3 +1,14 @@
+/**
+ * HAND-EXTENDED GENERATED FILE
+ *
+ * Codegen generates this module. Hand-added: `PipelineRepository` to the
+ * `exports` array so `CrmModule`'s `SyncCrmSchemaUseCase` factory can inject
+ * it via normal DI. The schema-sync port (`createPipelineSyncPort`) is a
+ * cross-module composition of service + repo that ADR-002's "only service is
+ * exported" rule does not anticipate.
+ *
+ * See: docs/hand-extended-generated-files.md
+ */
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@shared/database/database.module';
 
@@ -26,6 +37,8 @@ import { DeletePipelineUseCase } from './use-cases/delete-pipeline.use-case';
     UpdatePipelineUseCase,
     DeletePipelineUseCase,
   ],
-  exports: [PipelineService],  // Only service is exported (ADR-002)
+  // Repository is exported so CrmModule's SyncCrmSchemaUseCase can inject it
+  // via the createPipelineSyncPort composition. Service still exported per ADR-002.
+  exports: [PipelineService, PipelineRepository],
 })
 export class PipelinesModule {}
