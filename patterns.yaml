@@ -33,10 +33,10 @@ apps:
 #   #   vault: Development
 
 codegen:
-  # npm @pattern-stack/codegen@^0.3.0 is installed but its published dist
-  # did not ship bridge. Using local checkout until a republish lands.
-  # pts resolves 'engine' relative to its install dir, not cwd — use absolute path.
-  engine: /Users/dug/Projects/codegen-patterns
-  templates_dir: /Users/dug/Projects/codegen-patterns/templates
+  # Engine resolved from node_modules/@pattern-stack/codegen (^0.3.2).
+  # 0.3.2 fixed the runtimeRoot() resolver so `cdp subsystem install bridge`
+  # works from the npm install. Escape hatch below if local hacking needed:
+  # engine: /Users/dug/Projects/codegen-patterns
+  # templates_dir: /Users/dug/Projects/codegen-patterns/templates
   runtime: bun
   entities_dir: entities
