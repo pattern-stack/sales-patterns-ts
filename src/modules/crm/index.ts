@@ -10,8 +10,8 @@ export type {
   CrmEntityType,
   CrmAssociationType,
   CrmSyncCursor,
-} from './ports/crm-types';
-export { CanonicalStageState } from './ports/crm-types';
+} from '@integrations/ports/crm-types';
+export { CanonicalStageState } from '@integrations/ports/crm-types';
 
 export type {
   ICrmPort,
@@ -25,7 +25,7 @@ export type {
   BackfillFilters,
   BackfillOptions,
   CrmSyncConfig,
-} from './ports/crm.port';
+} from '@integrations/ports/crm.port';
 
 export type {
   CanonicalOpportunity,
@@ -37,7 +37,7 @@ export type {
   CanonicalRecordType,
   CrmFieldDescriptor,
   CrmPicklistValues,
-} from './models';
+} from '@integrations/canonical/crm';
 
 export {
   CRM_ENTITY_GRAPH,
@@ -59,7 +59,7 @@ export {
   SalesforceRateLimitError,
   SalesforceApiException,
   wrapJsforceError,
-} from './clients';
+} from '@integrations/adapters/crm';
 export type {
   SalesforceRestClientOptions,
   QueryOptions,
@@ -73,11 +73,11 @@ export type {
   SalesforceSaveResult,
   DescribeSObjectResult,
   DescribeGlobalResult,
-} from './clients';
+} from '@integrations/adapters/crm';
 
 // ── Auth (B3) ────────────────────────────────────────────────────
-export { StubAuthStrategy } from './auth';
-export type { StubAuthStrategyOptions } from './auth';
+export { StubAuthStrategy } from '@integrations/auth';
+export type { StubAuthStrategyOptions } from '@integrations/auth';
 
 // ── Salesforce adapter (B3) ──────────────────────────────────────
 export {
@@ -92,8 +92,8 @@ export {
   toCanonicalRecordTypes,
   suggestCanonicalState,
   SALESFORCE_CORE_FIELDS,
-} from './adapters';
-export type { SalesforceCrmAdapterOptions } from './adapters';
+} from '@integrations/adapters/crm';
+export type { SalesforceCrmAdapterOptions } from '@integrations/adapters/crm';
 
 // ── Sync use case + deps (B4) ────────────────────────────────────
 export {
@@ -121,7 +121,7 @@ export {
   StubSyncSubscriptionStore,
   type ISyncSubscriptionStore,
 } from './subscriptions';
-export { withAuthRetry } from './auth/with-auth-retry';
+export { withAuthRetry } from '@subsystems/auth';
 export { topologicalSort } from './graph/topological-sort';
 
 // ── Write use case + loopback (B5) ───────────────────────────────

@@ -1,4 +1,4 @@
-import type { CrmEntityType, CrmSyncCursor } from '../ports/crm-types';
+import type { CrmEntityType, CrmSyncCursor } from '@integrations/ports/crm-types';
 
 /**
  * Compound cursor persistence per integration × entity type.

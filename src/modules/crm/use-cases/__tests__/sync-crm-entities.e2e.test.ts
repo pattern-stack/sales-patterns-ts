@@ -35,11 +35,11 @@ import { FieldValueRepository } from '@modules/field_values/field_value.reposito
 import { FieldValueService } from '@modules/field_values/field_value.service';
 import { OpportunityContactRepository } from '@modules/opportunity_contacts/opportunity_contact.repository';
 import { OpportunityContactService } from '@modules/opportunity_contacts/opportunity_contact.service';
-import { SalesforceCrmAdapter } from '../../adapters';
-import type { ConnectionFactory } from '../../clients';
+import { SalesforceCrmAdapter } from '@integrations/adapters/crm';
+import type { ConnectionFactory } from '@integrations/adapters/crm';
 import { StubLoopbackFingerprintStore, fingerprintFields } from '../../loopback';
 import { StubSyncSubscriptionStore } from '../../subscriptions';
-import type { IAuthStrategy } from '../../ports/crm.port';
+import type { IAuthStrategy } from '@integrations/ports/crm.port';
 import { SyncCrmEntitiesUseCase } from '../sync-crm-entities.use-case';
 import {
   createAccountSyncPort,

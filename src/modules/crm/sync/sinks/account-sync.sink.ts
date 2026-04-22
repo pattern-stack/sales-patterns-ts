@@ -7,7 +7,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { DRIZZLE, type DrizzleDB } from "@shared/database/database.module";
 import type { DrizzleTx } from "@shared/types/drizzle";
 import type { ISyncSink } from "@subsystems/sync";
-import type { CanonicalAccount } from "../../models/canonical-account";
+import type { CanonicalAccount } from '@integrations/canonical/crm/canonical-account';
 
 @Injectable()
 export class AccountSyncSink implements ISyncSink<CanonicalAccount> {

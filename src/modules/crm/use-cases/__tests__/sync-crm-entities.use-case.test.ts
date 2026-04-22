@@ -4,7 +4,7 @@ import type {
   CanonicalAssociation,
   CanonicalContact,
   CanonicalOpportunity,
-} from '../../models';
+} from '@integrations/canonical/crm';
 import type {
   BackfillFilters,
   BackfillOptions,
@@ -14,12 +14,12 @@ import type {
   IAuthStrategy,
   ICrmPort,
   SyncResult,
-} from '../../ports/crm.port';
+} from '@integrations/ports/crm.port';
 import type {
   CrmAssociationType,
   CrmEntityType,
   CrmSyncCursor,
-} from '../../ports/crm-types';
+} from '@integrations/ports/crm-types';
 import { StubSyncSubscriptionStore } from '../../subscriptions';
 import {
   type AccountSyncPort,

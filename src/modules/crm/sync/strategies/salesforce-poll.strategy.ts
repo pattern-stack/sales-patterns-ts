@@ -1,13 +1,13 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { SalesforceCrmAdapter } from "../../adapters/salesforce-crm.adapter";
-import { withAuthRetry } from "../../auth/with-auth-retry";
-import type { IAuthStrategy } from "../../ports/crm.port";
-import type { CrmEntityType, CrmSyncCursor } from "../../ports/crm-types";
+import { SalesforceCrmAdapter } from "@integrations/adapters/crm/salesforce/salesforce-crm.adapter";
+import { withAuthRetry } from "@subsystems/auth";
+import type { IAuthStrategy } from '@integrations/ports/crm.port';
+import type { CrmEntityType, CrmSyncCursor } from '@integrations/ports/crm-types';
 import type {
 	CanonicalAccount,
 	CanonicalContact,
 	CanonicalOpportunity,
-} from "../../models";
+} from '@integrations/canonical/crm';
 import { CRM_AUTH_STRATEGY } from "../../wiring/constants";
 import { CrmPollStrategyBase } from "./crm-poll-strategy.base";
 

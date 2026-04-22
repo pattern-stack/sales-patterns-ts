@@ -1,6 +1,6 @@
-import { withAuthRetry } from '../auth/with-auth-retry';
-import type { IAuthStrategy, ICrmPort } from '../ports/crm.port';
-import type { CrmEntityType } from '../ports/crm-types';
+import { withAuthRetry } from '@subsystems/auth';
+import type { IAuthStrategy, ICrmPort } from '@integrations/ports/crm.port';
+import type { CrmEntityType } from '@integrations/ports/crm-types';
 import {
   descriptorToFieldDefinition,
   type FieldDefinitionSyncPort,

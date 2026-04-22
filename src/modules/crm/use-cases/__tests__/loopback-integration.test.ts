@@ -6,8 +6,8 @@ import type {
   IAuthStrategy,
   ICrmPort,
   SyncResult,
-} from '../../ports/crm.port';
-import type { CrmEntityType, CrmSyncCursor } from '../../ports/crm-types';
+} from '@integrations/ports/crm.port';
+import type { CrmEntityType, CrmSyncCursor } from '@integrations/ports/crm-types';
 import { StubLoopbackFingerprintStore } from '../../loopback';
 import { StubSyncSubscriptionStore } from '../../subscriptions';
 import { SyncCrmEntitiesUseCase } from '../sync-crm-entities.use-case';

@@ -13,7 +13,8 @@
       "@shared/*": ["./src/shared/*"],
       "@modules/*": ["./src/modules/*"],
       "@generated/*": ["./src/generated/*"],
-      "@subsystems/*": ["./src/subsystems/*"]
+      "@subsystems/*": ["./src/subsystems/*"],
+      "@integrations/*": ["./src/integrations/*"]
     },
     "types": ["node", "bun"]
   },

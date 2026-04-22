@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { CRM_ADAPTER_DOMAINS } from "../../constants/adapter-domains";
-import type { ICrmPort } from "../../ports/crm.port";
+import type { ICrmPort } from '@integrations/ports/crm.port';
 
 // ── helpers ──────────────────────────────────────────────────────
 

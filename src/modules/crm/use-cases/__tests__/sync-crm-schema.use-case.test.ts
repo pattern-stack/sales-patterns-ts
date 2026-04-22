@@ -1,5 +1,5 @@
 import { describe, expect, it, mock } from 'bun:test';
-import type { CrmCredentials, IAuthStrategy, ICrmPort } from '../../ports/crm.port';
+import type { CrmCredentials, IAuthStrategy, ICrmPort } from '@integrations/ports/crm.port';
 import {
   descriptorToFieldDefinition,
   mapFieldDataType,

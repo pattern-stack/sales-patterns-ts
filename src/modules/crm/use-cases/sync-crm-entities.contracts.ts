@@ -3,8 +3,8 @@ import type {
   CanonicalAssociation,
   CanonicalContact,
   CanonicalOpportunity,
-} from '../models';
-import type { CrmEntityType } from '../ports/crm-types';
+} from '@integrations/canonical/crm';
+import type { CrmEntityType } from '@integrations/ports/crm-types';
 
 /**
  * Port shapes consumed by SyncCrmEntitiesUseCase.

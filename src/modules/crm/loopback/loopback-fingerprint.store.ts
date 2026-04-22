@@ -1,4 +1,4 @@
-import type { CrmEntityType } from '../ports/crm-types';
+import type { CrmEntityType } from '@integrations/ports/crm-types';
 
 /**
  * Loopback prevention cache — outbound fingerprints stored with a short TTL.

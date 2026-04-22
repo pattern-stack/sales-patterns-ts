@@ -1,7 +1,7 @@
 import { describe, expect, it, mock } from 'bun:test';
-import { SalesforceSessionExpiredError } from '../../clients';
-import type { IAuthStrategy } from '../../ports/crm.port';
-import { withAuthRetry } from '../../auth/with-auth-retry';
+import { SalesforceSessionExpiredError } from '@integrations/adapters/crm';
+import type { IAuthStrategy } from '@integrations/ports/crm.port';
+import { withAuthRetry } from '@subsystems/auth';
 
 describe('withAuthRetry', () => {
   it('runs op once when no session error', async () => {

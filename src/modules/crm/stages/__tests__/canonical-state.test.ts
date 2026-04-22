@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { CanonicalStageState } from "../../ports/crm-types";
-import { suggestCanonicalState } from "../canonical-state";
+import { CanonicalStageState } from '@integrations/ports/crm-types';
+import { suggestCanonicalState } from "@integrations/canonical/crm/canonical-state";
 
 describe("suggestCanonicalState", () => {
 	// ── closed short-circuits ──────────────────────────────────────────────────

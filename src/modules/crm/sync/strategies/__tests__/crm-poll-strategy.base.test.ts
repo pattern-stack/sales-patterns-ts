@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
 import type { SyncSubscription } from "@modules/sync_subscriptions/sync_subscription.entity";
-import type { CrmSyncCursor } from "../../../ports/crm-types";
+import type { CrmSyncCursor } from '@integrations/ports/crm-types';
 import {
 	CrmPollStrategyBase,
 	type SyncCapableAdapter,

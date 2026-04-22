@@ -20,7 +20,7 @@ import type {
   OpportunityWriteInput,
   TransactionRunner,
 } from '../use-cases/sync-crm-entities.contracts';
-import type { CrmEntityType } from '../ports/crm-types';
+import type { CrmEntityType } from '@integrations/ports/crm-types';
 
 /**
  * Wiring adapters — real codegen-generated services → B4/B5/B6 SyncPort

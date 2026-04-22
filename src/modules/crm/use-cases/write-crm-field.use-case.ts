@@ -1,7 +1,7 @@
-import { withAuthRetry } from '../auth/with-auth-retry';
+import { withAuthRetry } from '@subsystems/auth';
 import { fingerprintFields, type ILoopbackFingerprintStore } from '../loopback';
-import type { IAuthStrategy, ICrmPort } from '../ports/crm.port';
-import type { CrmEntityType } from '../ports/crm-types';
+import type { IAuthStrategy, ICrmPort } from '@integrations/ports/crm.port';
+import type { CrmEntityType } from '@integrations/ports/crm-types';
 
 /**
  * Outbound CRM writes + loopback fingerprint recording (spec Layer 3 write path).

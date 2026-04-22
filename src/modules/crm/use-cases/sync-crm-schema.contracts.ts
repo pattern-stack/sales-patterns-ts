@@ -4,9 +4,9 @@ import type {
   CanonicalStage,
   CrmFieldDescriptor,
   CrmPicklistValues,
-} from '../models';
-import type { CrmEntityType } from '../ports/crm-types';
-import { suggestCanonicalState } from '../adapters';
+} from '@integrations/canonical/crm';
+import type { CrmEntityType } from '@integrations/ports/crm-types';
+import { suggestCanonicalState } from '@integrations/adapters/crm';
 
 /**
  * Narrow ports SyncCrmSchemaUseCase composes. B7 adapts from the real

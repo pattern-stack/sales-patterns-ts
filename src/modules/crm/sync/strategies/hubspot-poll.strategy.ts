@@ -1,14 +1,14 @@
 import { IntegrationService } from "@modules/integrations/integration.service";
 import { Inject, Injectable } from "@nestjs/common";
-import { HubSpotCrmAdapter } from "../../adapters/hubspot-crm.adapter";
-import { HubSpotAuthStrategy } from "../../auth/hubspot-auth.strategy";
-import { withAuthRetry } from "../../auth/with-auth-retry";
+import { HubSpotCrmAdapter } from "@integrations/adapters/crm/hubspot/hubspot-crm.adapter";
+import { HubSpotAuthStrategy } from "@integrations/adapters/crm/hubspot/auth/hubspot-auth.strategy";
+import { withAuthRetry } from "@subsystems/auth";
 import type {
 	CanonicalAccount,
 	CanonicalContact,
 	CanonicalOpportunity,
-} from "../../models";
-import type { CrmEntityType, CrmSyncCursor } from "../../ports/crm-types";
+} from '@integrations/canonical/crm';
+import type { CrmEntityType, CrmSyncCursor } from '@integrations/ports/crm-types';
 import { CrmPollStrategyBase } from "./crm-poll-strategy.base";
 
 /**

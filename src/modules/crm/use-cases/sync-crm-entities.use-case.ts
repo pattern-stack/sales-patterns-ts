@@ -1,4 +1,4 @@
-import { withAuthRetry } from '../auth/with-auth-retry';
+import { withAuthRetry } from '@subsystems/auth';
 import {
   CRM_ENTITY_GRAPH,
   type CrmEntityGraph,
@@ -8,13 +8,13 @@ import type {
   CanonicalAccount,
   CanonicalContact,
   CanonicalOpportunity,
-} from '../models';
+} from '@integrations/canonical/crm';
 import type {
   CanonicalCrmRecordFor,
   ICrmPort,
   IAuthStrategy,
-} from '../ports/crm.port';
-import type { CrmEntityType, CrmSyncCursor } from '../ports/crm-types';
+} from '@integrations/ports/crm.port';
+import type { CrmEntityType, CrmSyncCursor } from '@integrations/ports/crm-types';
 import type { ISyncSubscriptionStore } from '../subscriptions';
 import type { ILoopbackFingerprintStore } from '../loopback';
 import { isOwnEcho } from './write-crm-field.use-case';

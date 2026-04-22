@@ -1,4 +1,4 @@
-import { SalesforceSessionExpiredError } from '@modules/crm/clients';
+import { SalesforceSessionExpiredError } from '@integrations/adapters/crm';
 import type { CrmCredentials, IAuthStrategy } from '../protocols/auth-strategy';
 
 /**

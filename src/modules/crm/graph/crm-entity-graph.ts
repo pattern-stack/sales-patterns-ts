@@ -1,4 +1,4 @@
-import type { CrmAssociationType, CrmEntityType } from '../ports/crm-types';
+import type { CrmAssociationType, CrmEntityType } from '@integrations/ports/crm-types';
 
 /**
  * Domain-owned entity relationship graph (ADR-3).

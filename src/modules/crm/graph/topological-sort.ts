@@ -1,4 +1,4 @@
-import type { CrmEntityType } from '../ports/crm-types';
+import type { CrmEntityType } from '@integrations/ports/crm-types';
 import type { CrmEntityGraph } from './crm-entity-graph';
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
 import type { SyncSubscription } from "@modules/sync_subscriptions/sync_subscription.entity";
-import type { CrmCredentials } from "../../../ports/crm.port";
+import type { CrmCredentials } from '@integrations/ports/crm.port';
 import {
 	HubSpotCompanyPollStrategy,
 	HubSpotContactPollStrategy,

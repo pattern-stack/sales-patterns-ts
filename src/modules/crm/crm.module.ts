@@ -33,42 +33,44 @@ import { DRIZZLE } from "@shared/constants/tokens";
 import { DatabaseModule } from "@shared/database/database.module";
 import type { DrizzleClient } from "@shared/types/drizzle";
 
-import { SalesforceCrmAdapter } from "./adapters";
-import { HubSpotCrmAdapter } from "./adapters/hubspot-crm.adapter";
-import { StubAuthStrategy } from "./auth";
-import { HubSpotAuthStrategy } from "./auth/hubspot-auth.strategy";
+import { SalesforceCrmAdapter } from "@integrations/adapters/crm";
+import { HubSpotCrmAdapter } from "@integrations/adapters/crm/hubspot/hubspot-crm.adapter";
+import { StubAuthStrategy } from "@integrations/auth/stub/stub-auth.strategy";
+import {
+	InMemoryOAuthStateStore,
+	OAUTH_STATE_STORE,
+} from "@integrations/auth/shared/oauth-state.store";
+import { HubSpotAuthStrategy } from "@integrations/adapters/crm/hubspot/auth/hubspot-auth.strategy";
 import {
 	DEFAULT_HUBSPOT_SCOPES,
 	HUBSPOT_OAUTH_CONFIG,
 	type HubSpotOAuthConfig,
-} from "./auth/hubspot-oauth-config";
+} from "@integrations/adapters/crm/hubspot/auth/hubspot-oauth-config";
+import { SalesforceOAuthController } from "@integrations/adapters/crm/salesforce/auth/salesforce-oauth.controller";
 import {
 	CRM_OAUTH_SUCCESS_REDIRECT,
-	InMemoryOAuthStateStore,
-	OAUTH_STATE_STORE,
 	SALESFORCE_OAUTH_REDIRECT,
-	SalesforceOAuthController,
 	type SalesforceOAuthRedirects,
 	SalesforceOAuthUseCase,
-} from "./auth/oauth";
-import { HubSpotOAuthController } from "./auth/oauth/hubspot-oauth.controller";
+} from "@integrations/adapters/crm/salesforce/auth/salesforce-oauth.use-case";
+import { HubSpotOAuthController } from "@integrations/adapters/crm/hubspot/auth/hubspot-oauth.controller";
 import {
 	HUBSPOT_OAUTH_SUCCESS_REDIRECT,
 	type HubSpotOAuthRedirects,
 	HubSpotOAuthUseCase,
-} from "./auth/oauth/hubspot-oauth.use-case";
-import { SalesforceAuthStrategy } from "./auth/salesforce-auth.strategy";
+} from "@integrations/adapters/crm/hubspot/auth/hubspot-oauth.use-case";
+import { SalesforceAuthStrategy } from "@integrations/adapters/crm/salesforce/auth/salesforce-auth.strategy";
 import {
 	loadSalesforceOAuthConfigFromEnv,
 	SALESFORCE_OAUTH_CONFIG,
 	type SalesforceOAuthConfig,
-} from "./auth/salesforce-oauth-config";
+} from "@integrations/adapters/crm/salesforce/auth/salesforce-oauth-config";
 import {
 	CRM_ADAPTER_DOMAINS,
 	type CrmAdapterDomain,
 } from "./constants/adapter-domains";
 import { StubLoopbackFingerprintStore } from "./loopback";
-import type { IAuthStrategy, ICrmPort } from "./ports/crm.port";
+import type { IAuthStrategy, ICrmPort } from "@integrations/ports/crm.port";
 import { StubSyncSubscriptionStore } from "./subscriptions";
 import { TypedEventBus, TYPED_EVENT_BUS } from "@shared/subsystems/events";
 import { SyncCrmEntitiesUseCase } from "./use-cases/sync-crm-entities.use-case";

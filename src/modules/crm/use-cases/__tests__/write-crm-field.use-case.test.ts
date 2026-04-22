@@ -3,9 +3,9 @@ import {
   StubLoopbackFingerprintStore,
   fingerprintFields,
 } from '../../loopback';
-import type { CrmCredentials, ICrmPort, IAuthStrategy } from '../../ports/crm.port';
+import type { CrmCredentials, ICrmPort, IAuthStrategy } from '@integrations/ports/crm.port';
 import { WriteCrmFieldUseCase, isOwnEcho } from '../write-crm-field.use-case';
-import { SalesforceSessionExpiredError } from '../../clients';
+import { SalesforceSessionExpiredError } from '@integrations/adapters/crm';
 
 const CREDS: CrmCredentials = { accessToken: 'tok', instanceUrl: 'url' };
 
