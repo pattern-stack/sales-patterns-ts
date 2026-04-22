@@ -33,8 +33,7 @@ apps:
 #   #   vault: Development
 
 codegen:
-  # Engine resolved from node_modules/@pattern-stack/codegen (^0.3.2).
-  # 0.3.2 fixed the runtimeRoot() resolver so `cdp subsystem install bridge`
+  # Engine resolved from node_modules/@pattern-stack/codegen (^0.4.2).
   # works from the npm install. Escape hatch below if local hacking needed:
   # engine: /Users/dug/Projects/codegen-patterns
   # templates_dir: /Users/dug/Projects/codegen-patterns/templates
