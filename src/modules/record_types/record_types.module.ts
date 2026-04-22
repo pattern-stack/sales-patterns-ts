@@ -1,3 +1,16 @@
+/**
+ * HAND-EXTENDED GENERATED FILE
+ *
+ * Codegen generates this module. Hand-added:
+ *  - `RecordTypeRepository` in the `exports` array so `CrmModule`'s
+ *    `SyncCrmSchemaUseCase` factory can inject it via normal DI. The
+ *    schema-sync port (`createRecordTypeSyncPort`) is a cross-module
+ *    composition of service + repo that ADR-002's "only service is
+ *    exported" rule does not anticipate.
+ *  - OPENAPI-2: `OnModuleInit` + `registerSchema()` for Create/Update/Output DTOs.
+ *
+ * See: docs/hand-extended-generated-files.md
+ */
 import { Inject, Module, type OnModuleInit } from '@nestjs/common';
 import { OPENAPI_REGISTRY, type OpenApiRegistry } from '@shared/openapi';
 import { DatabaseModule } from '@shared/database/database.module';
@@ -31,7 +44,9 @@ import { DeleteRecordTypeUseCase } from './use-cases/delete-record_type.use-case
     UpdateRecordTypeUseCase,
     DeleteRecordTypeUseCase,
   ],
-  exports: [RecordTypeService],  // Only service is exported (ADR-002)
+  // Repository is exported so CrmModule's SyncCrmSchemaUseCase can inject it
+  // via the createRecordTypeSyncPort composition. Service still exported per ADR-002.
+  exports: [RecordTypeService, RecordTypeRepository],
 })
 export class RecordTypesModule implements OnModuleInit {
   // OPENAPI-2: register this entity's Zod schemas with the shared
