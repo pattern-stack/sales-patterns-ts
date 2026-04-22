@@ -8,7 +8,7 @@ import type { CanonicalAssociation } from '@integrations/canonical/crm';
 import type {
   CanonicalPipeline,
   CanonicalRecordType,
-  CanonicalStage,
+  CanonicalDealStage,
   CrmFieldDescriptor,
   CrmPicklistValues,
 } from '@integrations/canonical/crm';
@@ -31,7 +31,7 @@ import type {
 import type { CrmObjectMapping } from '@modules/crm/graph/crm-entity-graph';
 import {
   SALESFORCE_CORE_FIELDS,
-  suggestCanonicalState,
+  suggestDealState,
   toCanonicalAccount,
   toCanonicalContact,
   toCanonicalOpportunity,
@@ -278,12 +278,12 @@ export class SalesforceCrmAdapter implements ICrmPort {
   async describeStages(
     credentials: CrmCredentials,
     _pipelineExternalId?: string,
-  ): Promise<CanonicalStage[]> {
+  ): Promise<CanonicalDealStage[]> {
     return this.withSfdc(credentials, async (sfdc) => {
       const rest = this.restClient(sfdc);
       const soql =
         'SELECT Id, MasterLabel, SortOrder, IsClosed, IsWon, DefaultProbability FROM OpportunityStage ORDER BY SortOrder ASC';
-      const stages: CanonicalStage[] = [];
+      const stages: CanonicalDealStage[] = [];
       for await (const batch of rest.query(soql)) {
         for (const record of batch) {
           const name = String(record.MasterLabel ?? '');
@@ -292,7 +292,7 @@ export class SalesforceCrmAdapter implements ICrmPort {
           stages.push({
             externalId: String(record.Id ?? name),
             name,
-            canonicalState: suggestCanonicalState(name, isClosed, isWon),
+            dealState: suggestDealState(name, isClosed, isWon),
             pipelineExternalId: 'default',
             displayOrder: Number(record.SortOrder ?? 0),
             isClosed,

@@ -1,7 +1,6 @@
 import { describe, expect, it, mock } from 'bun:test';
 import type { Connection } from '@jsforce/jsforce-node';
 import { SalesforceCrmAdapter } from '../salesforce-crm.adapter';
-import { StubAuthStrategy } from '@integrations/auth';
 import type { CrmCredentials, IAuthStrategy } from '@integrations/ports/crm.port';
 
 function makeQueryBuilder(records: unknown[]) {
@@ -198,8 +197,8 @@ describe('SalesforceCrmAdapter', () => {
     });
     const stages = await adapter.describeStages(CREDS);
     expect(stages).toHaveLength(2);
-    expect(stages[0]?.canonicalState).toBe('qualifying');
-    expect(stages[1]?.canonicalState).toBe('closed_won');
+    expect(stages[0]?.dealState).toBe('qualifying');
+    expect(stages[1]?.dealState).toBe('closed_won');
     expect(stages[1]?.probability).toBe(100);
   });
 
@@ -263,36 +262,3 @@ describe('SalesforceCrmAdapter', () => {
   });
 });
 
-describe('StubAuthStrategy', () => {
-  it('returns credentials from env', async () => {
-    const strategy = new StubAuthStrategy({
-      env: {
-        SALESFORCE_ACCESS_TOKEN: 'tok',
-        SALESFORCE_INSTANCE_URL: 'https://ex.salesforce.com',
-        SALESFORCE_API_VERSION: '58.0',
-      },
-    });
-    const creds = await strategy.resolve('integration-1');
-    expect(creds.accessToken).toBe('tok');
-    expect(creds.instanceUrl).toBe('https://ex.salesforce.com');
-    expect(creds.apiVersion).toBe('58.0');
-  });
-
-  it('throws when required env vars are missing', async () => {
-    const strategy = new StubAuthStrategy({ env: {} });
-    await expect(strategy.resolve('x')).rejects.toThrow(
-      /SALESFORCE_ACCESS_TOKEN/,
-    );
-  });
-
-  it('defaults apiVersion when not provided', async () => {
-    const strategy = new StubAuthStrategy({
-      env: {
-        SALESFORCE_ACCESS_TOKEN: 'tok',
-        SALESFORCE_INSTANCE_URL: 'https://ex.salesforce.com',
-      },
-    });
-    const creds = await strategy.resolve('x');
-    expect(creds.apiVersion).toBe('60.0');
-  });
-});

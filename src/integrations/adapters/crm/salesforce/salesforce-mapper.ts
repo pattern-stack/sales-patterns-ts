@@ -189,11 +189,11 @@ export function toCrmPicklistValues(
 }
 
 /**
- * Provider-neutral stage heuristic; now lives in `../stages/canonical-state`.
+ * Provider-neutral stage heuristic; now lives in `../stages/canonical-deal-state`.
  * Re-exported here for back-compat — new importers should reach directly
  * into the stages module.
  */
-export { suggestCanonicalState } from '@integrations/canonical/crm/canonical-state';
+export { suggestDealState } from '@integrations/canonical/crm/suggest-deal-state';
 
 /** Helper: returns core SOQL field projection for an entity type. */
 export { SALESFORCE_CORE_FIELDS };

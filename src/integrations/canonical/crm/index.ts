@@ -4,8 +4,8 @@ export type { CanonicalAccount } from './canonical-account';
 export type { CanonicalAssociation } from './canonical-association';
 export type {
   CanonicalPipeline,
-  CanonicalStage,
+  CanonicalDealStage,
   CanonicalRecordType,
   CrmFieldDescriptor,
   CrmPicklistValues,
-} from './canonical-stage';
+} from './canonical-deal-stage';

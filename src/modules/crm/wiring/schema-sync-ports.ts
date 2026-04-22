@@ -93,7 +93,7 @@ export function createStageSyncPort(
         pipelineId: input.pipelineId,
         externalId: input.externalId,
         name: input.name,
-        canonicalState: input.canonicalState,
+        canonicalState: input.dealState,
         displayOrder: input.displayOrder,
         isClosed: input.isClosed,
         isWon: input.isWon,

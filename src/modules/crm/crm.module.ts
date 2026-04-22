@@ -35,7 +35,6 @@ import type { DrizzleClient } from "@shared/types/drizzle";
 
 import { SalesforceCrmAdapter } from "@integrations/adapters/crm";
 import { HubSpotCrmAdapter } from "@integrations/adapters/crm/hubspot/hubspot-crm.adapter";
-import { StubAuthStrategy } from "@integrations/auth/stub/stub-auth.strategy";
 import {
 	InMemoryOAuthStateStore,
 	OAUTH_STATE_STORE,
@@ -167,25 +166,18 @@ import {
 					process.env.CRM_OAUTH_SUCCESS_REDIRECT ?? "/integrations",
 			}),
 		},
-		// Single source of truth for the auth-strategy choice. Real strategy when
-		// SFDC creds are present; StubAuthStrategy when they're not (dev/test).
-		// Documented in CLAUDE.md "CRM Sync Engine v2 — What's Stubbed".
 		{
 			provide: CRM_AUTH_STRATEGY,
 			useFactory: (
 				integrationService: IntegrationService,
 				refreshUseCase: RefreshIntegrationUseCase,
 				config: SalesforceOAuthConfig,
-			): IAuthStrategy => {
-				if (!isRealAuthConfigured()) {
-					return new StubAuthStrategy();
-				}
-				return new SalesforceAuthStrategy({
+			): IAuthStrategy =>
+				new SalesforceAuthStrategy({
 					integrationService,
 					refreshUseCase,
 					config,
-				});
-			},
+				}),
 			inject: [
 				IntegrationService,
 				RefreshIntegrationUseCase,
@@ -472,8 +464,3 @@ function parseFlag(value: string | undefined, defaultValue: boolean): boolean {
 	return value === "true" || value === "1";
 }
 
-function isRealAuthConfigured(): boolean {
-	return Boolean(
-		process.env.SALESFORCE_CLIENT_ID && process.env.SALESFORCE_CLIENT_SECRET,
-	);
-}

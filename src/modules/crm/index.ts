@@ -11,7 +11,7 @@ export type {
   CrmAssociationType,
   CrmSyncCursor,
 } from '@integrations/ports/crm-types';
-export { CanonicalStageState } from '@integrations/ports/crm-types';
+export { DealState } from '@domain/crm/deal-state';
 
 export type {
   ICrmPort,
@@ -33,7 +33,7 @@ export type {
   CanonicalAccount,
   CanonicalAssociation,
   CanonicalPipeline,
-  CanonicalStage,
+  CanonicalDealStage,
   CanonicalRecordType,
   CrmFieldDescriptor,
   CrmPicklistValues,
@@ -76,8 +76,6 @@ export type {
 } from '@integrations/adapters/crm';
 
 // ── Auth (B3) ────────────────────────────────────────────────────
-export { StubAuthStrategy } from '@integrations/auth';
-export type { StubAuthStrategyOptions } from '@integrations/auth';
 
 // ── Salesforce adapter (B3) ──────────────────────────────────────
 export {
@@ -90,7 +88,7 @@ export {
   toCrmFieldDescriptor,
   toCrmPicklistValues,
   toCanonicalRecordTypes,
-  suggestCanonicalState,
+  suggestDealState,
   SALESFORCE_CORE_FIELDS,
 } from '@integrations/adapters/crm';
 export type { SalesforceCrmAdapterOptions } from '@integrations/adapters/crm';

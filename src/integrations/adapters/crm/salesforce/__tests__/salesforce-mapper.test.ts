@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { SalesforceRecord } from '@integrations/adapters/crm';
 import {
-  suggestCanonicalState,
+  suggestDealState,
   toCanonicalAccount,
   toCanonicalContact,
   toCanonicalOpportunity,
@@ -9,7 +9,7 @@ import {
   toCrmFieldDescriptor,
   toCrmPicklistValues,
 } from '../salesforce-mapper';
-import { CanonicalStageState } from '@integrations/ports/crm-types';
+import { DealState } from '@domain/crm/deal-state';
 
 const oppRecord: SalesforceRecord = {
   attributes: { type: 'Opportunity', url: '/services/data/v60.0/sobjects/Opportunity/006xx' },
@@ -149,25 +149,25 @@ describe('salesforce-mapper', () => {
 
   describe('suggestCanonicalState', () => {
     it('maps closed-won and closed-lost via flags', () => {
-      expect(suggestCanonicalState('Closed Won', true, true)).toBe(
-        CanonicalStageState.ClosedWon,
+      expect(suggestDealState('Closed Won', true, true)).toBe(
+        DealState.ClosedWon,
       );
-      expect(suggestCanonicalState('Closed Lost', true, false)).toBe(
-        CanonicalStageState.ClosedLost,
+      expect(suggestDealState('Closed Lost', true, false)).toBe(
+        DealState.ClosedLost,
       );
     });
     it('classifies common stage names', () => {
-      expect(suggestCanonicalState('Prospecting', false, false)).toBe(
-        CanonicalStageState.Qualifying,
+      expect(suggestDealState('Prospecting', false, false)).toBe(
+        DealState.Qualifying,
       );
-      expect(suggestCanonicalState('Proposal/Price Quote', false, false)).toBe(
-        CanonicalStageState.Proposing,
+      expect(suggestDealState('Proposal/Price Quote', false, false)).toBe(
+        DealState.Proposing,
       );
-      expect(suggestCanonicalState('Negotiation/Review', false, false)).toBe(
-        CanonicalStageState.Negotiating,
+      expect(suggestDealState('Negotiation/Review', false, false)).toBe(
+        DealState.Negotiating,
       );
-      expect(suggestCanonicalState('Demo Scheduled', false, false)).toBe(
-        CanonicalStageState.Developing,
+      expect(suggestDealState('Demo Scheduled', false, false)).toBe(
+        DealState.Developing,
       );
     });
   });

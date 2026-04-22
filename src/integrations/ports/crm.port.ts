@@ -6,10 +6,10 @@ import type {
 import type { CanonicalAssociation } from '@integrations/canonical/crm/canonical-association';
 import type {
 	CanonicalRecordType,
-	CanonicalStage,
+	CanonicalDealStage,
 	CrmFieldDescriptor,
 	CrmPicklistValues,
-} from '@integrations/canonical/crm/canonical-stage';
+} from '@integrations/canonical/crm/canonical-deal-stage';
 import type {
 	CrmAssociationType,
 	CrmEntityType,
@@ -49,7 +49,7 @@ export interface AuthResolveOptions {
  * and retries. The adapter is stateless — all token lifecycle lives behind
  * this interface.
  *
- * B3 ships a `StubAuthStrategy` reading from env. The real
+ * The
  * `SalesforceAuthStrategy` (reads integrations row, hits SFDC token endpoint,
  * persists refreshed tokens) lands in Stack D alongside the integrations
  * entity.
@@ -200,7 +200,7 @@ export interface ICrmPort {
 	describeStages(
 		credentials: CrmCredentials,
 		pipelineExternalId?: string,
-	): Promise<CanonicalStage[]>;
+	): Promise<CanonicalDealStage[]>;
 
 	describeRecordTypes(
 		credentials: CrmCredentials,

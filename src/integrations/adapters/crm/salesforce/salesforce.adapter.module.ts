@@ -20,7 +20,6 @@ import {
   InMemoryOAuthStateStore,
   OAUTH_STATE_STORE,
 } from '@integrations/auth/shared/oauth-state.store';
-import { StubAuthStrategy } from '@integrations/auth/stub/stub-auth.strategy';
 import type { IAuthStrategy } from '@integrations/ports/crm.port';
 
 import { SalesforceCrmAdapter } from './salesforce-crm.adapter';
@@ -40,30 +39,13 @@ import {
 
 export const SALESFORCE_AUTH_STRATEGY = Symbol.for('SALESFORCE_AUTH_STRATEGY');
 
-function isRealAuthConfigured(): boolean {
-  return Boolean(
-    process.env.SALESFORCE_CLIENT_ID && process.env.SALESFORCE_CLIENT_SECRET,
-  );
-}
-
 @Module({
   imports: [IntegrationsModule],
   controllers: [SalesforceOAuthController],
   providers: [
     {
       provide: SALESFORCE_OAUTH_CONFIG,
-      useFactory: (): SalesforceOAuthConfig => {
-        if (!isRealAuthConfigured()) {
-          return {
-            clientId: 'dev-placeholder',
-            clientSecret: 'dev-placeholder',
-            authDomain:
-              process.env.SALESFORCE_AUTH_DOMAIN ?? 'login.salesforce.com',
-            apiVersion: process.env.SALESFORCE_API_VERSION ?? '60.0',
-          };
-        }
-        return loadSalesforceOAuthConfigFromEnv();
-      },
+      useFactory: (): SalesforceOAuthConfig => loadSalesforceOAuthConfigFromEnv(),
     },
     {
       provide: SALESFORCE_OAUTH_REDIRECT,
@@ -85,16 +67,12 @@ function isRealAuthConfigured(): boolean {
         integrationService: IntegrationService,
         refreshUseCase: RefreshIntegrationUseCase,
         config: SalesforceOAuthConfig,
-      ): IAuthStrategy => {
-        if (!isRealAuthConfigured()) {
-          return new StubAuthStrategy();
-        }
-        return new SalesforceAuthStrategy({
+      ): IAuthStrategy =>
+        new SalesforceAuthStrategy({
           integrationService,
           refreshUseCase,
           config,
-        });
-      },
+        }),
       inject: [
         IntegrationService,
         RefreshIntegrationUseCase,

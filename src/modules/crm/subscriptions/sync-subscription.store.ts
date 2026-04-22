@@ -5,7 +5,7 @@ import type { CrmEntityType, CrmSyncCursor } from '@integrations/ports/crm-types
  *
  * Real persistence lands in Stack D (task #22) alongside the integrations
  * entity. The stub keeps B4/B7/B8 unblocked — Map-based in-memory storage,
- * swappable via DI. Same pattern as StubAuthStrategy.
+ * swappable via DI.
  */
 export interface ISyncSubscriptionStore {
   get(

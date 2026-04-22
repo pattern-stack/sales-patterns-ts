@@ -12,7 +12,7 @@ export {
   toCrmFieldDescriptor,
   toCrmPicklistValues,
   toCanonicalRecordTypes,
-  suggestCanonicalState,
+  suggestDealState,
   SALESFORCE_CORE_FIELDS,
 } from './salesforce/salesforce-mapper';
 

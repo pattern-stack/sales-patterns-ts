@@ -181,7 +181,7 @@ export class SyncCrmSchemaUseCase {
         pipelineId: pipeline.id,
         externalId: stage.externalId,
         name: stage.name,
-        canonicalState: stage.canonicalState,
+        dealState: stage.dealState,
         displayOrder: stage.displayOrder,
         isClosed: stage.isClosed,
         isWon: stage.isWon,

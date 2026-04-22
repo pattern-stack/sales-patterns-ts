@@ -778,10 +778,10 @@ describe("HubSpotCrmAdapter", () => {
 			const lost = stages.find((s) => s.externalId === "closedlost");
 			expect(won?.isClosed).toBe(true);
 			expect(won?.isWon).toBe(true);
-			expect(won?.canonicalState).toBe("closed_won");
+			expect(won?.dealState).toBe("closed_won");
 			expect(lost?.isClosed).toBe(true);
 			expect(lost?.isWon).toBe(false);
-			expect(lost?.canonicalState).toBe("closed_lost");
+			expect(lost?.dealState).toBe("closed_lost");
 		});
 
 		it("derives Qualifying from stage label matching qualify/prospect pattern", async () => {
@@ -820,8 +820,8 @@ describe("HubSpotCrmAdapter", () => {
 			const stages = await adapter.describeStages(CREDS, "default");
 			const qualify = stages.find((s) => s.externalId === "qualify-stage");
 			const prospect = stages.find((s) => s.externalId === "prospect-stage");
-			expect(qualify?.canonicalState).toBe("qualifying");
-			expect(prospect?.canonicalState).toBe("qualifying");
+			expect(qualify?.dealState).toBe("qualifying");
+			expect(prospect?.dealState).toBe("qualifying");
 		});
 	});
 

@@ -11,7 +11,7 @@ import type {
 	CanonicalAssociation,
 	CanonicalPipeline,
 	CanonicalRecordType,
-	CanonicalStage,
+	CanonicalDealStage,
 	CrmFieldDescriptor,
 	CrmPicklistValues,
 } from "@integrations/canonical/crm";
@@ -33,7 +33,7 @@ import type {
 	CrmSyncCursor,
 } from "@integrations/ports/crm-types";
 import type { IFieldDefinitionReader } from "@integrations/ports/field-definition-reader.port";
-import { suggestCanonicalState } from "@integrations/canonical/crm/canonical-state";
+import { suggestDealState } from "@integrations/canonical/crm/suggest-deal-state";
 import {
 	buildStageLookup,
 	type HubSpotStageLookup,
@@ -445,14 +445,14 @@ export class HubSpotCrmAdapter implements ICrmPort {
 	async describeStages(
 		credentials: CrmCredentials,
 		pipelineExternalId?: string,
-	): Promise<CanonicalStage[]> {
+	): Promise<CanonicalDealStage[]> {
 		return this.withErrors(async () => {
 			const client = this.client(credentials);
 			const { results: pipelines } = await client.listPipelines("deals");
 			const filtered = pipelineExternalId
 				? pipelines.filter((p) => p.id === pipelineExternalId)
 				: pipelines;
-			const stages: CanonicalStage[] = [];
+			const stages: CanonicalDealStage[] = [];
 			for (const pipeline of filtered) {
 				for (const stage of pipeline.stages) {
 					const isClosed = stage.metadata.isClosed === "true";
@@ -464,7 +464,7 @@ export class HubSpotCrmAdapter implements ICrmPort {
 					stages.push({
 						externalId: stage.id,
 						name: stage.label,
-						canonicalState: suggestCanonicalState(stage.label, isClosed, isWon),
+						dealState: suggestDealState(stage.label, isClosed, isWon),
 						pipelineExternalId: pipeline.id,
 						displayOrder: stage.displayOrder,
 						isClosed,

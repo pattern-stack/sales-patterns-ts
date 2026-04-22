@@ -14,7 +14,8 @@
       "@modules/*": ["./src/modules/*"],
       "@generated/*": ["./src/generated/*"],
       "@subsystems/*": ["./src/subsystems/*"],
-      "@integrations/*": ["./src/integrations/*"]
+      "@integrations/*": ["./src/integrations/*"],
+      "@domain/*": ["./src/domain/*"]
     },
     "types": ["node", "bun"]
   },

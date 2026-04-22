@@ -1,5 +1,3 @@
-export { StubAuthStrategy } from './stub/stub-auth.strategy';
-export type { StubAuthStrategyOptions } from './stub/stub-auth.strategy';
 
 export {
   OAUTH_STATE_STORE,

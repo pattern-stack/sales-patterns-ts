@@ -9,7 +9,7 @@ import { DRIZZLE, type DrizzleDB } from "@shared/database/database.module";
 import type { DrizzleTx } from "@shared/types/drizzle";
 import type { ISyncSink } from "@subsystems/sync";
 import type { CanonicalOpportunity } from '@integrations/canonical/crm/canonical-opportunity';
-import { suggestCanonicalState } from '@integrations/canonical/crm/canonical-state';
+import { suggestDealState } from '@integrations/canonical/crm/suggest-deal-state';
 
 @Injectable()
 export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {
@@ -48,7 +48,7 @@ export class OpportunitySyncSink implements ISyncSink<CanonicalOpportunity> {
 
 		const canonicalState =
 			record.stage !== null
-				? suggestCanonicalState(record.stage, record.isClosed, record.isWon)
+				? suggestDealState(record.stage, record.isClosed, record.isWon)
 				: null;
 
 		const write: Partial<Opportunity> = {

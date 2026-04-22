@@ -1,12 +1,12 @@
 import type {
   CanonicalPipeline,
   CanonicalRecordType,
-  CanonicalStage,
+  CanonicalDealStage,
   CrmFieldDescriptor,
   CrmPicklistValues,
 } from '@integrations/canonical/crm';
 import type { CrmEntityType } from '@integrations/ports/crm-types';
-import { suggestCanonicalState } from '@integrations/adapters/crm';
+import { suggestDealState } from '@integrations/adapters/crm';
 
 /**
  * Narrow ports SyncCrmSchemaUseCase composes. B7 adapts from the real
@@ -64,7 +64,7 @@ export interface StageSyncPort {
     pipelineId: string;
     externalId: string;
     name: string;
-    canonicalState: string | null;
+    dealState: string | null;
     displayOrder: number;
     isClosed: boolean;
     isWon: boolean;
@@ -134,7 +134,7 @@ export function descriptorToFieldDefinition(
  * adapter stages → canonical_state without taking a direct dep on the
  * adapter module (the helper is pure + already tested in B3).
  */
-export { suggestCanonicalState };
+export { suggestDealState };
 
 /** Pipeline / stage / record-type rows as returned by the adapter. */
-export type { CanonicalPipeline, CanonicalStage, CanonicalRecordType };
+export type { CanonicalPipeline, CanonicalDealStage, CanonicalRecordType };
