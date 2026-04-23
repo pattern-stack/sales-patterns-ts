@@ -124,7 +124,7 @@ export class SyncCrmEntitiesUseCase {
       integrationId: input.integrationId,
       userId: input.userId,
       provider: input.provider,
-      entityTypes: order as unknown as Record<string, unknown>,
+      entityTypes: order,
       cursor: null,
     }, { metadata: { tenantId: input.userId } });
 

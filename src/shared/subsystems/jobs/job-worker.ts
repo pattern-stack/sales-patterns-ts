@@ -429,9 +429,10 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     //     module" for any handler that consumes a service from a peer
     //     module (e.g. CrmSyncJob injecting CrmSyncFactory from CrmModule).
     //     Consequence: handlers MUST be registered as providers in their
-    //     owning module (@Injectable + `providers: [...]` entry). The
-    //     @JobHandler decorator handles registry registration, not DI.
-    //     Local mirror fix — upstream codegen-patterns ships this in v0.4.3.
+    //     owning module (@Injectable + `providers: [HandlerClass]`). The
+    //     @JobHandler decorator handles registry registration only, not DI.
+    //     See the jobs skill's handler-authoring.md for the registration
+    //     rule.
     const handler = this.moduleRef.get(
       HandlerClass as unknown as new (...args: unknown[]) => unknown,
       { strict: false },

@@ -596,9 +596,9 @@ export class MemoryJobOrchestrator implements IJobOrchestrator {
     // ModuleRef so `@Inject` constructor params work. ModuleRef is
     // @Optional() — zero-dep test stubs that construct this orchestrator
     // manually still hit the legacy `new HandlerClass()` path.
-    // See job-worker.ts for why this is `.get({ strict: false })` rather
-    // than `.create(...)`. Same local mirror fix — cross-module @Inject
-    // resolution requires the handler to be an existing provider.
+    // `get({ strict: false })` (not `create()`) — the handler must be a
+    // provider in its owning module so cross-module @Inject dependencies
+    // resolve. See job-worker.ts for the full rationale.
     const handler = this.moduleRef
       ? (this.moduleRef.get(
           HandlerClass as unknown as new (...args: unknown[]) => unknown,

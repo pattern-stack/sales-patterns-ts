@@ -177,12 +177,14 @@ export class JobWorkerOrchestrator implements OnModuleInit, OnModuleDestroy {
             `the resolved pool config. Configured pools: [${[...poolConfig.keys()].join(', ')}].`,
         );
       }
-      // `pool` is the logical pool name (e.g. 'crm_sync') — same value the
-      // orchestrator writes into `job_run.pool` from `@JobHandler.meta.pool`.
-      // `def.queue` is a display/routing alias (e.g. 'jobs-crm-sync') used
-      // by BullMQ-style backends; the claim query filters on the logical
-      // name, so worker.options.pool must match, not def.queue. Local
-      // mirror fix — upstream codegen-patterns ships this in v0.4.3.
+      // `pool` here is the logical pool name (e.g. 'crm_sync') — the same
+      // value the orchestrator persists into `job_run.pool` from
+      // `@JobHandler.meta.pool`, and therefore the value the worker's
+      // claim query filters on. `def.queue` is a display/routing alias
+      // (e.g. 'jobs-crm-sync') used by BullMQ-style backends for queue
+      // naming; it MUST NOT be passed as the claim-filter pool, or the
+      // worker will never match any row and the pool silently never
+      // drains. See v0.4.4 fix notes.
       const workerOptions: JobWorkerOptions = {
         pool: poolName,
         concurrency: def.concurrency,
