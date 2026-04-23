@@ -14,6 +14,7 @@
  */
 // TODO(logging-subsystem): swap to ILogger once ADR-028 lands
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { and, asc, desc, eq, inArray, lt, lte, sql } from 'drizzle-orm';
 import type { DrizzleClient } from '../../types/drizzle';
 import { DRIZZLE } from '../../constants/tokens';
@@ -194,6 +195,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(JOB_RUN_SERVICE) private readonly runService: IJobRunService,
     @Inject(JOB_STEP_SERVICE) private readonly stepService: IJobStepService,
     @Inject(JOB_WORKER_OPTIONS) private readonly options: JobWorkerOptions,
+    private readonly moduleRef: ModuleRef,
   ) {
     this.pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
     this.staleSweeperIntervalMs =
@@ -419,9 +421,21 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     const meta = registryEntry.meta as JobHandlerMeta<unknown>;
     const HandlerClass = registryEntry.handlerClass;
 
-    // (c) Build JobContext. Phase 1: instantiate handler with no args.
-    //     DI-for-handlers lands with JOB-5's boot wiring.
-    const handler = new HandlerClass() as JobHandlerBase<unknown>;
+    // (c) Build JobContext. Resolve the handler instance from Nest's DI
+    //     graph so its `@Inject` constructor params (which may come from
+    //     any module in the app graph) are satisfied. `moduleRef.create()`
+    //     would otherwise instantiate a fresh class within JobWorkerModule's
+    //     scope only — which blows up with "not a provider of the current
+    //     module" for any handler that consumes a service from a peer
+    //     module (e.g. CrmSyncJob injecting CrmSyncFactory from CrmModule).
+    //     Consequence: handlers MUST be registered as providers in their
+    //     owning module (@Injectable + `providers: [...]` entry). The
+    //     @JobHandler decorator handles registry registration, not DI.
+    //     Local mirror fix — upstream codegen-patterns ships this in v0.4.3.
+    const handler = this.moduleRef.get(
+      HandlerClass as unknown as new (...args: unknown[]) => unknown,
+      { strict: false },
+    ) as JobHandlerBase<unknown>;
     const ctx: JobContext<unknown> = {
       input: claimed.input,
       run: claimed as JobRun,

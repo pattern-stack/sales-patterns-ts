@@ -28,7 +28,25 @@ import { NestFactory } from '@nestjs/core';
 import { DatabaseModule } from '@shared/database/database.module';
 import { JobsDomainModule } from '@shared/subsystems/jobs/jobs-domain.module';
 import { JobWorkerModule } from '@shared/subsystems/jobs/job-worker.module';
-import { BRIDGE_RESERVED_POOLS } from '@shared/subsystems/bridge';
+import { BRIDGE_RESERVED_POOLS, BridgeModule } from '@shared/subsystems/bridge';
+import { EventsModule } from '@shared/subsystems/events';
+import { CryptoModule } from '@shared/crypto/crypto.module';
+import { CrmModule } from './src/modules/crm/crm.module';
+import { GENERATED_MODULES } from './src/generated/modules';
+import { Global, Module as NestModule } from '@nestjs/common';
+import { OPENAPI_REGISTRY, OpenApiRegistry } from '@shared/openapi';
+
+/**
+ * Worker-side @Global() wrapper around OPENAPI_REGISTRY — mirrors the
+ * AppModule shim so generated entity modules (which inject the token at
+ * onModuleInit) resolve cleanly inside the worker process.
+ */
+@Global()
+@NestModule({
+  providers: [{ provide: OPENAPI_REGISTRY, useValue: new OpenApiRegistry() }],
+  exports: [OPENAPI_REGISTRY],
+})
+class WorkerOpenApiModule {}
 
 const SHUTDOWN_TIMEOUT_MS = 30_000;
 
@@ -62,7 +80,18 @@ function resolvePools(): string[] {
 @Module({
   imports: [
     DatabaseModule,
+    CryptoModule,
+    EventsModule.forRoot({ backend: 'drizzle', multiTenant: true }),
     JobsDomainModule.forRoot({ backend: 'drizzle', multiTenant: true }),
+    BridgeModule.forRoot({ backend: 'drizzle', multiTenant: true }),
+    WorkerOpenApiModule,
+    // User @JobHandler classes must be loaded in-process for their decorator
+    // to populate JOB_HANDLER_REGISTRY. For `crm.sync.poll`, that means
+    // importing CrmModule — which pulls the CrmSyncJob provider. The
+    // generated modules come along so CrmModule's injected repositories/
+    // services resolve (CrmSyncFactory depends on them).
+    ...GENERATED_MODULES,
+    CrmModule,
     JobWorkerModule.forRoot({
       mode: 'standalone',
       backend: 'drizzle',

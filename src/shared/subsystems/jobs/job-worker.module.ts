@@ -29,6 +29,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { DRIZZLE } from '../../constants/tokens';
 import type { DrizzleClient } from '../../types/drizzle';
 import { HandlerRegistry, type HandlerRegistryEntry } from './job-handler.base';
@@ -126,6 +127,7 @@ export class JobWorkerOrchestrator implements OnModuleInit, OnModuleDestroy {
      * without supplying a `DRIZZLE` provider.
      */
     @Optional() @Inject(DRIZZLE) private readonly db: DrizzleClient | null = null,
+    private readonly moduleRef?: ModuleRef,
   ) {}
 
   // ============================================================================
@@ -175,8 +177,14 @@ export class JobWorkerOrchestrator implements OnModuleInit, OnModuleDestroy {
             `the resolved pool config. Configured pools: [${[...poolConfig.keys()].join(', ')}].`,
         );
       }
+      // `pool` is the logical pool name (e.g. 'crm_sync') — same value the
+      // orchestrator writes into `job_run.pool` from `@JobHandler.meta.pool`.
+      // `def.queue` is a display/routing alias (e.g. 'jobs-crm-sync') used
+      // by BullMQ-style backends; the claim query filters on the logical
+      // name, so worker.options.pool must match, not def.queue. Local
+      // mirror fix — upstream codegen-patterns ships this in v0.4.3.
       const workerOptions: JobWorkerOptions = {
-        pool: def.queue,
+        pool: poolName,
         concurrency: def.concurrency,
         shutdownTimeoutMs:
           this.options.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS,
@@ -190,7 +198,7 @@ export class JobWorkerOrchestrator implements OnModuleInit, OnModuleDestroy {
       worker.onModuleInit();
       this.workers.push(worker);
       this.logger.log(
-        `JobWorker started: pool='${def.queue}' concurrency=${def.concurrency}`,
+        `JobWorker started: pool='${poolName}' (queue='${def.queue}') concurrency=${def.concurrency}`,
       );
     }
   }
@@ -270,12 +278,20 @@ export class JobWorkerOrchestrator implements OnModuleInit, OnModuleDestroy {
           `pass 'workerFactory' to inject a stub.`,
       );
     }
+    if (!this.moduleRef) {
+      throw new Error(
+        `JobWorkerModule: ModuleRef not available — cannot construct JobWorker ` +
+          `with handler DI support. Ensure the orchestrator is resolved through ` +
+          `the Nest container (not instantiated manually in tests).`,
+      );
+    }
     return new JobWorker(
       this.db,
       this.orchestrator,
       this.runService,
       this.stepService,
       workerOptions,
+      this.moduleRef,
     );
   }
 }
