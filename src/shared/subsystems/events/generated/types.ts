@@ -67,7 +67,7 @@ export interface CrmSyncStartedEvent extends DomainEvent {
 		/** Pre-run cursor state per entity (CrmSyncCursor). */
 		cursor: Record<string, unknown> | null;
 		/** Array of CrmEntityType values included in this run (e.g. [opportunity, account, contact]) */
-		entityTypes: Record<string, unknown>;
+		entityTypes: string[];
 		integrationId: string;
 		/** salesforce-crm | hubspot-crm */
 		provider: string;

@@ -38,7 +38,7 @@ export const crmSyncFailedPayloadSchema = z.object({
 
 export const crmSyncStartedPayloadSchema = z.object({
 	cursor: z.record(z.unknown()).nullable(),
-	entityTypes: z.record(z.unknown()),
+	entityTypes: z.array(z.string()),
 	integrationId: z.string().uuid(),
 	provider: z.string(),
 	userId: z.string().uuid(),
