@@ -1,32 +1,16 @@
-import { AccountRepository } from "@modules/accounts/account.repository";
-import { AccountService } from "@modules/accounts/account.service";
 import { AccountsModule } from "@modules/accounts/accounts.module";
-import { ContactRepository } from "@modules/contacts/contact.repository";
-import { ContactService } from "@modules/contacts/contact.service";
 import { ContactsModule } from "@modules/contacts/contacts.module";
-import { FieldDefinitionRepository } from "@modules/field_definitions/field_definition.repository";
-import { FieldDefinitionService } from "@modules/field_definitions/field_definition.service";
 import { FieldDefinitionsModule } from "@modules/field_definitions/field_definitions.module";
-import { FieldValueService } from "@modules/field_values/field_value.service";
+import { FieldDefinitionService } from "@modules/field_definitions/field_definition.service";
 import { FieldValuesModule } from "@modules/field_values/field_values.module";
 import { IntegrationService } from "@modules/integrations/integration.service";
 import { IntegrationsModule } from "@modules/integrations/integrations.module";
 import { ConnectIntegrationUseCase } from "@modules/integrations/use-cases/connect-integration.use-case";
 import { RefreshIntegrationUseCase } from "@modules/integrations/use-cases/refresh-integration.use-case";
 import { OpportunitiesModule } from "@modules/opportunities/opportunities.module";
-import { OpportunityRepository } from "@modules/opportunities/opportunity.repository";
-import { OpportunityService } from "@modules/opportunities/opportunity.service";
-import { OpportunityContactRepository } from "@modules/opportunity_contacts/opportunity_contact.repository";
-import { OpportunityContactService } from "@modules/opportunity_contacts/opportunity_contact.service";
 import { OpportunityContactsModule } from "@modules/opportunity_contacts/opportunity_contacts.module";
-import { PipelineRepository } from "@modules/pipelines/pipeline.repository";
-import { PipelineService } from "@modules/pipelines/pipeline.service";
 import { PipelinesModule } from "@modules/pipelines/pipelines.module";
-import { RecordTypeRepository } from "@modules/record_types/record_type.repository";
-import { RecordTypeService } from "@modules/record_types/record_type.service";
 import { RecordTypesModule } from "@modules/record_types/record_types.module";
-import { StageRepository } from "@modules/stages/stage.repository";
-import { StageService } from "@modules/stages/stage.service";
 import { StagesModule } from "@modules/stages/stages.module";
 import { Module } from "@nestjs/common";
 import { DRIZZLE } from "@shared/constants/tokens";
@@ -71,32 +55,20 @@ import {
 import { StubLoopbackFingerprintStore } from "./loopback";
 import type { IAuthStrategy, ICrmPort } from "@integrations/ports/crm.port";
 import { StubSyncSubscriptionStore } from "./subscriptions";
-import { TypedEventBus, TYPED_EVENT_BUS } from "@shared/subsystems/events";
-import { SyncCrmEntitiesUseCase } from "./use-cases/sync-crm-entities.use-case";
-import { SyncCrmSchemaUseCase } from "./use-cases/sync-crm-schema.use-case";
-import { WriteCrmFieldUseCase } from "./use-cases/write-crm-field.use-case";
-import { createOpportunityContactAssociationSyncPort } from "./wiring/association-sync-port";
+import { CrmSyncFactory } from "./use-cases/crm-sync.factory";
+import { CrmSyncJob } from "./jobs/crm-sync.job";
+import { CrmSyncTriggerController } from "./sync-trigger.controller";
+import { TriggerCrmSyncUseCase } from "./use-cases/trigger-crm-sync.use-case";
+import { createTransactionRunner } from "./wiring/entity-sync-ports";
 import {
 	CRM_AUTH_STRATEGY,
+	CRM_AUTH_STRATEGY_REGISTRY,
 	CRM_PORT_REGISTRY,
 	CRM_SYNC_V2_FLAG,
 	CRM_TX_RUNNER,
 	LOOPBACK_FINGERPRINT_STORE,
 	SYNC_SUBSCRIPTION_STORE,
 } from "./wiring/constants";
-import {
-	createAccountSyncPort,
-	createContactSyncPort,
-	createFieldValueSyncPort,
-	createOpportunitySyncPort,
-	createTransactionRunner,
-} from "./wiring/entity-sync-ports";
-import {
-	createFieldDefinitionSyncPort,
-	createPipelineSyncPort,
-	createRecordTypeSyncPort,
-	createStageSyncPort,
-} from "./wiring/schema-sync-ports";
 
 /**
  * CRM sync engine — NestJS wiring surface (Stack B7).
@@ -304,6 +276,23 @@ import {
 			inject: [SalesforceCrmAdapter, HubSpotCrmAdapter],
 		},
 		{
+			// Per-provider auth strategy registry — sibling of CRM_PORT_REGISTRY.
+			// CrmSyncFactory reads integration.provider and picks the matching
+			// (adapter, authStrategy) pair at dispatch time. Before this existed,
+			// the SyncCrmEntitiesUseCase provider baked in the SFDC auth strategy
+			// statically, so a HubSpot trigger would have authenticated as SFDC.
+			provide: CRM_AUTH_STRATEGY_REGISTRY,
+			useFactory: (
+				sfdcAuth: IAuthStrategy,
+				hsAuth: HubSpotAuthStrategy,
+			): Map<CrmAdapterDomain, IAuthStrategy> =>
+				new Map<CrmAdapterDomain, IAuthStrategy>([
+					[CRM_ADAPTER_DOMAINS.SalesforceCrm, sfdcAuth],
+					[CRM_ADAPTER_DOMAINS.HubspotCrm, hsAuth],
+				]),
+			inject: [CRM_AUTH_STRATEGY, HubSpotAuthStrategy],
+		},
+		{
 			provide: CRM_SYNC_V2_FLAG,
 			useFactory: () => parseFlag(process.env.CRM_SYNC_V2, true),
 		},
@@ -321,141 +310,45 @@ import {
 			inject: [DRIZZLE],
 		},
 
-		// ── Sync ports — factory adapters from real services ─────────
-		{
-			provide: SyncCrmEntitiesUseCase,
-			useFactory: (
-				authStrategy: IAuthStrategy,
-				sfdc: SalesforceCrmAdapter,
-				subscriptions: StubSyncSubscriptionStore,
-				fingerprints: StubLoopbackFingerprintStore,
-				db: DrizzleClient,
-				opportunities: OpportunityService,
-				oppRepo: OpportunityRepository,
-				accounts: AccountService,
-				accountRepo: AccountRepository,
-				contacts: ContactService,
-				contactRepo: ContactRepository,
-				fieldDefRepoSync: FieldDefinitionRepository,
-				fieldValues: FieldValueService,
-				oppContact: OpportunityContactService,
-				oppContactRepo: OpportunityContactRepository,
-				events: TypedEventBus,
-			) =>
-				new SyncCrmEntitiesUseCase({
-					adapter: sfdc,
-					authStrategy,
-					subscriptions,
-					fingerprints,
-					tx: createTransactionRunner(db),
-					opportunities: createOpportunitySyncPort(opportunities, oppRepo),
-					accounts: createAccountSyncPort(accounts, accountRepo),
-					contacts: createContactSyncPort(contacts, contactRepo),
-					fieldValues: createFieldValueSyncPort(
-						fieldValues,
-						fieldDefRepoSync,
-						db,
-					),
-					opportunityContacts: createOpportunityContactAssociationSyncPort(
-						oppContact,
-						oppContactRepo,
-						oppRepo,
-						contactRepo,
-					),
-					events,
-				}),
-			inject: [
-				CRM_AUTH_STRATEGY,
-				SalesforceCrmAdapter,
-				SYNC_SUBSCRIPTION_STORE,
-				LOOPBACK_FINGERPRINT_STORE,
-				DRIZZLE,
-				OpportunityService,
-				OpportunityRepository,
-				AccountService,
-				AccountRepository,
-				ContactService,
-				ContactRepository,
-				FieldDefinitionRepository,
-				FieldValueService,
-				OpportunityContactService,
-				OpportunityContactRepository,
-				TYPED_EVENT_BUS,
-			],
-		},
-		{
-			provide: WriteCrmFieldUseCase,
-			useFactory: (
-				authStrategy: IAuthStrategy,
-				sfdc: SalesforceCrmAdapter,
-				fingerprints: StubLoopbackFingerprintStore,
-			) =>
-				new WriteCrmFieldUseCase({
-					adapter: sfdc,
-					authStrategy,
-					fingerprints,
-				}),
-			inject: [
-				CRM_AUTH_STRATEGY,
-				SalesforceCrmAdapter,
-				LOOPBACK_FINGERPRINT_STORE,
-			],
-		},
-		{
-			provide: SyncCrmSchemaUseCase,
-			useFactory: (
-				authStrategy: IAuthStrategy,
-				sfdc: SalesforceCrmAdapter,
-				fieldDef: FieldDefinitionService,
-				fieldDefRepo: FieldDefinitionRepository,
-				pipelines: PipelineService,
-				pipelineRepo: PipelineRepository,
-				stages: StageService,
-				stageRepo: StageRepository,
-				recordTypes: RecordTypeService,
-				recordTypeRepo: RecordTypeRepository,
-			) =>
-				new SyncCrmSchemaUseCase({
-					adapter: sfdc,
-					authStrategy,
-					fieldDefinitions: createFieldDefinitionSyncPort(
-						fieldDef,
-						fieldDefRepo,
-					),
-					pipelines: createPipelineSyncPort(pipelines, pipelineRepo),
-					stages: createStageSyncPort(stages, stageRepo),
-					recordTypes: createRecordTypeSyncPort(recordTypes, recordTypeRepo),
-				}),
-			inject: [
-				CRM_AUTH_STRATEGY,
-				SalesforceCrmAdapter,
-				FieldDefinitionService,
-				FieldDefinitionRepository,
-				PipelineService,
-				PipelineRepository,
-				StageService,
-				StageRepository,
-				RecordTypeService,
-				RecordTypeRepository,
-			],
-		},
+		// ── Per-integration sync dispatch ────────────────────────────
+		// The factory (below) reads integration.provider at dispatch time
+		// and builds a SyncCrmEntitiesUseCase configured with the correct
+		// adapter + auth strategy. Previously this module exposed a
+		// `SyncCrmEntitiesUseCase` provider with `adapter: sfdc` baked in;
+		// that path is gone — any consumer that needs a sync must go
+		// through the factory or the POST /crm/integrations/:id/sync
+		// endpoint (which enqueues a `crm.sync.poll` job handled by
+		// CrmSyncJob). The companion `WriteCrmFieldUseCase` and
+		// `SyncCrmSchemaUseCase` providers were also dropped: nothing in
+		// the DI graph injected them, and the smoke scripts in /scripts
+		// that reference those classes instantiate directly with `new`,
+		// so removing the providers is net-negative LOC with no runtime
+		// impact. Follow-ups for a second factory covering the outbound
+		// write path live in docs/post-crm-sync-followups.md.
+		CrmSyncFactory,
+		TriggerCrmSyncUseCase,
+		CrmSyncJob,
 	],
 	exports: [
 		CRM_PORT_REGISTRY,
+		CRM_AUTH_STRATEGY_REGISTRY,
 		CRM_SYNC_V2_FLAG,
 		SYNC_SUBSCRIPTION_STORE,
 		LOOPBACK_FINGERPRINT_STORE,
 		CRM_AUTH_STRATEGY,
 		SalesforceCrmAdapter,
-		SyncCrmEntitiesUseCase,
-		WriteCrmFieldUseCase,
-		SyncCrmSchemaUseCase,
+		CrmSyncFactory,
+		TriggerCrmSyncUseCase,
 		SalesforceOAuthUseCase,
 		HubSpotAuthStrategy,
 		HubSpotCrmAdapter,
 		HubSpotOAuthUseCase,
 	],
-	controllers: [SalesforceOAuthController, HubSpotOAuthController],
+	controllers: [
+		SalesforceOAuthController,
+		HubSpotOAuthController,
+		CrmSyncTriggerController,
+	],
 })
 export class CrmModule {}
 
