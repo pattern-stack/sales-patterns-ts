@@ -1,0 +1,70 @@
+import type { ReactNode } from "react";
+import { OverviewPage } from "../pages/OverviewPage";
+import { ComingSoonPage } from "../pages/ComingSoonPage";
+import { CorrelationTraceDrawerMount } from "../organisms/CorrelationTraceDrawerMount";
+
+interface RouteEntry {
+  path: string;
+  component: ReactNode;
+}
+
+/**
+ * Every route wraps its page in a fragment that also mounts the correlation
+ * drawer. The drawer reads `?corr=<uuid>` from the URL and opens as an
+ * overlay on any route — globally deep-linkable.
+ *
+ * A1 ships `CorrelationTraceDrawerMount` as a null-returning stub; A3 fills
+ * it in without touching this file or `main.tsx`.
+ *
+ * Note: `/` is owned by the pkg factory's `<Route index>` — we do NOT
+ * register a route at `/`. Users land on `/overview` via nav click. The
+ * pkg's DefaultHome is the index landing; we could replace it via a pkg
+ * API if/when one is exposed (follow-up — see PR body).
+ */
+export const routes: RouteEntry[] = [
+  {
+    path: "/overview",
+    component: (
+      <>
+        <OverviewPage />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+  {
+    path: "/events",
+    component: (
+      <>
+        <ComingSoonPage title="Events" />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+  {
+    path: "/jobs",
+    component: (
+      <>
+        <ComingSoonPage title="Jobs" />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+  {
+    path: "/pools",
+    component: (
+      <>
+        <ComingSoonPage title="Pools" />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+  {
+    path: "/bridge",
+    component: (
+      <>
+        <ComingSoonPage title="Bridge" />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+];
