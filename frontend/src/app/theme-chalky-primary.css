@@ -1,0 +1,72 @@
+/*
+ * Chalky Primary theme
+ *
+ * Maps the prototype's token palette ("Jobs and Event System/src/tokens.js")
+ * onto the @pattern-stack/frontend-patterns palette contract.
+ *
+ * - Surfaces: cool off-white paper.
+ * - Primary: blueberry (#5864d6).
+ * - Warning: butter (#c9a023).
+ * - Destructive: rose (#a8326a).
+ * - Categories 1-8: primary/lavender/magenta/butter + four pool colors.
+ *
+ * The pkg consumes these via `hsl(var(--token))` in its Tailwind preset.
+ */
+
+:root[data-theme="chalky-primary"] {
+  --background: 225 45% 97%;
+  --foreground: 240 19% 20%;
+
+  --card: 225 100% 99%;
+  --card-foreground: 240 19% 20%;
+
+  --popover: 225 100% 99%;
+  --popover-foreground: 240 19% 20%;
+
+  --primary: 232 61% 59%;
+  --primary-foreground: 225 100% 99%;
+
+  --secondary: 261 56% 64%;
+  --secondary-foreground: 225 100% 99%;
+
+  --accent: 327 61% 58%;
+  --accent-foreground: 225 100% 99%;
+
+  --muted: 222 56% 95%;
+  --muted-foreground: 240 14% 41%;
+
+  --border: 225 44% 90%;
+  --input: 226 39% 83%;
+  --ring: 232 61% 59%;
+
+  --destructive: 331 55% 43%;
+  --destructive-foreground: 225 100% 99%;
+
+  --warning: 44 71% 46%;
+  --warning-foreground: 240 19% 20%;
+
+  /* Pool / category slots — see a1 spec §5.2 mapping table. */
+  --category-1: 232 61% 59%; /* blueberry — billing */
+  --category-2: 261 56% 64%; /* lavender — batch */
+  --category-3: 327 61% 58%; /* magenta — onboarding */
+  --category-4: 44 71% 46%;  /* butter — (reserved) */
+  --category-5: 227 77% 86%; /* periwinkle — events_inbound */
+  --category-6: 261 62% 86%; /* lilac — events_change */
+  --category-7: 331 70% 86%; /* rose pastel — events_outbound */
+  --category-8: 214 77% 86%; /* sky — interactive */
+
+  --radius: 6px;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-hand: "Caveat", cursive;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  margin: 0;
+  min-height: 100vh;
+}
