@@ -10,7 +10,8 @@ import { EventsModule } from './shared/subsystems/events';
 import { JobsDomainModule } from './shared/subsystems/jobs/jobs-domain.module';
 import { OPENAPI_REGISTRY, OpenApiRegistry } from './shared/openapi';
 import { BridgeModule } from './shared/subsystems/bridge';
-import { ObservabilityModule } from './shared/observability/observability.module';
+import { ObservabilityModule } from '@pattern-stack/codegen/runtime/subsystems/observability/index';
+import { DevStatusModule } from './shared/observability/dev-status.module';
 
 /**
  * OpenApiModule — @Global() wrapper around the OPENAPI_REGISTRY singleton.
@@ -47,7 +48,15 @@ class OpenApiModule {}
     EventsModule.forRoot({ backend: 'drizzle', multiTenant: true }),
     JobsDomainModule.forRoot({ backend: 'drizzle', multiTenant: true }),
     BridgeModule.forRoot({ backend: 'drizzle', multiTenant: true }),
-    ObservabilityModule,
+    // Upstream observability subsystem (ADR-008, 5th subsystem; #195).
+    // `reporters.bridgeMetrics` opts into the 60s bridge_delivery log
+    // sampler — relocated from this repo into @pattern-stack/codegen.
+    ObservabilityModule.forRoot({
+      backend: 'drizzle',
+      reporters: { bridgeMetrics: true },
+    }),
+    // Local HTTP glue for /dev/status (dealbrain-specific route + shape).
+    DevStatusModule,
     SearchModule,
     OpportunityContactsHandModule,
     OpenApiModule,
