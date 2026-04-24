@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { beforeEach, vi } from "vitest";
 
+// jsdom doesn't implement these; atoms/organisms call them unguardedly.
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = vi.fn();
+}
+
 beforeEach(() => {
   document.documentElement.dataset.theme = "chalky-primary";
 
