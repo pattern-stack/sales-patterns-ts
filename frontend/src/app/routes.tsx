@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { OverviewPage } from "../pages/OverviewPage";
 import { EventsPage } from "../pages/EventsPage";
+import { JobsPage } from "../pages/JobsPage";
 import { ComingSoonPage } from "../pages/ComingSoonPage";
 import { CorrelationTraceDrawerMount } from "../organisms/CorrelationTraceDrawerMount";
 
@@ -45,7 +46,7 @@ export const routes: RouteEntry[] = [
     path: "/jobs",
     component: (
       <>
-        <ComingSoonPage title="Jobs" />
+        <JobsPage />
         <CorrelationTraceDrawerMount />
       </>
     ),

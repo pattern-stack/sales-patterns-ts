@@ -3,6 +3,10 @@ import { StackStatusController } from './stack-status.controller';
 import { StackStatusService } from './stack-status.service';
 import { ObservabilityEventsController } from './events.controller';
 import { ObservabilityEventsService } from './events.service';
+import { ObservabilityJobsController } from './jobs.controller';
+import { ObservabilityJobsService } from './jobs.service';
+import { CorrelationsController } from './correlations.controller';
+import { CorrelationsService } from './correlations.service';
 
 /**
  * DevStatusModule — dealbrain-specific HTTP glue for `GET /dev/status`.
@@ -28,8 +32,23 @@ import { ObservabilityEventsService } from './events.service';
  * `reporters: { bridgeMetrics: true }` on the upstream module).
  */
 @Module({
-  providers: [StackStatusService, ObservabilityEventsService],
-  controllers: [StackStatusController, ObservabilityEventsController],
-  exports: [StackStatusService, ObservabilityEventsService],
+  providers: [
+    StackStatusService,
+    ObservabilityEventsService,
+    ObservabilityJobsService,
+    CorrelationsService,
+  ],
+  controllers: [
+    StackStatusController,
+    ObservabilityEventsController,
+    ObservabilityJobsController,
+    CorrelationsController,
+  ],
+  exports: [
+    StackStatusService,
+    ObservabilityEventsService,
+    ObservabilityJobsService,
+    CorrelationsService,
+  ],
 })
 export class DevStatusModule {}
