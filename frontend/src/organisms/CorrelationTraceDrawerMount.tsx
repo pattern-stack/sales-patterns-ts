@@ -67,7 +67,7 @@ export function CorrelationTraceDrawerMount() {
     <Sheet open={true} onOpenChange={handleOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-xl overflow-y-auto"
+        className="w-full max-w-xl overflow-y-auto"
         data-testid="correlation-drawer"
       >
         <SheetHeader>

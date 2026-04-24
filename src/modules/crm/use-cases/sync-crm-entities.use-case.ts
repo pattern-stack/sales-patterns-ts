@@ -36,6 +36,15 @@ export interface SyncCrmEntitiesInput {
   userId: string;
   /** ADAPTER_DOMAINS key, e.g. 'salesforce-crm'. Persisted on each row. */
   provider: string;
+  /**
+   * Correlation primitive propagated through event metadata so the
+   * observability viewer's correlation drawer can stitch the sync's
+   * events alongside the job_run that produced them. When the caller
+   * is `CrmSyncJob`, pass `ctx.run.rootRunId`. When called outside a
+   * JobContext (tests, ad-hoc scripts), omit — events just won't
+   * correlate in the drawer. See the Jobs & Events Viewer spec §3.
+   */
+  rootRunId?: string;
 }
 
 export interface SyncCrmEntitiesResult {
@@ -126,7 +135,7 @@ export class SyncCrmEntitiesUseCase {
       provider: input.provider,
       entityTypes: order,
       cursor: null,
-    }, { metadata: { tenantId: input.userId } });
+    }, { metadata: { tenantId: input.userId, ...(input.rootRunId && { rootRunId: input.rootRunId }) } });
 
     try {
       return await this.runSync(input, order, startedAt);
@@ -139,7 +148,7 @@ export class SyncCrmEntitiesUseCase {
         errorMessage: err instanceof Error ? err.message : String(err),
         errorCode: err instanceof Error ? err.name : null,
         runId: null,
-      }, { metadata: { tenantId: input.userId } });
+      }, { metadata: { tenantId: input.userId, ...(input.rootRunId && { rootRunId: input.rootRunId }) } });
       throw err;
     }
   }
@@ -206,7 +215,7 @@ export class SyncCrmEntitiesUseCase {
       cursor: mergedCursor as unknown as Record<string, unknown>,
       durationMs: Date.now() - startedAt,
       runId: null,
-    }, { metadata: { tenantId: input.userId } });
+    }, { metadata: { tenantId: input.userId, ...(input.rootRunId && { rootRunId: input.rootRunId }) } });
 
     return { counts, cursor: mergedCursor };
   }
@@ -255,7 +264,7 @@ export class SyncCrmEntitiesUseCase {
         externalId: p.externalId,
         operation: p.operation,
         runId: null,
-      }, { metadata: { tenantId: input.userId } });
+      }, { metadata: { tenantId: input.userId, ...(input.rootRunId && { rootRunId: input.rootRunId }) } });
     }
 
     return { count: page.records.length, cursor: page.cursor };

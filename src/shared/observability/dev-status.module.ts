@@ -7,6 +7,7 @@ import { ObservabilityJobsController } from './jobs.controller';
 import { ObservabilityJobsService } from './jobs.service';
 import { CorrelationsController } from './correlations.controller';
 import { CorrelationsService } from './correlations.service';
+import { HealthController } from './health.controller';
 
 /**
  * DevStatusModule — dealbrain-specific HTTP glue for `GET /dev/status`.
@@ -43,6 +44,7 @@ import { CorrelationsService } from './correlations.service';
     ObservabilityEventsController,
     ObservabilityJobsController,
     CorrelationsController,
+    HealthController,
   ],
   exports: [
     StackStatusService,
