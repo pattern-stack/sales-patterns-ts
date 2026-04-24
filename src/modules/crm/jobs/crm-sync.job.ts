@@ -59,6 +59,10 @@ export class CrmSyncJob extends JobHandlerBase<CrmSyncJobPayload, void> {
       integrationId,
       userId,
       provider,
+      // Propagate the correlation primitive so every event emitted by
+      // the sync carries `metadata.rootRunId`. The observability viewer's
+      // correlation drawer stitches events + this job_run via this id.
+      rootRunId: ctx.run.rootRunId,
     });
 
     this.logger.log(
