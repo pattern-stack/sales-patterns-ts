@@ -13,7 +13,8 @@ export type PoolId =
   | "interactive"
   | "batch"
   | "onboarding"
-  | "billing";
+  | "billing"
+  | "crm_sync";
 
 export interface PoolToken {
   categoryClass: string;
@@ -56,6 +57,11 @@ export const POOL_TOKENS: Record<PoolId, PoolToken> = {
     categoryClass: "badge-category-1",
     icon: "$",
     label: "Billing",
+  },
+  crm_sync: {
+    categoryClass: "badge-category-4",
+    icon: "⟳",
+    label: "CRM Sync",
   },
 };
 

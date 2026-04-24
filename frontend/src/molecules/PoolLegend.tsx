@@ -38,7 +38,7 @@ export function PoolLegend({ selected, onSelect, className }: PoolLegendProps) {
             aria-pressed={active}
             className={cn(
               "rounded-full transition-opacity focus:outline-none focus:ring-2 focus:ring-ring",
-              !active && "opacity-60 hover:opacity-100",
+              !active && "opacity-80 hover:opacity-100",
             )}
           >
             <PoolChip pool={pool} />

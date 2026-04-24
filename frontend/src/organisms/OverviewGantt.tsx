@@ -76,6 +76,7 @@ export function OverviewGantt({ sinceISO }: OverviewGanttProps) {
       batch: [],
       onboarding: [],
       billing: [],
+      crm_sync: [],
     };
     for (const j of jobsQuery.data?.items ?? []) {
       const b = jobToBlock(j, windowStart, windowEnd);
@@ -117,7 +118,7 @@ export function OverviewGantt({ sinceISO }: OverviewGanttProps) {
               className="flex items-center gap-2"
             >
               <div className="w-32 text-xs font-mono text-muted-foreground shrink-0">
-                {POOL_TOKENS[pool].icon} {pool}
+                {POOL_TOKENS[pool].icon} {POOL_TOKENS[pool].label}
               </div>
               <div className="flex-1 relative h-8 bg-muted rounded">
                 {blocks.map((b) => {
