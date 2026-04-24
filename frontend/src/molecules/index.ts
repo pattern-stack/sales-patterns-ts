@@ -9,3 +9,6 @@ export type { PoolLegendProps } from "./PoolLegend";
 
 export { TraceRow } from "./TraceRow";
 export type { TraceRowProps } from "./TraceRow";
+
+export { StatCard } from "./StatCard";
+export type { StatCardProps } from "./StatCard";
