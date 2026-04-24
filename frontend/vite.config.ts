@@ -3,6 +3,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
 
+const BACKEND_PORT = process.env.BACKEND_PORT ?? "9000";
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -11,11 +13,12 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3500,
-    strictPort: true,
+    // Port + strictPort intentionally unset — pts dev passes `--port N`
+    // on the CLI, which wins over config. A lone `bun run dev` still
+    // defaults to Vite's 5173.
     proxy: {
       "/api": {
-        target: "http://localhost:9000",
+        target: `http://localhost:${BACKEND_PORT}`,
         changeOrigin: true,
       },
     },

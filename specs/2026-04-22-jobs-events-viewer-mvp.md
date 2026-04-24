@@ -235,7 +235,7 @@ Required artifacts in the PR body:
 ```
 
 **Reviewer flow:**
-1. Start dev (`pts dev` → backend `:9000`, frontend `:3500`).
+1. Start dev (`pts dev` → backend `:9100`, frontend `:4000`; was `:9000`/`:3500` in the initial draft — moved off 9000 because Docker Desktop's `cslistener` squats it on macOS).
 2. `/verify http://localhost:3500/<path>` → confirm headless artifacts match.
 3. `/browse <instruction>` for any interactive probes the PR body calls out (e.g., "paste `cor_abc` into the search bar, confirm drawer deep-links").
 4. If visual regression: screenshot vs. the prototype HTML (`Jobs and Event System/Jobs and Events Viewer.html` served locally for reference).
