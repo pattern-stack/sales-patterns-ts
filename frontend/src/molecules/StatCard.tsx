@@ -33,12 +33,12 @@ export function StatCard({
         className,
       )}
     >
-      <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+      <div className="text-sm font-medium text-muted-foreground">
         {label}
       </div>
       <div
         className={cn(
-          "text-3xl font-semibold font-serif",
+          "text-3xl font-semibold tabular-nums tracking-tight",
           TONE_CLASS[tone],
           loading && "animate-pulse text-muted-foreground",
         )}
@@ -46,7 +46,7 @@ export function StatCard({
         {loading ? "…" : value}
       </div>
       {sublabel && (
-        <div className="text-xs text-muted-foreground">{sublabel}</div>
+        <div className="text-xs text-muted-foreground/80">{sublabel}</div>
       )}
     </div>
   );

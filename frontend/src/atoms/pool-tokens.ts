@@ -22,9 +22,19 @@ export interface PoolToken {
   label: string;
 }
 
+/**
+ * Category assignment notes (chalky-primary palette):
+ *   1 terracotta · 2 forest-green · 4 sage-purple · 6 olive  → darkest, best on white
+ *   8 clay-red  → medium, OK
+ *   3 amber · 5 dusty-rose · 7 warm-gold → light, low-contrast on white
+ *
+ * High-volume pools (events_*) get the high-contrast slots so the legend
+ * stays readable when filtered/inactive. Lower-frequency pools tolerate
+ * the lighter categories.
+ */
 export const POOL_TOKENS: Record<PoolId, PoolToken> = {
   events_inbound: {
-    categoryClass: "badge-category-5",
+    categoryClass: "badge-category-2",
     icon: "→",
     label: "Events Inbound",
   },
@@ -34,7 +44,7 @@ export const POOL_TOKENS: Record<PoolId, PoolToken> = {
     label: "Events Change",
   },
   events_outbound: {
-    categoryClass: "badge-category-7",
+    categoryClass: "badge-category-4",
     icon: "←",
     label: "Events Outbound",
   },
@@ -44,22 +54,22 @@ export const POOL_TOKENS: Record<PoolId, PoolToken> = {
     label: "Interactive",
   },
   batch: {
-    categoryClass: "badge-category-2",
+    categoryClass: "badge-category-3",
     icon: "▤",
     label: "Batch",
   },
   onboarding: {
-    categoryClass: "badge-category-3",
+    categoryClass: "badge-category-5",
     icon: "✦",
     label: "Onboarding",
   },
   billing: {
-    categoryClass: "badge-category-1",
+    categoryClass: "badge-category-7",
     icon: "$",
     label: "Billing",
   },
   crm_sync: {
-    categoryClass: "badge-category-4",
+    categoryClass: "badge-category-1",
     icon: "⟳",
     label: "CRM Sync",
   },

@@ -110,17 +110,31 @@ export function OverviewGantt({ sinceISO }: OverviewGanttProps) {
       <div className="flex flex-col gap-1">
         {POOL_IDS.map((pool) => {
           const blocks = byPool[pool];
+          const empty = blocks.length === 0;
           return (
             <div
               key={pool}
               data-testid="gantt-lane"
               data-pool={pool}
-              className="flex items-center gap-2"
+              className={cn(
+                "flex items-center gap-2",
+                empty && "opacity-60",
+              )}
             >
-              <div className="w-32 text-xs font-mono text-muted-foreground shrink-0">
-                {POOL_TOKENS[pool].icon} {POOL_TOKENS[pool].label}
+              <div className="w-32 text-xs text-muted-foreground shrink-0 flex items-center gap-1.5">
+                <span aria-hidden className="font-mono text-foreground/70">
+                  {POOL_TOKENS[pool].icon}
+                </span>
+                <span>{POOL_TOKENS[pool].label}</span>
               </div>
-              <div className="flex-1 relative h-8 bg-muted rounded">
+              <div
+                className={cn(
+                  "flex-1 relative h-8 rounded border",
+                  empty
+                    ? "bg-muted/30 border-dashed border-border"
+                    : "bg-muted border-border/40",
+                )}
+              >
                 {blocks.map((b) => {
                   const { left, width } = blockStyle(b, windowStart, windowEnd);
                   return (
