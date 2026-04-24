@@ -6,3 +6,6 @@ export type { TimeRangePickerProps, TimeRangePreset, TimeRange } from "./TimeRan
 
 export { PoolLegend } from "./PoolLegend";
 export type { PoolLegendProps } from "./PoolLegend";
+
+export { TraceRow } from "./TraceRow";
+export type { TraceRowProps } from "./TraceRow";

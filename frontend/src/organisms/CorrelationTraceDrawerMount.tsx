@@ -1,12 +1,161 @@
+import { useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  Skeleton,
+} from "@pattern-stack/frontend-patterns";
+import { TraceRow } from "../molecules";
+import { useCorrelation } from "../features/jobs-events/hooks/useCorrelation";
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Global mount point for the correlation trace drawer.
+ * Global correlation trace drawer.
  *
- * A1 ships this file as a null-returning stub so routing + app shell are
- * complete without depending on A3. A3 will replace the body with the real
- * drawer organism (driven by the `?corr=<uuid>` URL param). A3 MUST NOT
- * change the file path, default export name, or rename the component —
- * `routes.tsx` imports this identifier and mounts it alongside every page.
+ * Driven entirely by the `?corr=<uuid>` search param. Any route renders
+ * this component; when the param is a valid UUID, the drawer opens.
+ * Close paths (Esc, backdrop click, explicit close button) all clear
+ * the param — URL is the source of truth.
+ *
+ * Replaces the A1 stub; A1 left the file path + export name stable so
+ * routing didn't need to change.
  */
-export function CorrelationTraceDrawerMount(): null {
-  return null;
+export function CorrelationTraceDrawerMount() {
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const corrParam = params.get("corr");
+  const rootRunId = useMemo(
+    () => (corrParam && UUID_RE.test(corrParam) ? corrParam : null),
+    [corrParam],
+  );
+
+  const query = useCorrelation(rootRunId);
+
+  const close = () => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("corr");
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open) close();
+  };
+
+  const goToEvent = (eventId: string) => {
+    close();
+    navigate(`/events?focus=${eventId}`);
+  };
+
+  const goToJob = (runId: string) => {
+    close();
+    navigate(`/jobs?focus=${runId}`);
+  };
+
+  if (!rootRunId) return null;
+
+  return (
+    <Sheet open={true} onOpenChange={handleOpenChange}>
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-xl overflow-y-auto"
+        data-testid="correlation-drawer"
+      >
+        <SheetHeader>
+          <SheetTitle id="drawer-title" data-testid="drawer-title">
+            Correlation trace
+          </SheetTitle>
+          <div className="mt-1 font-mono text-xs text-muted-foreground break-all">
+            {rootRunId}
+          </div>
+          {query.data && (
+            <div className="mt-3 flex flex-wrap gap-3 text-xs">
+              <span>
+                <span className="font-medium">{query.data.summary.events}</span>
+                <span className="text-muted-foreground"> events</span>
+              </span>
+              <span>
+                <span className="font-medium">{query.data.summary.jobs}</span>
+                <span className="text-muted-foreground"> jobs</span>
+              </span>
+              <span className="text-primary">
+                {query.data.summary.completed} done
+              </span>
+              <span className="text-primary">
+                {query.data.summary.running} running
+              </span>
+              <span className="text-destructive">
+                {query.data.summary.failed} failed
+              </span>
+            </div>
+          )}
+        </SheetHeader>
+
+        <div className="mt-6 flex flex-col gap-2">
+          {query.isLoading && (
+            <div data-testid="drawer-loading" className="space-y-2">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          )}
+
+          {query.error && (
+            <div
+              role="alert"
+              className="p-3 border border-destructive rounded-md text-sm"
+            >
+              <div className="text-destructive font-medium">
+                Failed to load correlation.
+              </div>
+              <div className="text-muted-foreground">
+                {(query.error as Error).message}
+              </div>
+              <button
+                type="button"
+                onClick={() => query.refetch()}
+                className="mt-2 text-primary hover:underline text-xs"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {query.data && query.data.timeline.length === 0 && (
+            <div
+              data-testid="drawer-empty"
+              className="text-center text-sm text-muted-foreground py-8"
+            >
+              No events or jobs found for this correlation.
+            </div>
+          )}
+
+          {query.data?.timeline.map((item) => (
+            <TraceRow
+              key={
+                item.kind === "event"
+                  ? `event-${item.event.id}`
+                  : `job-${item.job.id}`
+              }
+              item={item}
+              onOpen={() =>
+                item.kind === "event"
+                  ? goToEvent(item.event.id)
+                  : goToJob(item.job.id)
+              }
+            />
+          ))}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
 }
