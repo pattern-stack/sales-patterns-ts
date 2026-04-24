@@ -5,10 +5,12 @@
  * bridge delivery state, recent failed jobs, and cursor state.
  *
  * Gated on `NODE_ENV !== 'production'` — the route returns 404 in prod so
- * the surface never leaks even if the module is imported by mistake. When
- * the observability subsystem gets extracted upstream (see
- * docs/handoff-observability-extraction.md §Stage 3), this controller
- * moves with it.
+ * the surface never leaks even if the module is imported by mistake.
+ *
+ * Post-#195: the SQL moved upstream into `@pattern-stack/codegen`'s
+ * ObservabilityModule. This controller stays here because `/dev/status`
+ * and the response shape are dealbrain-specific glue; see
+ * `dev-status.module.ts`.
  */
 import { Controller, Get, NotFoundException } from '@nestjs/common';
 import { StackStatusService, type StackStatus } from './stack-status.service';

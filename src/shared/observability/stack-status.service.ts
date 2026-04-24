@@ -1,24 +1,31 @@
 /**
- * StackStatusService — on-demand runtime snapshot of the live stack.
+ * StackStatusService — HTTP-shape composer for GET /dev/status.
  *
- * Pure SQL sampler over subsystem tables. Feeds GET /dev/status for operator
- * debugging (pool depths, recent sync_runs, cursor state, bridge delivery
- * histogram, failed jobs). No new tables, no new infra — read-only
- * reflection of state the subsystems already persist.
+ * Post-Phase 2 (#195): all SQL is gone. This service is now a thin
+ * projector — it calls the upstream `IObservabilityService` (from
+ * `@pattern-stack/codegen`) for the five core reads and shapes the
+ * response object that the `/dev/status` controller returns.
  *
- * See docs/handoff-observability-extraction.md §Stage 1 for the design
- * rationale and the Stage 3 extraction trigger.
+ * The "last-5-per-integration" sync-run fan-out is the one shape that
+ * doesn't map 1:1 to the core contract's `getRecentSyncRuns(limit,
+ * integrationId?)` — it requires one call per integration. We
+ * materialise the integration list from `getCursors()` (same source of
+ * truth for active integrations) and parallelise the per-integration
+ * fetches. Cheap at our scale (tens of integrations).
+ *
+ * See docs/handoff-observability-extraction.md for the Stage 3 extraction
+ * trigger that produced the upstream subsystem.
  */
 import { Inject, Injectable } from '@nestjs/common';
-import { desc, eq, sql } from 'drizzle-orm';
-
-import { DRIZZLE } from '../constants/tokens';
-import { bridgeDelivery } from '../subsystems/bridge/bridge-delivery.schema';
-import { domainEvents } from '../subsystems/events/domain-events.schema';
-import { jobRuns } from '../subsystems/jobs/job-orchestration.schema';
-import type { DrizzleDB } from '../database/database.module';
-import { sync_runs } from '@modules/sync_runs/sync_run.entity';
-import { sync_subscriptions } from '@modules/sync_subscriptions/sync_subscription.entity';
+import {
+  OBSERVABILITY,
+  type IObservabilityService,
+  type SyncRunSummary,
+  type StatusHistogram,
+  type JobRunFailure,
+  type CursorSnapshot,
+  type PoolDepth,
+} from '@pattern-stack/codegen/runtime/subsystems/observability/index';
 
 export interface PoolSnapshot {
   name: string;
@@ -43,16 +50,6 @@ export interface SyncRunSnapshot {
   completedAt: Date | null;
 }
 
-export interface BridgeFailure {
-  id: string;
-  eventId: string;
-  triggerId: string;
-  eventType: string;
-  skipReason: string | null;
-  error: Record<string, unknown> | null;
-  attemptedAt: Date;
-}
-
 export interface FailedJobSnapshot {
   id: string;
   jobType: string;
@@ -64,7 +61,7 @@ export interface FailedJobSnapshot {
   attempts: number;
 }
 
-export interface CursorSnapshot {
+export interface CursorResponse {
   subscriptionId: string;
   integrationId: string;
   adapter: string;
@@ -78,235 +75,114 @@ export interface StackStatus {
   pools: PoolSnapshot[];
   sync_runs: { last_5_per_integration: SyncRunSnapshot[] };
   bridge: {
-    last_24h_status_histogram: Record<string, number>;
-    last_5_failures: BridgeFailure[];
+    last_24h_status_histogram: StatusHistogram;
   };
   jobs: { last_5_failed: FailedJobSnapshot[] };
-  cursors: CursorSnapshot[];
+  cursors: CursorResponse[];
 }
 
 @Injectable()
 export class StackStatusService {
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
+  constructor(
+    @Inject(OBSERVABILITY) private readonly obs: IObservabilityService,
+  ) {}
 
   async snapshot(): Promise<StackStatus> {
-    const [pools, syncRunRows, bridgeHist, bridgeFails, failedJobs, cursors] =
-      await Promise.all([
-        this.pools(),
-        this.recentSyncRunsPerIntegration(5),
-        this.bridgeLast24hHistogram(),
-        this.recentBridgeFailures(5),
-        this.recentFailedJobs(5),
-        this.cursorSnapshots(),
-      ]);
+    // Run the independent reads in parallel. Sync-runs fan-out is chained
+    // off the cursor set (same source of truth for active integrations),
+    // so it runs after getCursors resolves.
+    const [pools, bridgeHist, failedJobs, cursors] = await Promise.all([
+      this.obs.getPoolDepths(),
+      this.obs.getBridgeDeliveryHistogram(24),
+      this.obs.getRecentFailedJobs(5),
+      this.obs.getCursors(),
+    ]);
+
+    const syncRuns = await this.recentSyncRunsPerIntegration(cursors, 5);
 
     return {
       generatedAt: new Date().toISOString(),
-      pools,
-      sync_runs: { last_5_per_integration: syncRunRows },
-      bridge: {
-        last_24h_status_histogram: bridgeHist,
-        last_5_failures: bridgeFails,
-      },
-      jobs: { last_5_failed: failedJobs },
-      cursors,
+      pools: pools.map(mapPool),
+      sync_runs: { last_5_per_integration: syncRuns },
+      bridge: { last_24h_status_histogram: bridgeHist },
+      jobs: { last_5_failed: failedJobs.map(mapFailedJob) },
+      cursors: cursors.map(mapCursor),
     };
   }
 
   /**
-   * Aggregate `job_run` rows by pool with pending/running counts and a p95
-   * of claimed-age over the running set. Empty pools (no pending, no
-   * running) are omitted — this surface is "what's active"; for pool
-   * configuration see pool-config.loader output.
-   */
-  private async pools(): Promise<PoolSnapshot[]> {
-    // Raw SQL — Drizzle's select() builder omits AS-aliases on `sql<>`
-    // expression columns, which the pg driver then can't map back by name.
-    // Raw execute + explicit aliases keeps the result shape deterministic.
-    const result = await this.db.execute(sql`
-      SELECT
-        pool AS name,
-        COUNT(*) FILTER (WHERE status = 'pending')::int AS pending,
-        COUNT(*) FILTER (WHERE status = 'running')::int AS running,
-        (percentile_cont(0.95) WITHIN GROUP (
-          ORDER BY EXTRACT(EPOCH FROM (now() - claimed_at)) * 1000
-        ) FILTER (WHERE status = 'running' AND claimed_at IS NOT NULL))::int
-          AS claimed_age_p95_ms
-      FROM job_run
-      WHERE status IN ('pending','running')
-      GROUP BY pool
-      ORDER BY pool
-    `);
-
-    const rows = (result as { rows?: unknown[] }).rows ?? (result as unknown as unknown[]);
-    return (rows as {
-      name: string;
-      pending: number;
-      running: number;
-      claimed_age_p95_ms: number | null;
-    }[]).map((r) => ({
-      name: r.name,
-      pending: r.pending,
-      running: r.running,
-      claimed_age_p95_ms: r.claimed_age_p95_ms,
-    }));
-  }
-
-  /**
-   * Per-integration recent sync_runs, up to N per group. Uses a LATERAL
-   * subquery — cheap at our scale (tens of integrations) and avoids
-   * running N+1 queries from the service.
+   * Fan-out: the last N runs for each distinct integration present in the
+   * cursor set. Cheap at our scale (tens of integrations). If an
+   * integration has no cursor (edge case: manually triggered run against
+   * a subscription that's been disabled), it's omitted here — operators
+   * can still see it in the jobs panel.
    */
   private async recentSyncRunsPerIntegration(
+    cursors: CursorSnapshot[],
     perGroup: number,
   ): Promise<SyncRunSnapshot[]> {
-    const result = await this.db.execute(sql`
-      SELECT r.id, r.integration_id, r.provider, r.direction, r.entity_type,
-             r.status, r.records_found, r.records_processed, r.duration_ms,
-             r.error, r.started_at, r.completed_at
-      FROM (
-        SELECT DISTINCT integration_id FROM sync_runs
-      ) i
-      CROSS JOIN LATERAL (
-        SELECT * FROM sync_runs s
-        WHERE s.integration_id IS NOT DISTINCT FROM i.integration_id
-        ORDER BY s.started_at DESC
-        LIMIT ${perGroup}
-      ) r
-      ORDER BY r.integration_id, r.started_at DESC
-    `);
-
-    const rows = (result as { rows?: unknown[] }).rows ?? (result as unknown as unknown[]);
-    return (rows as {
-      id: string;
-      integration_id: string | null;
-      provider: string;
-      direction: string;
-      entity_type: string | null;
-      status: string;
-      records_found: number;
-      records_processed: number;
-      duration_ms: number | null;
-      error: string | null;
-      started_at: Date;
-      completed_at: Date | null;
-    }[]).map((r) => ({
-      id: r.id,
-      integrationId: r.integration_id,
-      provider: r.provider,
-      direction: r.direction,
-      entityType: r.entity_type,
-      status: r.status,
-      recordsFound: r.records_found,
-      recordsProcessed: r.records_processed,
-      durationMs: r.duration_ms,
-      error: r.error,
-      startedAt: r.started_at,
-      completedAt: r.completed_at,
-    }));
+    const integrations = new Set(cursors.map((c) => c.integrationId));
+    const perIntegrationRuns = await Promise.all(
+      Array.from(integrations).map((id) =>
+        this.obs.getRecentSyncRuns(perGroup, id),
+      ),
+    );
+    return perIntegrationRuns.flat().map(mapSyncRun);
   }
+}
 
-  /** Count of bridge_delivery rows grouped by status over the last 24h. */
-  private async bridgeLast24hHistogram(): Promise<Record<string, number>> {
-    const result = await this.db.execute(sql`
-      SELECT status, COUNT(*)::int AS count
-      FROM bridge_delivery
-      WHERE attempted_at > now() - interval '24 hours'
-      GROUP BY status
-    `);
+// ─── Response shape mappers ──────────────────────────────────────────────
 
-    const rows = (result as { rows?: unknown[] }).rows ?? (result as unknown as unknown[]);
-    const hist: Record<string, number> = {};
-    for (const r of rows as { status: string; count: number }[]) {
-      hist[r.status] = r.count;
-    }
-    return hist;
-  }
+function mapPool(p: PoolDepth): PoolSnapshot {
+  return {
+    name: p.name,
+    pending: p.pending,
+    running: p.running,
+    claimed_age_p95_ms: p.claimedAgeP95Ms,
+  };
+}
 
-  private async recentBridgeFailures(limit: number): Promise<BridgeFailure[]> {
-    const rows = await this.db
-      .select({
-        id: bridgeDelivery.id,
-        eventId: bridgeDelivery.eventId,
-        triggerId: bridgeDelivery.triggerId,
-        eventType: domainEvents.type,
-        skipReason: bridgeDelivery.skipReason,
-        error: bridgeDelivery.error,
-        attemptedAt: bridgeDelivery.attemptedAt,
-      })
-      .from(bridgeDelivery)
-      .innerJoin(domainEvents, eq(bridgeDelivery.eventId, domainEvents.id))
-      .where(sql`${bridgeDelivery.status} IN ('failed','skipped')`)
-      .orderBy(desc(bridgeDelivery.attemptedAt))
-      .limit(limit);
+function mapSyncRun(r: SyncRunSummary): SyncRunSnapshot {
+  return {
+    id: r.id,
+    integrationId: r.integrationId,
+    // `provider` in the previous response shape was the subscription's
+    // `adapter` label (salesforce / hubspot / ...). The upstream protocol
+    // exposes this via `adapter`; we project to `provider` to keep the
+    // response shape stable for existing consumers.
+    provider: r.adapter ?? '',
+    direction: r.direction,
+    entityType: r.domain,
+    status: r.status,
+    recordsFound: r.recordsFound,
+    recordsProcessed: r.recordsProcessed,
+    durationMs: r.durationMs,
+    error: r.error,
+    startedAt: r.startedAt,
+    completedAt: r.completedAt,
+  };
+}
 
-    return rows.map((r) => ({
-      id: r.id,
-      eventId: r.eventId,
-      triggerId: r.triggerId,
-      eventType: r.eventType,
-      skipReason: r.skipReason,
-      error: r.error as Record<string, unknown> | null,
-      attemptedAt: r.attemptedAt,
-    }));
-  }
+function mapFailedJob(j: JobRunFailure): FailedJobSnapshot {
+  return {
+    id: j.id,
+    jobType: j.jobType,
+    pool: j.pool,
+    status: j.status,
+    error: j.error,
+    startedAt: j.startedAt,
+    finishedAt: j.finishedAt,
+    attempts: j.attempts,
+  };
+}
 
-  private async recentFailedJobs(limit: number): Promise<FailedJobSnapshot[]> {
-    const rows = await this.db
-      .select({
-        id: jobRuns.id,
-        jobType: jobRuns.jobType,
-        pool: jobRuns.pool,
-        status: jobRuns.status,
-        error: jobRuns.error,
-        startedAt: jobRuns.startedAt,
-        finishedAt: jobRuns.finishedAt,
-        attempts: jobRuns.attempts,
-      })
-      .from(jobRuns)
-      .where(sql`${jobRuns.status} = 'failed'`)
-      .orderBy(desc(jobRuns.finishedAt))
-      .limit(limit);
-
-    return rows.map((r) => ({
-      id: r.id,
-      jobType: r.jobType,
-      pool: r.pool,
-      status: r.status,
-      error: r.error,
-      startedAt: r.startedAt,
-      finishedAt: r.finishedAt,
-      attempts: r.attempts,
-    }));
-  }
-
-  /**
-   * Cursor state per subscription. `sync_subscriptions` owns cursors
-   * (PostgresCursorStore writes here). One row per (integration, adapter,
-   * domain) — aligns with the `{integrationId, entity, lastCursor,
-   * lastSyncAt}` handoff shape by exposing `adapter` + `domain`.
-   */
-  private async cursorSnapshots(): Promise<CursorSnapshot[]> {
-    const rows = await this.db
-      .select({
-        id: sync_subscriptions.id,
-        integrationId: sync_subscriptions.integrationId,
-        adapter: sync_subscriptions.adapter,
-        domain: sync_subscriptions.domain,
-        cursor: sync_subscriptions.cursor,
-        lastSyncAt: sync_subscriptions.lastSyncAt,
-      })
-      .from(sync_subscriptions)
-      .where(eq(sync_subscriptions.enabled, true))
-      .orderBy(sync_subscriptions.integrationId, sync_subscriptions.domain);
-
-    return rows.map((r) => ({
-      subscriptionId: r.id,
-      integrationId: r.integrationId,
-      adapter: r.adapter,
-      domain: r.domain,
-      lastCursor: r.cursor,
-      lastSyncAt: r.lastSyncAt,
-    }));
-  }
+function mapCursor(c: CursorSnapshot): CursorResponse {
+  return {
+    subscriptionId: c.subscriptionId,
+    integrationId: c.integrationId,
+    adapter: c.adapter,
+    domain: c.domain,
+    lastCursor: c.lastCursor,
+    lastSyncAt: c.lastSyncAt,
+  };
 }
