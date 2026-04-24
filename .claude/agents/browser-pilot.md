@@ -118,6 +118,26 @@ Name files with a zero-padded sequence number and kebab-case description:
 
 Pattern: `{NN}-{what-is-shown}.png`
 
+### Posting Screenshots to GitHub Comments
+
+When the lead asks you to post audit/verification screenshots to a GitHub issue or PR comment, use the **gh-attach-image** skill. Do NOT embed `github.com/.../blob/...?raw=true` or `raw.githubusercontent.com` URLs — those return 404 in private-repo comment rendering.
+
+```
+node scripts/gh-attach-image.mjs --issue 45 \
+  --image screenshots/2026-04-24-overview-audit/01-full-view.png \
+  --image screenshots/2026-04-24-overview-audit/02-drawer-open.png \
+  --body "## Pass N — audit
+
+Overview: <!-- gh-attach:IMAGE -->
+
+Drawer: <!-- gh-attach:IMAGE -->
+
+### Findings
+..."
+```
+
+Use `<!-- gh-attach:IMAGE -->` placeholders to control image placement (one per `--image`, in order). Use `--pr N` instead of `--issue N` for pull requests.
+
 ## Constraints
 
 - PREFER `browser_snapshot` over screenshots for page understanding (more token-efficient)
