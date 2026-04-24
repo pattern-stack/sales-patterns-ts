@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { StackStatusController } from './stack-status.controller';
 import { StackStatusService } from './stack-status.service';
+import { ObservabilityEventsController } from './events.controller';
+import { ObservabilityEventsService } from './events.service';
 
 /**
  * DevStatusModule — dealbrain-specific HTTP glue for `GET /dev/status`.
@@ -26,8 +28,8 @@ import { StackStatusService } from './stack-status.service';
  * `reporters: { bridgeMetrics: true }` on the upstream module).
  */
 @Module({
-  providers: [StackStatusService],
-  controllers: [StackStatusController],
-  exports: [StackStatusService],
+  providers: [StackStatusService, ObservabilityEventsService],
+  controllers: [StackStatusController, ObservabilityEventsController],
+  exports: [StackStatusService, ObservabilityEventsService],
 })
 export class DevStatusModule {}
