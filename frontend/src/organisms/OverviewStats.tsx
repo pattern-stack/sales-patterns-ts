@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { StatCard } from "../molecules";
+import { Card } from "../atoms/Card";
+import { T } from "../atoms/tokens";
 import { useEvents } from "../features/jobs-events/hooks/useEvents";
 import { useJobs } from "../features/jobs-events/hooks/useJobs";
 import type { JobRunView } from "../features/jobs-events/types-jobs";
@@ -59,6 +60,55 @@ function formatDuration(ms: number | null): string {
   return `${Math.round(ms / 60_000)}m`;
 }
 
+interface StatCellProps {
+  label: string;
+  value: string | number;
+  unit?: string;
+  loading?: boolean;
+}
+
+function StatCell({ label, value, unit, loading }: StatCellProps) {
+  return (
+    <Card>
+      <div
+        style={{
+          fontFamily: T.font.mono,
+          fontSize: T.fz.micro,
+          color: "hsl(var(--muted-foreground))",
+          textTransform: "uppercase",
+          letterSpacing: 0.6,
+        }}
+      >
+        {label}
+      </div>
+      <div
+        style={{
+          fontFamily: T.font.serif,
+          fontSize: T.fz.hero,
+          color: "hsl(var(--foreground))",
+          lineHeight: 1.1,
+          marginTop: "var(--space-2)",
+          opacity: loading ? 0.4 : 1,
+        }}
+      >
+        {loading ? "…" : value}
+      </div>
+      {unit && (
+        <div
+          style={{
+            fontFamily: T.font.mono,
+            fontSize: T.fz.tiny,
+            color: "hsl(var(--muted-foreground))",
+            marginTop: "var(--space-1)",
+          }}
+        >
+          {unit}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function OverviewStats({ sinceISO }: OverviewStatsProps) {
   const jobsQuery = useJobs({ since: sinceISO, limit: 500 });
   const eventsQuery = useEvents({ since: sinceISO, limit: 500 });
@@ -74,36 +124,40 @@ export function OverviewStats({ sinceISO }: OverviewStatsProps) {
     ? eventsQuery.data.items.length / Math.max(windowMs / 3_600_000, 1 / 60)
     : 0;
 
+  // NOTE(phase-4): Sparkline NOT used here — no time-series data available without
+  // backend changes (time-bin aggregation endpoint). Flagged as follow-up.
+
   return (
     <div
       data-testid="overview-stats"
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+        gap: "var(--space-4)",
+      }}
     >
-      <StatCard
+      <StatCell
         label="Jobs / hour"
         value={stats.jobsPerHour.toFixed(1)}
-        sublabel={`${eventsPerHour.toFixed(0)} events / hr`}
-        tone="positive"
+        unit={`${eventsPerHour.toFixed(0)} events / hr`}
         loading={loading}
       />
-      <StatCard
+      <StatCell
         label="Error rate"
         value={`${stats.errorRatePct.toFixed(1)}%`}
-        sublabel="of terminal jobs"
-        tone={stats.errorRatePct > 5 ? "destructive" : "default"}
+        unit="of terminal jobs"
         loading={loading}
       />
-      <StatCard
+      <StatCell
         label="p95 duration"
         value={formatDuration(stats.p95DurationMs)}
-        sublabel="completed jobs"
+        unit="completed jobs"
         loading={loading}
       />
-      <StatCard
+      <StatCell
         label="Active correlations"
         value={stats.activeCorrelations}
-        sublabel="running or pending"
-        tone="positive"
+        unit="running or pending"
         loading={loading}
       />
     </div>

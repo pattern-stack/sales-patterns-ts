@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { cn, Skeleton } from "@pattern-stack/frontend-patterns";
-import { POOL_TOKENS, POOL_IDS, type PoolId } from "../atoms";
+import { Skeleton } from "@pattern-stack/frontend-patterns";
+import { POOL_IDS, type PoolId } from "../atoms/pool-tokens";
+import { PoolChip } from "../atoms/PoolChip";
+import { T } from "../atoms/tokens";
 import { useJobs } from "../features/jobs-events/hooks/useJobs";
 import type { JobRunView } from "../features/jobs-events/types-jobs";
 
@@ -60,6 +62,24 @@ function blockStyle(
   };
 }
 
+/** Map job status → domain status CSS variable name */
+function statusBgVar(status: JobRunView["status"]): string {
+  switch (status) {
+    case "running":
+      return "--status-running";
+    case "completed":
+      return "--status-completed";
+    case "failed":
+    case "timed_out":
+      return "--status-failed";
+    case "canceled":
+      return "--status-canceled";
+    case "pending":
+    default:
+      return "--status-pending";
+  }
+}
+
 export function OverviewGantt({ sinceISO }: OverviewGanttProps) {
   const navigate = useNavigate();
   const jobsQuery = useJobs({ since: sinceISO, limit: 500 });
@@ -98,16 +118,33 @@ export function OverviewGantt({ sinceISO }: OverviewGanttProps) {
   return (
     <div
       data-testid="overview-gantt"
-      className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "var(--space-2)",
+        borderRadius: T.radius.lg,
+        border: "1px solid hsl(var(--border))",
+        background: "hsl(var(--card))",
+        padding: "var(--space-4)",
+      }}
     >
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          fontFamily: T.font.mono,
+          fontSize: T.fz.micro,
+          color: "hsl(var(--muted-foreground))",
+        }}
+      >
         <span>Last hour · per-pool job runs</span>
-        <span className="font-mono">
+        <span>
           {new Date(windowStart).toLocaleTimeString()} →{" "}
           {new Date(windowEnd).toLocaleTimeString()}
         </span>
       </div>
-      <div className="flex flex-col gap-1">
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
         {POOL_IDS.map((pool) => {
           const blocks = byPool[pool];
           const empty = blocks.length === 0;
@@ -116,28 +153,39 @@ export function OverviewGantt({ sinceISO }: OverviewGanttProps) {
               key={pool}
               data-testid="gantt-lane"
               data-pool={pool}
-              className={cn(
-                "flex items-center gap-2",
-                empty && "opacity-60",
-              )}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "var(--space-2)",
+                opacity: empty ? 0.6 : 1,
+              }}
             >
-              <div className="w-32 text-xs text-muted-foreground shrink-0 flex items-center gap-1.5">
-                {(() => {
-                  const Icon = POOL_TOKENS[pool].icon;
-                  return <Icon size={12} aria-hidden className="text-foreground/70 shrink-0" />;
-                })()}
-                <span>{POOL_TOKENS[pool].label}</span>
-              </div>
+              {/* Lane label — PoolChip handles icon + Lock-only for reserved pools */}
               <div
-                className={cn(
-                  "flex-1 relative h-8 rounded border",
-                  empty
-                    ? "bg-muted/30 border-dashed border-border"
-                    : "bg-muted border-border/40",
-                )}
+                style={{
+                  width: "var(--row-pad-x, 140px)",
+                  minWidth: "140px",
+                  flexShrink: 0,
+                }}
+              >
+                <PoolChip pool={pool} size="sm" />
+              </div>
+              {/* Timeline track */}
+              <div
+                style={{
+                  flex: 1,
+                  position: "relative",
+                  height: T.density.rowH,
+                  borderRadius: T.radius.sm,
+                  border: `1px ${empty ? "dashed" : "solid"} hsl(var(--border) / ${empty ? "1" : "0.4"})`,
+                  background: empty
+                    ? "hsl(var(--muted) / 0.3)"
+                    : "hsl(var(--muted))",
+                }}
               >
                 {blocks.map((b) => {
                   const { left, width } = blockStyle(b, windowStart, windowEnd);
+                  const cssVar = statusBgVar(b.status);
                   return (
                     <button
                       type="button"
@@ -146,18 +194,25 @@ export function OverviewGantt({ sinceISO }: OverviewGanttProps) {
                       data-testid="gantt-block"
                       data-run-id={b.id}
                       title={`${b.pool} · ${b.status}`}
-                      className={cn(
-                        "absolute inset-y-1 rounded-sm",
-                        "focus:outline-none focus:ring-2 focus:ring-ring",
-                        b.status === "running"
-                          ? "bg-primary/70 hover:bg-primary animate-pulse"
-                          : b.status === "failed" || b.status === "timed_out"
-                            ? "bg-destructive/70 hover:bg-destructive"
-                            : b.status === "completed"
-                              ? "bg-primary hover:bg-primary/90"
-                              : "bg-muted-foreground/40 hover:bg-muted-foreground/60",
-                      )}
-                      style={{ left, width }}
+                      style={{
+                        position: "absolute",
+                        top: "4px",
+                        bottom: "4px",
+                        borderRadius: T.radius.sm,
+                        left,
+                        width,
+                        backgroundColor: `hsl(var(${cssVar}))`,
+                        cursor: "pointer",
+                        border: "none",
+                        padding: 0,
+                        outline: "none",
+                        // pulse animation for running jobs
+                        animation:
+                          b.status === "running"
+                            ? `pulseDot 1.8s ease-in-out infinite`
+                            : undefined,
+                      }}
+                      className="focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   );
                 })}
