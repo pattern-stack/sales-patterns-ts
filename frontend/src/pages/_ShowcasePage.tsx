@@ -128,7 +128,7 @@ export function ShowcasePage() {
           </p>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
           {sections.map((section) => (
             <section key={section.id} id={section.id}>
               <h2

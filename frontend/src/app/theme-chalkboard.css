@@ -111,13 +111,13 @@
   --status-timed_out-bg:   0 65% 76%; --status-timed_out-ink:   0 65% 14%;
   --status-canceled-bg:   45  9% 50%; --status-canceled-ink:   45  9% 12%;
 
-  /* ── Pool palette (chalk colors) ──────────────────── */
-  --pool-events_inbound-bg:  212 53% 75%;  --pool-events_inbound-ink:  216 43% 60%;
-  --pool-events_change-bg:   269 53% 77%;  --pool-events_change-ink:   265 38% 64%;
-  --pool-events_outbound-bg: 331 65% 78%;  --pool-events_outbound-ink: 330 49% 65%;
-  --pool-interactive-bg:     170 36% 67%;  --pool-interactive-ink:     170 28% 51%;
-  --pool-batch-bg:           269 53% 77%;  --pool-batch-ink:           265 38% 64%;
-  --pool-onboarding-bg:      331 65% 78%;  --pool-onboarding-ink:      330 49% 65%;
-  --pool-billing-bg:          46 70% 73%;  --pool-billing-ink:          44 50% 59%;
-  --pool-crm_sync-bg:        212 53% 75%;  --pool-crm_sync-ink:        216 43% 60%;
+  /* ── Pool palette (chalk colors, dark ink ≥4.5:1 contrast) ──────────────────── */
+  --pool-events_inbound-bg:  212 53% 75%;  --pool-events_inbound-ink:  212 53% 14%;
+  --pool-events_change-bg:   269 53% 77%;  --pool-events_change-ink:   269 53% 14%;
+  --pool-events_outbound-bg: 331 65% 78%;  --pool-events_outbound-ink: 331 65% 14%;
+  --pool-interactive-bg:     170 36% 67%;  --pool-interactive-ink:     170 36% 14%;
+  --pool-batch-bg:           269 53% 77%;  --pool-batch-ink:           269 53% 14%;
+  --pool-onboarding-bg:      331 65% 78%;  --pool-onboarding-ink:      331 65% 14%;
+  --pool-billing-bg:          46 70% 73%;  --pool-billing-ink:          46 70% 12%;
+  --pool-crm_sync-bg:        212 53% 75%;  --pool-crm_sync-ink:        212 53% 14%;
 }

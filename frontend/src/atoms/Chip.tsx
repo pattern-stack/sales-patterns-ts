@@ -75,6 +75,7 @@ export function Chip({
       style={{
         height: sz.height,
         fontSize: sz.fontSize,
+        lineHeight: 1,
         paddingLeft: sz.paddingX,
         paddingRight: sz.paddingX,
         borderRadius: "var(--radius-pill)",

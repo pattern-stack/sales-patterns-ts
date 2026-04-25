@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { Chip } from "./Chip";
 import { POOL_TOKENS } from "./pool-tokens";
 import type { PoolId } from "./pool-tokens";
@@ -38,13 +39,15 @@ export function PoolChip({
       bgColor={bgColor}
       inkColor={inkColor}
       size={size}
-      hatched={token.reserved}
       active={active}
       onClick={onClick}
       className={className}
       aria-label={`Pool: ${token.label}`}
       role="img"
     >
+      {token.reserved && (
+        <Lock size={resolvedIconSize - 2} aria-hidden style={{ flexShrink: 0 }} />
+      )}
       {showIcon && (
         <Icon
           size={resolvedIconSize}
