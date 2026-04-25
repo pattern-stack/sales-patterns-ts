@@ -194,6 +194,11 @@ function buildOrchestrator(opts: {
 		makeSink() as never,
 		makeSink() as never,
 		makeSink() as never,
+		// HubSpot change sources
+		makeSource() as never,
+		makeSource() as never,
+		makeSource() as never,
+		// Salesforce change sources
 		makeSource() as never,
 		makeSource() as never,
 		makeSource() as never,
@@ -460,7 +465,7 @@ describe("CrmSyncOrchestrator", () => {
 		expect(failed[0]?.payload.entityType).toBe("contact");
 	});
 
-	it("non-HubSpot provider throws (Phase 1b only wires HubSpot)", async () => {
+	it("routes salesforce-crm to SFDC change sources (no throw since #56)", async () => {
 		const exec = makeExecuteSync({});
 		const bus = makeTypedEventBus();
 		const orchestrator = buildOrchestrator({
@@ -468,9 +473,15 @@ describe("CrmSyncOrchestrator", () => {
 			bus,
 		});
 
-		await expect(
-			orchestrator.execute({ ...INPUT, provider: "salesforce-crm" }),
-		).rejects.toThrow(/not supported in Phase 1b/);
+		// SFDC now resolves through the orchestrator (Phase 2 — #56).
+		// The orchestrator picks SFDC change sources via sourcesFor('salesforce-crm').
+		const result = await orchestrator.execute({
+			...INPUT,
+			provider: "salesforce-crm",
+		});
+		expect(result.counts).toBeDefined();
+		// Verify executeSync was invoked for all three entity types.
+		expect(exec.execute).toHaveBeenCalledTimes(3);
 	});
 
 	it("propagates rootRunId on every published event's metadata.tenantId/rootRunId", async () => {

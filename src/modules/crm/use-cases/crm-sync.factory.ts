@@ -159,9 +159,14 @@ export class CrmSyncFactory {
       );
     }
 
-    if (provider === CRM_ADAPTER_DOMAINS.HubspotCrm) {
-      // New path. The orchestrator already injects CrmAssociationPostPass +
-      // CrmSubscriptionSeeder + sinks/sources; we just hand it back.
+    if (
+      provider === CRM_ADAPTER_DOMAINS.HubspotCrm ||
+      provider === CRM_ADAPTER_DOMAINS.SalesforceCrm
+    ) {
+      // Convergent path — both HubSpot and Salesforce route through
+      // CrmSyncOrchestrator now that the SFDC poll change-sources are wired.
+      // The orchestrator picks the correct per-provider change-sources via
+      // its internal `sourcesFor(provider)` dispatch.
       return {
         runner: this.orchestrator as unknown as ICrmSyncRunner,
         provider,
@@ -169,10 +174,9 @@ export class CrmSyncFactory {
       };
     }
 
-    // Legacy path — Salesforce stays on SyncCrmEntitiesUseCase through
-    // Phase 3. The DI graph for the legacy use case is built inline (it's
-    // generic over per-integration adapter+auth pair); the orchestrator's
-    // Phase 1b wiring intentionally does not cover Salesforce yet.
+    // Legacy path — only reached if an unknown provider slips past
+    // `isKnownDomain` (defensive; the check above should guard it).
+    // SyncCrmEntitiesUseCase is preserved in tree until Phase 3 cleanup (#57).
     const useCase = new SyncCrmEntitiesUseCase({
       adapter,
       authStrategy,

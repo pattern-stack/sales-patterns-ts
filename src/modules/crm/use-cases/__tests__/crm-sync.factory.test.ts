@@ -105,11 +105,12 @@ describe('CrmSyncFactory dispatch', () => {
     expect(dispatch.userId).toBe('user-hs');
   });
 
-  it("returns a SyncCrmEntitiesUseCase for provider='salesforce-crm'", async () => {
+  it("returns the orchestrator for provider='salesforce-crm' (convergent path)", async () => {
     const { factory, orchestrator } = makeFactory();
     const dispatch = await factory.build('int-sfdc');
-    expect(dispatch.runner).toBeInstanceOf(SyncCrmEntitiesUseCase);
-    expect(dispatch.runner).not.toBe(orchestrator as never);
+    // SFDC now routes through CrmSyncOrchestrator (Phase 2 — #56).
+    // Legacy SyncCrmEntitiesUseCase is preserved in tree but no longer dispatched to.
+    expect(dispatch.runner).toBe(orchestrator as never);
     expect(dispatch.provider).toBe(CRM_ADAPTER_DOMAINS.SalesforceCrm);
     expect(dispatch.userId).toBe('user-sfdc');
   });
