@@ -13,3 +13,4 @@ src/generated/*
 !src/generated/modules.ts
 !src/generated/schema.ts
 .playwright-mcp/
+frontend/src/generated/
