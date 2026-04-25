@@ -23,6 +23,7 @@ Each entry must carry a `HAND-EXTENDED GENERATED FILE` banner at the top that po
 | `src/modules/sync_runs/sync_run.service.ts` | `protected override emitLifecycleEvents = false` | Audit/storage table for sync subsystem — lifecycle emission would publish ~100+ events per "no-op" sync. See spec/2026-04-25-converge-crm-sync-on-subsystem.md Step 0a (validator R1 F1). |
 | `src/modules/sync_run_items/sync_run_item.service.ts` | `protected override emitLifecycleEvents = false` | Audit table — one event per item processed would defeat idempotent sync design. See spec/2026-04-25-converge-crm-sync-on-subsystem.md Step 0a. |
 | `src/modules/sync_subscriptions/sync_subscription.service.ts` | `protected override emitLifecycleEvents = false` | Cursor-update table — high-volume per-field change events on every sync run would defeat idempotent sync design. See spec/2026-04-25-converge-crm-sync-on-subsystem.md Step 0a. |
+| `src/modules/sync_run_items/sync_run_items.module.ts` | `SyncRunItemRepository` added to `exports` | Paired with the FieldDefinitionsModule precedent — CrmSyncOrchestrator reads sync_run_items back per run via the repo for per-record event emission (read-only). Without the export, AppModule boot fails with a Nest DI resolution error. See spec/2026-04-25-converge-crm-sync-on-subsystem.md Phase 2a. |
 
 ## Regeneration rule
 
