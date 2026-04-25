@@ -42,7 +42,7 @@ export function Row({
           ? `2px solid ${accentColor}`
           : "2px solid transparent",
         background: selected
-          ? "hsl(var(--muted))"
+          ? "hsl(var(--row-selected-bg))"
           : undefined,
         cursor: onClick ? "pointer" : "default",
         transition: `background var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out)`,
@@ -53,7 +53,7 @@ export function Row({
       onMouseEnter={
         !selected && onClick
           ? (e) => {
-              (e.currentTarget as HTMLDivElement).style.background = "hsl(var(--muted))";
+              (e.currentTarget as HTMLDivElement).style.background = "hsl(var(--hover-bg))";
             }
           : undefined
       }

@@ -113,6 +113,25 @@
   --status-timed_out-bg: 345 65% 90%;  --status-timed_out-ink: 345 65% 28%;
   --status-canceled-bg:  220 12% 91%;  --status-canceled-ink:  220 12% 32%;
 
+  /* ── Type ramp ────────────────────────────────────── */
+  --fz-micro: 10.5px;
+  --fz-tiny:  11px;
+  --fz-small: 12px;
+  --fz-base:  13px;
+  --fz-md:    14px;
+  --fz-lg:    16px;
+  --fz-xl:    20px;
+  --fz-xxl:   24px;
+  --fz-hero:  32px;
+  --lh-tight: 1.2;
+  --lh-base:  1.45;
+  --lh-loose: 1.6;
+
+  /* ── Interaction states ────────────────────────────── */
+  --hover-bg:        225 45% 94%;
+  --row-selected-bg: 232 61% 95%;
+  --focus-ring:      232 61% 59%;
+
   /* ── Pool palette ─────────────────────────────────── */
   --pool-events_inbound-bg:  227 77% 86%;  --pool-events_inbound-ink:  227 77% 30%;
   --pool-events_change-bg:   261 62% 86%;  --pool-events_change-ink:   261 62% 30%;

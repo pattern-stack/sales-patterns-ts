@@ -40,9 +40,10 @@ export function Chip({
 }: ChipProps) {
   const sz = SIZE_STYLES[size];
 
+  const restingRing = `inset 0 0 0 1px color-mix(in srgb, ${inkColor} 22%, transparent)`;
   const activeShadow = active
     ? `inset 0 0 0 1.5px ${inkColor}, var(--chalk-inset)`
-    : "var(--chalk-inset)";
+    : `${restingRing}, var(--chalk-inset)`;
 
   const backgroundImage = hatched
     ? `repeating-linear-gradient(

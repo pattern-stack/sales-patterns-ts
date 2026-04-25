@@ -5,15 +5,25 @@
  */
 export const T = {
   fz: {
-    micro: "10.5px", // mono meta: timestamps, counts
-    tiny:  "11px",   // mono IDs, tags
-    small: "12px",   // body small
-    base:  "13px",   // body default
-    md:    "14px",   // UI labels
-    lg:    "16px",   // section titles (sans)
-    xl:    "20px",   // page subtitle (sans-medium)
-    xxl:   "24px",   // page title (serif)
-    hero:  "32px",   // overview big numbers (serif)
+    micro: "var(--fz-micro)", // mono meta: timestamps, counts
+    tiny:  "var(--fz-tiny)",  // mono IDs, tags
+    small: "var(--fz-small)", // body small
+    base:  "var(--fz-base)",  // body default
+    md:    "var(--fz-md)",    // UI labels
+    lg:    "var(--fz-lg)",    // section titles (sans)
+    xl:    "var(--fz-xl)",    // page subtitle (sans-medium)
+    xxl:   "var(--fz-xxl)",   // page title (serif)
+    hero:  "var(--fz-hero)",  // overview big numbers (serif)
+  },
+  lh: {
+    tight: "var(--lh-tight)",
+    base:  "var(--lh-base)",
+    loose: "var(--lh-loose)",
+  },
+  state: {
+    hoverBg:       "hsl(var(--hover-bg))",
+    rowSelectedBg: "hsl(var(--row-selected-bg))",
+    focusRing:     "hsl(var(--focus-ring))",
   },
   font: {
     sans:  "var(--font-sans)",
