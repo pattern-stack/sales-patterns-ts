@@ -29,6 +29,7 @@ export type {
 export { FieldDiffSchema, FieldDiffValueSchema } from "./protocols/field-diff";
 export type { ISyncSink } from "./protocols/sync-sink";
 export {
+	DEFAULT_IGNORE,
 	DeepEqualDiffer,
 	type DeepEqualDifferOptions,
 } from "./runtime/deep-equal-differ";

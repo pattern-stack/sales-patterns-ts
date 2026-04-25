@@ -1,4 +1,5 @@
 export {
+	DEFAULT_IGNORE,
 	DeepEqualDiffer,
 	type DeepEqualDifferOptions,
 } from "./deep-equal-differ";
