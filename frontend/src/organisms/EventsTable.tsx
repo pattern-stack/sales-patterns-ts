@@ -22,6 +22,8 @@ export interface EventsTableProps {
   error?: Error | null;
   onSelectCorrelation?: (rootRunId: string) => void;
   onRetry?: () => void;
+  /** Narrow mode — used when the correlation drawer is open to prevent column truncation */
+  narrow?: boolean;
 }
 
 const POOL_IDS_SET = new Set<string>(POOL_IDS);
@@ -46,6 +48,11 @@ function toStatusVariant(status: string): StatusVariant {
   return "pending";
 }
 
+/** Full grid: When | Pool | Type | Scope | Correlation | Status | Source */
+const GRID_FULL = "120px 110px 1fr 130px 140px 90px 80px";
+/** Narrow grid (drawer open): drop Source, shrink Scope, keep Type/Correlation readable */
+const GRID_NARROW = "110px 90px 1fr 100px 130px 80px";
+
 export function EventsTable({
   items,
   focusId,
@@ -53,7 +60,9 @@ export function EventsTable({
   error,
   onSelectCorrelation,
   onRetry,
+  narrow = false,
 }: EventsTableProps) {
+  const grid = narrow ? GRID_NARROW : GRID_FULL;
   const focusedRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -113,7 +122,7 @@ export function EventsTable({
         role="row"
         style={{
           display: "grid",
-          gridTemplateColumns: "120px 110px 1fr 130px 140px 90px 80px",
+          gridTemplateColumns: grid,
           padding: "4px var(--row-pad-x)",
           borderBottom: "1px solid hsl(var(--border))",
         }}
@@ -125,7 +134,7 @@ export function EventsTable({
         <span>Scope</span>
         <span>Correlation</span>
         <span>Status</span>
-        <span>Source</span>
+        {!narrow && <span>Source</span>}
       </div>
 
       {/* Data rows */}
@@ -147,7 +156,7 @@ export function EventsTable({
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "120px 110px 1fr 130px 140px 90px 80px",
+                    gridTemplateColumns: grid,
                     alignItems: "center",
                     width: "100%",
                     gap: "var(--row-pad-x)",
@@ -187,12 +196,14 @@ export function EventsTable({
                     <StatusBadge status={toStatusVariant(item.status)} />
                   </div>
 
-                  {/* Source */}
-                  <div>
-                    {item.source
-                      ? <ID value={item.source} copyable={false} />
-                      : <EmptyCell />}
-                  </div>
+                  {/* Source — hidden in narrow mode (drawer open) */}
+                  {!narrow && (
+                    <div>
+                      {item.source
+                        ? <ID value={item.source} copyable={false} />
+                        : <EmptyCell />}
+                    </div>
+                  )}
                 </div>
               </Row>
             </div>

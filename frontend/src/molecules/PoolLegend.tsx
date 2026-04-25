@@ -15,8 +15,16 @@ export function PoolLegend({ selected, onSelect, className }: PoolLegendProps) {
       className={cn("flex flex-wrap items-center gap-2", className)}
     >
       <Chip
-        bgColor="hsl(var(--muted))"
-        inkColor="hsl(var(--muted-foreground))"
+        bgColor={
+          selected === null
+            ? "hsl(var(--accent))"
+            : "hsl(var(--muted))"
+        }
+        inkColor={
+          selected === null
+            ? "hsl(var(--accent-foreground))"
+            : "hsl(var(--muted-foreground))"
+        }
         size="sm"
         active={selected === null}
         onClick={() => onSelect(null)}

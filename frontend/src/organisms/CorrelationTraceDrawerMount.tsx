@@ -68,7 +68,11 @@ export function CorrelationTraceDrawerMount() {
     <Sheet open={true} onOpenChange={handleOpenChange}>
       <SheetContent
         side="right"
-        className="w-full max-w-xl overflow-y-auto"
+        className="w-full overflow-y-auto"
+        style={{
+          backgroundColor: "hsl(var(--card))",
+          maxWidth: "min(640px, 90vw)",
+        }}
         data-testid="correlation-drawer"
       >
         <SheetHeader>
@@ -126,14 +130,58 @@ export function CorrelationTraceDrawerMount() {
               </div>
             )}
 
-            {query.data != null && query.data.timeline.length === 0 && (
-              <div
-                data-testid="drawer-empty"
-                className="text-center text-sm text-muted-foreground py-8"
-              >
-                No events or jobs found for this correlation.
-              </div>
-            )}
+            {query.data != null &&
+              query.data.summary.events === 0 &&
+              query.data.summary.jobs === 0 && (
+                <div
+                  data-testid="drawer-empty"
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "var(--space-2)",
+                    padding: "var(--space-8) var(--space-4)",
+                    textAlign: "center",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: "var(--fz-body)",
+                      fontWeight: 600,
+                      color: "hsl(var(--foreground))",
+                    }}
+                  >
+                    No data for this correlation
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "var(--fz-small)",
+                      color: "hsl(var(--muted-foreground))",
+                      maxWidth: "300px",
+                    }}
+                  >
+                    Either the correlation hasn't been recorded or this
+                    rootRunId doesn't match any tracked event.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={close}
+                    style={{
+                      marginTop: "var(--space-2)",
+                      fontSize: "var(--fz-small)",
+                      color: "hsl(var(--muted-foreground))",
+                      background: "hsl(var(--muted))",
+                      border: "none",
+                      borderRadius: "var(--radius-pill)",
+                      padding: "4px 12px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Close
+                  </button>
+                </div>
+              )}
 
             {query.data != null && query.data.timeline.length > 0 && (
               <div className="flex flex-col gap-2">

@@ -45,15 +45,12 @@ export function PoolChip({
       aria-label={`Pool: ${token.label}`}
       role="img"
     >
-      {token.reserved && (
+      {/* Reserved pools: Lock replaces the pool icon (one glyph, not two) */}
+      {showIcon && token.reserved && (
         <Lock size={resolvedIconSize - 2} aria-hidden style={{ flexShrink: 0 }} />
       )}
-      {showIcon && (
-        <Icon
-          size={resolvedIconSize}
-          aria-hidden
-          style={{ flexShrink: 0 }}
-        />
+      {showIcon && !token.reserved && (
+        <Icon size={resolvedIconSize} aria-hidden style={{ flexShrink: 0 }} />
       )}
       {showLabel && <span>{token.label}</span>}
     </Chip>
