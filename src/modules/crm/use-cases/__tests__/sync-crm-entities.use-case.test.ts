@@ -154,7 +154,7 @@ function makeDeps() {
     update: mock(async (id) => ({ id })),
   };
   const fieldValues: FieldValueSyncPort = {
-    upsertFieldsForEntity: mock(async () => undefined),
+    upsertFieldsForEntity: mock(async () => true),
   };
   const opportunityContacts: OpportunityContactAssociationSyncPort = {
     upsert: mock(async () => undefined),
@@ -221,7 +221,14 @@ describe('SyncCrmEntitiesUseCase', () => {
   it('updates existing entity when findByUserIdAndExternalId returns a row', async () => {
     const adapter = makeAdapter();
     const deps = makeDeps();
-    deps.accounts.findByUserIdAndExternalId = mock(async () => ({ id: 'existing-acc' }));
+    // Existing row whose columns differ from incoming canonical → triggers update().
+    // (`accountChanged` returns true when any of name/website/parentAccountId differ.)
+    deps.accounts.findByUserIdAndExternalId = mock(async () => ({
+      id: 'existing-acc',
+      name: 'Stale Name',
+      website: null,
+      parentAccountId: null,
+    }));
     const useCase = new SyncCrmEntitiesUseCase({
       adapter,
       subscriptions: new StubSyncSubscriptionStore(),

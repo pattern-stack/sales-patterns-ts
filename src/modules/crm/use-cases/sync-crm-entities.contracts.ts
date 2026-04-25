@@ -19,11 +19,46 @@ import type { CrmEntityType } from '@integrations/ports/crm-types';
  * use-case portable if the service shapes evolve.
  */
 
+/**
+ * Existing-row shapes for diffable column comparison.
+ * Subset of the entity's full row — only columns the sink actually writes.
+ * Returned by `findByUserIdAndExternalId` so the use case can decide
+ * whether `update()` is worth issuing (idempotency at the use-case layer
+ * per ADR-13 revised — cross-domain composition decides "did anything
+ * actually change in this aggregate's full surface").
+ */
+export interface OpportunityExistingRow {
+  id: string;
+  name: string;
+  stageName: string | null;
+  amount: string | null;
+  closeDate: Date | null;
+  isClosed: boolean;
+  isWon: boolean;
+  ownerExternalId: string | null;
+  accountId: string | null;
+}
+
+export interface AccountExistingRow {
+  id: string;
+  name: string;
+  website: string | null;
+  parentAccountId: string | null;
+}
+
+export interface ContactExistingRow {
+  id: string;
+  firstName: string | null;
+  lastName: string;
+  email: string | null;
+  accountId: string | null;
+}
+
 export interface OpportunitySyncPort {
   findByUserIdAndExternalId(
     userId: string,
     externalId: string,
-  ): Promise<{ id: string } | null>;
+  ): Promise<OpportunityExistingRow | null>;
   create(input: OpportunityWriteInput): Promise<{ id: string; externalId: string | null }>;
   update(
     id: string,
@@ -35,7 +70,7 @@ export interface AccountSyncPort {
   findByUserIdAndExternalId(
     userId: string,
     externalId: string,
-  ): Promise<{ id: string } | null>;
+  ): Promise<AccountExistingRow | null>;
   create(input: AccountWriteInput): Promise<{ id: string; externalId: string | null }>;
   update(
     id: string,
@@ -47,7 +82,7 @@ export interface ContactSyncPort {
   findByUserIdAndExternalId(
     userId: string,
     externalId: string,
-  ): Promise<{ id: string } | null>;
+  ): Promise<ContactExistingRow | null>;
   create(input: ContactWriteInput): Promise<{ id: string; externalId: string | null }>;
   update(
     id: string,
@@ -56,13 +91,18 @@ export interface ContactSyncPort {
 }
 
 export interface FieldValueSyncPort {
-  /** Upsert the EAV rows for a (userId, entityType, entityId) tuple from a fields bag. */
+  /**
+   * Upsert the EAV rows for a (userId, entityType, entityId) tuple from a
+   * fields bag. Returns true iff at least one cell would actually change vs
+   * current state — when false, no write happened and downstream emission
+   * should treat the entity as unchanged in the EAV plane.
+   */
   upsertFieldsForEntity(
     userId: string,
     entityType: CrmEntityType,
     entityId: string,
     fields: Record<string, unknown>,
-  ): Promise<void>;
+  ): Promise<boolean>;
 }
 
 export interface OpportunityContactAssociationSyncPort {
