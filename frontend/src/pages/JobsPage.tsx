@@ -139,6 +139,7 @@ export function JobsPage() {
           error={query.error as Error | null}
           onSelectCorrelation={handleSelectCorrelation}
           onRetry={() => query.refetch()}
+          narrow={!!params.get("corr")}
         />
       </div>
     </DashboardTemplate>
