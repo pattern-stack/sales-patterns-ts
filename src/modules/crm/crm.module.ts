@@ -55,8 +55,6 @@ import {
 import { StubLoopbackFingerprintStore } from "./loopback";
 import type { IAuthStrategy, ICrmPort } from "@integrations/ports/crm.port";
 import { StubSyncSubscriptionStore } from "./subscriptions";
-import { CrmSyncFactory } from "./use-cases/crm-sync.factory";
-import { CrmSyncJob } from "./jobs/crm-sync.job";
 import { CrmSyncTriggerController } from "./sync-trigger.controller";
 import { TriggerCrmSyncUseCase } from "./use-cases/trigger-crm-sync.use-case";
 import { createTransactionRunner } from "./wiring/entity-sync-ports";
@@ -310,24 +308,15 @@ import {
 			inject: [DRIZZLE],
 		},
 
-		// ── Per-integration sync dispatch ────────────────────────────
-		// The factory (below) reads integration.provider at dispatch time
-		// and builds a SyncCrmEntitiesUseCase configured with the correct
-		// adapter + auth strategy. Previously this module exposed a
-		// `SyncCrmEntitiesUseCase` provider with `adapter: sfdc` baked in;
-		// that path is gone — any consumer that needs a sync must go
-		// through the factory or the POST /crm/integrations/:id/sync
-		// endpoint (which enqueues a `crm.sync.poll` job handled by
-		// CrmSyncJob). The companion `WriteCrmFieldUseCase` and
-		// `SyncCrmSchemaUseCase` providers were also dropped: nothing in
-		// the DI graph injected them, and the smoke scripts in /scripts
-		// that reference those classes instantiate directly with `new`,
-		// so removing the providers is net-negative LOC with no runtime
-		// impact. Follow-ups for a second factory covering the outbound
-		// write path live in docs/post-crm-sync-followups.md.
-		CrmSyncFactory,
+		// ── Sync trigger entry point ─────────────────────────────────
+		// `TriggerCrmSyncUseCase` is the controller-facing use case that
+		// validates an integration + enqueues a `crm.sync.poll` job. The
+		// per-provider dispatch (`CrmSyncFactory`) and the job handler
+		// (`CrmSyncJob`) live in `CrmSyncModule` so the factory can inject
+		// `CrmSyncOrchestrator` without a module cycle: CrmSyncModule
+		// imports CrmModule (this module) for the registries + adapters,
+		// and registers the dispatch + handler alongside the orchestrator.
 		TriggerCrmSyncUseCase,
-		CrmSyncJob,
 	],
 	exports: [
 		CRM_PORT_REGISTRY,
@@ -337,7 +326,6 @@ import {
 		LOOPBACK_FINGERPRINT_STORE,
 		CRM_AUTH_STRATEGY,
 		SalesforceCrmAdapter,
-		CrmSyncFactory,
 		TriggerCrmSyncUseCase,
 		SalesforceOAuthUseCase,
 		HubSpotAuthStrategy,

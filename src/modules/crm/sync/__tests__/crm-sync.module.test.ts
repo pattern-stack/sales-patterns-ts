@@ -1,0 +1,105 @@
+/**
+ * Static-metadata test for CrmSyncModule's DI surface.
+ *
+ * Phase 2a (spec/2026-04-25-converge-crm-sync-on-subsystem.md) wires the
+ * orchestration providers. A full `Test.createTestingModule` boot would
+ * also have to wire JobsDomainModule + EventsModule + every codegen
+ * entity module's deps — heavy and brittle for what we want to assert.
+ *
+ * Instead, this test reflects the @Module metadata directly and verifies
+ * the provider list contains the new symbol-token bindings + the
+ * orchestrator class. Catches structural regressions (provider deleted,
+ * symbol renamed, factory binding lost) without booting the container.
+ *
+ * Live DI resolution is exercised by Phase 2b (`pts dev` + the smoke
+ * recipe in docs/b8-smoke-recipe.md).
+ */
+import 'reflect-metadata';
+import { describe, expect, it } from 'bun:test';
+
+import {
+  CrmAssociationPostPass,
+  OPPORTUNITY_CONTACT_ASSOCIATION_SYNC_PORT,
+} from '../orchestration/crm-association-post-pass';
+import {
+  ACCOUNT_SINK,
+  CONTACT_SINK,
+  CrmSyncOrchestrator,
+  HUBSPOT_POLL_ACCOUNT_CHANGE_SOURCE,
+  HUBSPOT_POLL_CONTACT_CHANGE_SOURCE,
+  HUBSPOT_POLL_OPPORTUNITY_CHANGE_SOURCE,
+  OPPORTUNITY_SINK,
+} from '../orchestration/crm-sync.orchestrator';
+import { CrmSubscriptionSeeder } from '../orchestration/crm-subscription-seeder';
+import { AccountSink } from '../sinks/account.sink';
+import { ContactSink } from '../sinks/contact.sink';
+import { OpportunitySink } from '../sinks/opportunity.sink';
+import { CrmSyncJob } from '../../jobs/crm-sync.job';
+import { CrmSyncFactory } from '../../use-cases/crm-sync.factory';
+import { CrmSyncModule } from '../crm-sync.module';
+
+type ProviderEntry =
+  | { provide: unknown; useExisting?: unknown; useFactory?: unknown; useValue?: unknown }
+  | (new (...args: unknown[]) => unknown);
+
+function getProviders(moduleClass: object): ProviderEntry[] {
+  return (Reflect.getMetadata('providers', moduleClass) as ProviderEntry[]) ?? [];
+}
+
+function isClassProvider(p: ProviderEntry, cls: object): boolean {
+  return p === cls;
+}
+
+function hasTokenBinding(providers: ProviderEntry[], token: unknown): boolean {
+  return providers.some(
+    (p) =>
+      typeof p === 'object' && p !== null && (p as { provide?: unknown }).provide === token,
+  );
+}
+
+describe('CrmSyncModule wiring', () => {
+  const providers = getProviders(CrmSyncModule);
+
+  it('declares the new sink classes as direct providers', () => {
+    expect(providers.some((p) => isClassProvider(p, AccountSink))).toBe(true);
+    expect(providers.some((p) => isClassProvider(p, ContactSink))).toBe(true);
+    expect(providers.some((p) => isClassProvider(p, OpportunitySink))).toBe(true);
+  });
+
+  it('binds the OPPORTUNITY_SINK / ACCOUNT_SINK / CONTACT_SINK symbol tokens', () => {
+    expect(hasTokenBinding(providers, OPPORTUNITY_SINK)).toBe(true);
+    expect(hasTokenBinding(providers, ACCOUNT_SINK)).toBe(true);
+    expect(hasTokenBinding(providers, CONTACT_SINK)).toBe(true);
+  });
+
+  it('binds the HUBSPOT_POLL_*_CHANGE_SOURCE symbol tokens', () => {
+    expect(hasTokenBinding(providers, HUBSPOT_POLL_ACCOUNT_CHANGE_SOURCE)).toBe(true);
+    expect(hasTokenBinding(providers, HUBSPOT_POLL_CONTACT_CHANGE_SOURCE)).toBe(true);
+    expect(hasTokenBinding(providers, HUBSPOT_POLL_OPPORTUNITY_CHANGE_SOURCE)).toBe(true);
+  });
+
+  it("binds the 'ICursorStore' string token", () => {
+    expect(hasTokenBinding(providers, 'ICursorStore')).toBe(true);
+  });
+
+  it('binds OPPORTUNITY_CONTACT_ASSOCIATION_SYNC_PORT for the post-pass', () => {
+    expect(hasTokenBinding(providers, OPPORTUNITY_CONTACT_ASSOCIATION_SYNC_PORT)).toBe(true);
+  });
+
+  it('declares orchestration injectables (orchestrator, seeder, post-pass)', () => {
+    expect(providers.some((p) => isClassProvider(p, CrmSyncOrchestrator))).toBe(true);
+    expect(providers.some((p) => isClassProvider(p, CrmSubscriptionSeeder))).toBe(true);
+    expect(providers.some((p) => isClassProvider(p, CrmAssociationPostPass))).toBe(true);
+  });
+
+  it('declares CrmSyncFactory + CrmSyncJob (moved from CrmModule)', () => {
+    expect(providers.some((p) => isClassProvider(p, CrmSyncFactory))).toBe(true);
+    expect(providers.some((p) => isClassProvider(p, CrmSyncJob))).toBe(true);
+  });
+
+  it('exports CrmSyncOrchestrator + CrmSyncFactory', () => {
+    const exports = (Reflect.getMetadata('exports', CrmSyncModule) as unknown[]) ?? [];
+    expect(exports).toContain(CrmSyncOrchestrator);
+    expect(exports).toContain(CrmSyncFactory);
+  });
+});
