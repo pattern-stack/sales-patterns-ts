@@ -32,6 +32,7 @@ Always include:
 3. **Image upload contract.** "Use `node scripts/gh-attach-image.mjs --issue <N> --image <path> --body \"...\"` for embedding screenshots. Do NOT use raw blob URLs."
 4. **Commit + push contract.** "After committing, push with `git push origin <branch>`. Comments embed `user-attachments/assets/<uuid>` URLs that resolve regardless of push state, but the screenshot tree should still match the comment's claims."
 5. **Output contract.** Explicit comment-section list, word budget, and a 3-line summary returned to the coordinator.
+6. **User-tagging contract.** Any GH comment that includes "Open questions", "Questions for user", "Needs input", or any text where the agent is awaiting a human decision MUST @-tag the user (currently `@dugshub`) on the FIRST line of that section. Without the tag the user gets no GH notification and the loop stalls silently. This convention makes GH comments serve as a real interaction surface today; when the loop migrates off GH we'll replace the tag with a structured `requestUserInput()` call.
 
 ### After each sub-agent completes
 

@@ -44,7 +44,7 @@ You sit between full audit→build→validate cycles. Read the prior pass's GH c
   - **Visual assessment** (1 paragraph — overall read of the surface)
   - **3-5 concrete changes** (each with: what, why, file:line, code diff or token change)
   - **Token / system gaps** noticed but out of scope
-  - **Open questions** for the user (taste calls — color direction, density, etc.)
+  - **Open questions** for the user (taste calls — color direction, density, etc.). **Tag the user (`@dugshub`) on the first line of this section** so they get a GH notification — without the tag the loop stalls silently.
   - **Recommendation** — does the next builder pass execute your changes, or is the user asked to weigh in first?
 - Screenshots committed under `docs/<area>/passN-designer/`, AND embedded in the comment via the **gh-attach-image** skill (`node scripts/gh-attach-image.mjs --issue N --image <path> --body "..."`). Do NOT use raw `github.com/.../blob/...?raw=true` URLs — those 404 in private-repo comments. Use `<!-- gh-attach:IMAGE -->` placeholders in the body for controlled placement.
 

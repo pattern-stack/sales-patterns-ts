@@ -138,6 +138,8 @@ Drawer: <!-- gh-attach:IMAGE -->
 
 Use `<!-- gh-attach:IMAGE -->` placeholders to control image placement (one per `--image`, in order). Use `--pr N` instead of `--issue N` for pull requests.
 
+When your audit/report includes any "Open questions", "Design questions for user", or "Needs input" section, **@-tag the user (`@dugshub`) on the first line of that section**. Without the tag the user gets no notification and the loop stalls silently.
+
 ## Constraints
 
 - PREFER `browser_snapshot` over screenshots for page understanding (more token-efficient)
