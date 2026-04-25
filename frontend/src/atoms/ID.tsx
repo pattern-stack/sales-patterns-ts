@@ -63,6 +63,7 @@ export function ID({
           ? "hsl(var(--muted-foreground))"
           : "hsl(var(--foreground))",
         cursor: copyable ? "pointer" : "default",
+        border: "none",
         borderBottom: copyable
           ? copied
             ? "1px dotted hsl(var(--primary))"
@@ -71,7 +72,6 @@ export function ID({
         userSelect: "all",
         textDecoration: "none",
         background: "transparent",
-        border: "none",
         padding: 0,
       }}
     >

@@ -16,10 +16,10 @@
   --background: 187 19%  15%;  /* CHALK.board       #1f2b2e */
   --foreground:  40 36%  92%;  /* CHALK.chalk       #f4efe3 */
 
-  --card:       177 16%  11%;  /* CHALK.boardDark   #17201f */
+  --card:       177 16%  14%;  /* CHALK.boardDark lifted for card/bg contrast */
   --card-foreground: 40 36% 92%;
 
-  --popover:    177 16%  11%;
+  --popover:    177 16%  14%;
   --popover-foreground: 40 36% 92%;
 
   --primary:    212 53%  75%;  /* CHALK.blue        #9ebce0 */
@@ -34,7 +34,7 @@
   --muted:      187 19%  20%;  /* slightly lighter than board */
   --muted-foreground: 43 14% 60%;  /* CHALK.chalk3 #a69f8a */
 
-  --border:      43 12%  32%;  /* CHALK.chalkFaint  #5c5849 */
+  --border:      43 12%  42%;  /* CHALK.chalkFaint  bumped for ~2.5:1 card contrast */
   --input:       43 12%  32%;
   --ring:       212 53%  75%;
 
@@ -102,14 +102,14 @@
   --status-timed_out:   0 65% 76%;   /* red (atoms add hatch) */
   --status-canceled:   45  9% 50%;   /* gray   */
 
-  /* Status fills — chalkboard uses thin ink+border on transparent */
-  --status-pending-bg:    43 14% 60%; --status-pending-ink:    43 14% 70%;
-  --status-running-bg:   212 53% 75%; --status-running-ink:   212 53% 80%;
-  --status-waiting-bg:    46 70% 73%; --status-waiting-ink:    46 70% 78%;
-  --status-completed-bg: 170 36% 67%; --status-completed-ink: 170 36% 72%;
-  --status-failed-bg:      0 65% 76%; --status-failed-ink:      0 65% 80%;
-  --status-timed_out-bg:   0 65% 76%; --status-timed_out-ink:   0 65% 80%;
-  --status-canceled-bg:   45  9% 50%; --status-canceled-ink:   45  9% 60%;
+  /* Status fills — solid chalk bg with dark board-toned ink for contrast (≥4.5:1) */
+  --status-pending-bg:    43 14% 60%; --status-pending-ink:    43 14% 13%;
+  --status-running-bg:   212 53% 75%; --status-running-ink:   212 53% 14%;
+  --status-waiting-bg:    46 70% 73%; --status-waiting-ink:    46 70% 13%;
+  --status-completed-bg: 170 36% 67%; --status-completed-ink: 170 36% 13%;
+  --status-failed-bg:      0 65% 76%; --status-failed-ink:      0 65% 14%;
+  --status-timed_out-bg:   0 65% 76%; --status-timed_out-ink:   0 65% 14%;
+  --status-canceled-bg:   45  9% 50%; --status-canceled-ink:   45  9% 12%;
 
   /* ── Pool palette (chalk colors) ──────────────────── */
   --pool-events_inbound-bg:  212 53% 75%;  --pool-events_inbound-ink:  216 43% 60%;

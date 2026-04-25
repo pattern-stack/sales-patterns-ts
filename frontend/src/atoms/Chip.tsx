@@ -48,7 +48,7 @@ export function Chip({
     ? `repeating-linear-gradient(
         45deg,
         transparent 0 3px,
-        color-mix(in srgb, ${inkColor} 13%, transparent) 3px 4px
+        color-mix(in srgb, ${inkColor} 25%, transparent) 3px 4px
       )`
     : undefined;
 
