@@ -152,14 +152,20 @@ Ports are offset per project (current offset: +1000 — postgres=6432, backend=9
 ## CRM Sync Engine v2 — What's Stubbed
 
 The CRM sync engine (`src/modules/crm/`) landed via the CRM Sync Engine
-Overhaul epic (2026-04-18) with Stack D (2026-04-19) replacing the auth
-path. Remaining stubs:
+Overhaul epic (2026-04-18), Stack D (2026-04-19) replaced the auth path,
+and **#50 (2026-04-25) converged HubSpot onto the upstream sync subsystem**
+(`ExecuteSyncUseCase<T>` + `IChangeSource<T>` + `ISyncSink<T>` +
+`PostgresCursorStore`). Remaining stubs:
 
 | Stub | Location | Replaces with |
 |------|----------|---------------|
-| `StubSyncSubscriptionStore` | `subscriptions/sync-subscription.store.ts` | DB-backed cursor persistence (follow-up) |
 | `StubLoopbackFingerprintStore` | `loopback/loopback-fingerprint.store.ts` | Redis-backed store for cross-process loopback suppression (follow-up) |
 | `InMemoryOAuthStateStore` | `auth/oauth/oauth-state.store.ts` | Redis-backed state store (follow-up) |
+
+**Resolved:** `StubSyncSubscriptionStore` removed in #50 — `PostgresCursorStore`
+now persists per-entity cursors. SFDC stays on the legacy `SyncCrmEntitiesUseCase`
+path until SFDC change sources land in a follow-up; HubSpot routes through
+`CrmSyncOrchestrator` via `crm-sync.factory.ts` provider dispatch.
 
 **Auth strategy is now env-gated** (Stack D / D6): CrmModule picks
 `SalesforceAuthStrategy` when `SALESFORCE_CLIENT_ID` + `SALESFORCE_CLIENT_SECRET`
@@ -296,3 +302,30 @@ produces the findings doc that gates any upstream extraction.
 **Orchestrate handoff doc:** `docs/handoff-stack-3-hubspot-adapter.md` is
 the single-entry-point summary for a fresh `/orchestrate` session.
 
+## Active work — CRM Sync convergence on upstream subsystem (2026-04-25)
+
+Issue #50 converges the CRM module onto the shipped sync subsystem
+(`ExecuteSyncUseCase<T>` + `IChangeSource<T>` + `ISyncSink<T>` +
+`PostgresCursorStore` + `SyncRunRecorderService`). Spec at
+`specs/2026-04-25-converge-crm-sync-on-subsystem.md`.
+
+**Status (2026-04-25 evening):** Phases 0, 1a, 1b, 2a all complete on
+`feat/crm-sync-converge-on-subsystem` (~18 commits). Live AC#1, AC#3,
+AC#4 proven against the seed HubSpot portal (no-op sync drops to 2
+events: `crm_sync_started` + `crm_sync_completed`). AC#2 (cursor
+survives worker restart) and AC#5 (real-change cascade) still need
+proof. Phase 3 cleanup (delete legacy `SyncCrmEntitiesUseCase`,
+dead-code `*-sync.sink.ts` siblings, `entity-sync-ports.ts`) still
+pending. SFDC stays on legacy path — provider dispatch in
+`crm-sync.factory.ts:162` only routes `hubspot-crm` to the orchestrator.
+
+**Sibling demo:** issue #53 + branch `feat/transcript-adapter-demo`
+scaffolds the same pattern for a Transcript domain (Fathom-mock
+provider) to prove the convergence isn't CRM-specific. 1 commit, 55
+new tests pass; pending evaluation.
+
+**Handoff doc:** `docs/handoff-crm-sync-convergence-2026-04-25.md`
+captures branch state, AC evidence, outstanding work for resuming
+from a fresh session.
+
+## Observability viewer MVP (2026-04-24) — shipped, open refinement loop
