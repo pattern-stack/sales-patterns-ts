@@ -91,7 +91,9 @@ export function CorrelationTraceDrawerMount() {
                     ["Jobs", query.data.summary.jobs],
                     ["Completed", query.data.summary.completed],
                     ["Running", query.data.summary.running],
-                    ["Failed", query.data.summary.failed],
+                    ["Failed", query.data.summary.failed > 0
+                      ? <span style={{ color: "hsl(var(--destructive))", fontWeight: 600 }}>{query.data.summary.failed}</span>
+                      : query.data.summary.failed],
                   ]}
                 />
               </Card>

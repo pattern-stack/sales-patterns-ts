@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Inbox, Send } from "lucide-react";
 import {
   Skeleton,
 } from "@pattern-stack/frontend-patterns";
@@ -9,6 +10,7 @@ import {
   Row,
   StatusBadge,
   Timestamp,
+  T,
   POOL_IDS,
   type PoolId,
   type StatusVariant,
@@ -46,6 +48,33 @@ function toStatusVariant(status: string): StatusVariant {
   ];
   if ((known as string[]).includes(status)) return status as StatusVariant;
   return "pending";
+}
+
+/** Renders the Source cell with a directional Lucide icon. */
+function SourceCell({ source }: { source: string }) {
+  const iconStyle: React.CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "var(--space-1)",
+    fontFamily: T.font.mono,
+    fontSize: T.fz.tiny,
+    color: "hsl(var(--muted-foreground))",
+  };
+  if (source === "inbound") {
+    return (
+      <span style={iconStyle}>
+        <Inbox size={12} aria-hidden /> inbound
+      </span>
+    );
+  }
+  if (source === "emitted") {
+    return (
+      <span style={iconStyle}>
+        <Send size={12} aria-hidden /> emitted
+      </span>
+    );
+  }
+  return <ID value={source} copyable={false} />;
 }
 
 /** Full grid: When | Pool | Type | Scope | Correlation | Status | Source */
@@ -200,7 +229,7 @@ export function EventsTable({
                   {!narrow && (
                     <div>
                       {item.source
-                        ? <ID value={item.source} copyable={false} />
+                        ? <SourceCell source={item.source} />
                         : <EmptyCell />}
                     </div>
                   )}
