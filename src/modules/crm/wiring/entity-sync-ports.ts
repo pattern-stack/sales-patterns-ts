@@ -154,20 +154,7 @@ export function createFieldValueSyncPort(
       // pull current merged bag and short-circuit when identical. Saves the
       // SQL UPDATE + the field_value lifecycle event emission cascade.
       const existing = await service.findMergedByEntity(entityType, entityId);
-      const diffKeys: string[] = [];
-      for (const [k, v] of Object.entries(filtered)) {
-        if (JSON.stringify(existing[k]) !== JSON.stringify(v)) {
-          diffKeys.push(`${k}: ${JSON.stringify(existing[k])} → ${JSON.stringify(v)}`);
-        }
-      }
-      if (diffKeys.length === 0) return false;
-      Bun.write(
-        `/tmp/dealbrain-eav-diff.log`,
-        new Blob([
-          (await Bun.file('/tmp/dealbrain-eav-diff.log').text().catch(() => '')) +
-          `[eav-diff] ${entityType} ${entityId} diffs(${diffKeys.length}): ${diffKeys.slice(0, 8).join(' | ')}\n`,
-        ]),
-      );
+      if (eavBagEquals(existing, filtered)) return false;
 
       await db.transaction(async (tx) => {
         await service.upsertFieldsTransactional(
@@ -188,17 +175,29 @@ export function createFieldValueSyncPort(
  * `existing` not present in `incoming` are ignored (sync only ever overwrites
  * keys it is told about; absence in the incoming bag is not a deletion).
  *
- * JSON.stringify is sufficient because EAV values flow through Postgres as
- * JSON-serialized scalars/objects on both sides.
+ * Numeric-string tolerance: HubSpot/SFDC return ID-like fields (hs_object_id,
+ * associatedcompanyid, etc.) as JSON strings, but historical writes have
+ * landed some of those values as JSONB numbers. JSON.stringify alone would
+ * see `"123"` ≠ `123` and force a write every sync. Same precedent as
+ * subsystems/sync/runtime/deep-equal-differ.ts.
  */
 function eavBagEquals(
   existing: Record<string, unknown>,
   incoming: Record<string, unknown>,
 ): boolean {
   for (const [k, v] of Object.entries(incoming)) {
-    if (JSON.stringify(existing[k]) !== JSON.stringify(v)) return false;
+    if (!eavValueEquals(existing[k], v)) return false;
   }
   return true;
+}
+
+function eavValueEquals(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a === null || a === undefined) return b === null || b === undefined;
+  if (b === null || b === undefined) return false;
+  if (typeof a === 'string' && typeof b === 'number') return a === String(b);
+  if (typeof a === 'number' && typeof b === 'string') return String(a) === b;
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 export function createTransactionRunner(db: DrizzleClient): TransactionRunner {

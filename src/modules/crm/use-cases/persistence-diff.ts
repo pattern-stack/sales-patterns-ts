@@ -36,34 +36,26 @@ export function opportunityChanged(
   write: OpportunityWriteInput,
 ): boolean {
   const writeAmount = write.amount !== null ? String(write.amount) : null;
-  const diffs: string[] = [];
-  if (existing.name !== write.name) diffs.push(`name: ${JSON.stringify(existing.name)} → ${JSON.stringify(write.name)}`);
-  if (existing.stageName !== write.stageName) diffs.push(`stageName: ${JSON.stringify(existing.stageName)} → ${JSON.stringify(write.stageName)}`);
-  if (existing.amount !== writeAmount) diffs.push(`amount: ${JSON.stringify(existing.amount)} → ${JSON.stringify(writeAmount)}`);
-  if (!sameDate(existing.closeDate, write.closeDate)) diffs.push(`closeDate: ${existing.closeDate?.toISOString() ?? 'null'} → ${write.closeDate?.toISOString() ?? 'null'}`);
-  if (existing.isClosed !== write.isClosed) diffs.push(`isClosed: ${existing.isClosed} → ${write.isClosed}`);
-  if (existing.isWon !== write.isWon) diffs.push(`isWon: ${existing.isWon} → ${write.isWon}`);
-  if (existing.ownerExternalId !== write.ownerExternalId) diffs.push(`ownerExternalId: ${JSON.stringify(existing.ownerExternalId)} → ${JSON.stringify(write.ownerExternalId)}`);
-  if (existing.accountId !== write.accountId) diffs.push(`accountId: ${JSON.stringify(existing.accountId)} → ${JSON.stringify(write.accountId)}`);
-  if (diffs.length > 0) appendDiagnostic(`opp ${existing.id} differs: ${diffs.join(' | ')}`);
-  return diffs.length > 0;
+  return (
+    existing.name !== write.name ||
+    existing.stageName !== write.stageName ||
+    existing.amount !== writeAmount ||
+    !sameDate(existing.closeDate, write.closeDate) ||
+    existing.isClosed !== write.isClosed ||
+    existing.isWon !== write.isWon ||
+    existing.ownerExternalId !== write.ownerExternalId ||
+    existing.accountId !== write.accountId
+  );
 }
 
 export function accountChanged(
   existing: AccountExistingRow,
   write: AccountWriteInput,
 ): boolean {
-  const diffs: string[] = [];
-  if (existing.name !== write.name) diffs.push(`name: ${JSON.stringify(existing.name)} → ${JSON.stringify(write.name)}`);
-  if (existing.website !== write.website) diffs.push(`website: ${JSON.stringify(existing.website)} → ${JSON.stringify(write.website)}`);
-  if (existing.parentAccountId !== write.parentAccountId) diffs.push(`parentAccountId: ${JSON.stringify(existing.parentAccountId)} → ${JSON.stringify(write.parentAccountId)}`);
-  if (diffs.length > 0) appendDiagnostic(`acct ${existing.id} differs: ${diffs.join(' | ')}`);
-  return diffs.length > 0;
-}
-
-function appendDiagnostic(line: string): void {
-  void Bun.file('/tmp/dealbrain-persist-diff.log').text().catch(() => '').then((prev) =>
-    Bun.write('/tmp/dealbrain-persist-diff.log', new Blob([prev + `[persist-diff] ${line}\n`])),
+  return (
+    existing.name !== write.name ||
+    existing.website !== write.website ||
+    existing.parentAccountId !== write.parentAccountId
   );
 }
 
