@@ -132,13 +132,39 @@ function substituteBody(body, urls, names) {
   if (!urls.length) return body;
   let out = body;
   let idx = 0;
+
+  // Form 1 (preferred): inline HTML comment placeholder. Most resilient — no
+  // visible text in the rendered comment if substitution somehow fails.
   out = out.replace(/<!--\s*gh-attach:IMAGE\s*-->/g, () => {
     const i = idx++;
     return `![${names[i] || "image"}](${urls[i]})`;
   });
-  if (idx === 0) {
+
+  // Form 2: numbered placeholders inside markdown image src — `![alt](PLACEHOLDER_N)`
+  // or `![alt](PLACEHOLDER_NN)` (1- or 2-digit). Useful when the body contains
+  // table cells with explicit image refs and you want positional control beyond
+  // simple ordering. N is 1-indexed and matches the 1-based --image position.
+  out = out.replace(/!\[([^\]]*)\]\(PLACEHOLDER_0?([0-9]+)\)/g, (_m, alt, n) => {
+    const i = parseInt(n, 10) - 1;
+    if (i < 0 || i >= urls.length) return _m; // out of range — leave as-is
+    return `![${alt || names[i] || "image"}](${urls[i]})`;
+  });
+
+  // If neither form was present, append all images at the bottom.
+  if (idx === 0 && !/PLACEHOLDER_0?[0-9]+/.test(body)) {
     out += (out ? "\n\n" : "") + urls.map((u, i) => `![${names[i] || "image"}](${u})`).join("\n\n");
   }
+
+  // Hard fail-fast: if any PLACEHOLDER_NN remains, we'd ship broken images.
+  // Better to error than to post a comment with literal `PLACEHOLDER_03` URLs.
+  const leftover = out.match(/PLACEHOLDER_0?[0-9]+/);
+  if (leftover) {
+    throw new Error(
+      `Body still contains unresolved placeholder ${leftover[0]} after substitution. ` +
+        `Check that --image count (${urls.length}) matches placeholder indices in the body.`,
+    );
+  }
+
   return out;
 }
 

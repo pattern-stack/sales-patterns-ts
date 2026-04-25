@@ -53,6 +53,11 @@ Overview route at 1440×900 — pool legend pills are too faded."
 Image appended to body.
 
 ### Multiple images, controlled placement
+
+Two placeholder forms are supported. **Pick one form per body — do NOT invent your own placeholder syntax.**
+
+**Form 1 (preferred): `<!-- gh-attach:IMAGE -->` HTML comment.** Substituted in order — the Nth comment gets the Nth `--image`. Resilient: if substitution fails, the comment is invisible (no broken text in the rendered comment).
+
 ```bash
 node scripts/gh-attach-image.mjs --pr 123 \
   --image before.png --image after.png \
@@ -62,6 +67,22 @@ node scripts/gh-attach-image.mjs --pr 123 \
 
 **After:** <!-- gh-attach:IMAGE -->"
 ```
+
+**Form 2: numbered `PLACEHOLDER_N` inside a markdown image src.** Useful inside tables or anywhere you want explicit positional control beyond ordering. N is 1-indexed and matches the 1-based `--image` position. The script substitutes `![alt](PLACEHOLDER_N)` → `![alt](<asset-url>)`.
+
+```bash
+node scripts/gh-attach-image.mjs --issue 47 \
+  --image chalky.png --image chalkboard.png \
+  --body "| Chalky | Chalkboard |
+|---|---|
+| ![chalky-overview](PLACEHOLDER_1) | ![chalkboard-overview](PLACEHOLDER_2) |"
+```
+
+**Hard rules to avoid the broken-image trap:**
+- Do NOT mix the two forms in the same body.
+- Do NOT use `PLACEHOLDER_NN` outside an image src — it must be inside `![alt](...)`. The script only substitutes that form.
+- Do NOT invent variants like `IMG_NN`, `{{image}}`, etc. The script does not recognize them and the body will ship with literal placeholder text.
+- If the script detects any unresolved `PLACEHOLDER_NN` after substitution, it errors out — fix your `--image` count or your placeholder indices.
 
 ### Upload only (no comment)
 ```bash
