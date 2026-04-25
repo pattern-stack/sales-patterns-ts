@@ -50,7 +50,7 @@
  * Calling `execute()` with provider='salesforce-crm' throws.
  */
 
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
 	type IChangeSource,
 	type ICursorStore,
@@ -118,6 +118,8 @@ export interface CrmSyncResult {
 
 @Injectable()
 export class CrmSyncOrchestrator {
+	private readonly logger = new Logger(CrmSyncOrchestrator.name);
+
 	constructor(
 		private readonly executeSync: ExecuteSyncUseCase<
 			Record<string, unknown>
@@ -217,6 +219,17 @@ export class CrmSyncOrchestrator {
 					if (item.operation !== "created" && item.operation !== "updated") {
 						continue;
 					}
+					// Defensive guard: created/updated rows MUST carry a localId per the
+					// recorder contract (`execute-sync.use-case.ts:213-216`). Skip + log
+					// rather than publish with an invalid `""` UUID that would fail the
+					// `crmEntityPersistedPayloadSchema`'s strict-uuid validation and
+					// trigger a spurious `crm_sync_failed`.
+					if (!item.localId) {
+						this.logger.warn(
+							`crm_sync: skipping ${item.operation} sync_run_item ${item.id} with null localId`,
+						);
+						continue;
+					}
 					await this.typedEventBus.publish(
 						"crm_entity_persisted",
 						input.integrationId,
@@ -226,21 +239,18 @@ export class CrmSyncOrchestrator {
 							provider: input.provider,
 							entityType: item.entityType,
 							externalId: item.externalId,
-							internalId: item.localId ?? "",
+							internalId: item.localId,
 							operation: item.operation,
 							runId: result.runId,
 						},
 						{ metadata: tenantMeta },
 					);
 					// Build the externalId → localId map for the post-pass + future
-					// in-memory FK resolution. created + updated rows both carry
-					// localId; deletes never reach this branch.
-					if (item.localId) {
-						if (entityType === "account") {
-							accountIdMap.set(item.externalId, item.localId);
-						} else if (entityType === "contact") {
-							contactIdMap.set(item.externalId, item.localId);
-						}
+					// in-memory FK resolution.
+					if (entityType === "account") {
+						accountIdMap.set(item.externalId, item.localId);
+					} else if (entityType === "contact") {
+						contactIdMap.set(item.externalId, item.localId);
 					}
 				}
 
