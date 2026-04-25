@@ -43,4 +43,25 @@ export class SyncSubscriptionService extends WithAnalytics(
   //
   // Inherited from BaseService:
   //   findById, findByIds, list, count, exists, create, update, delete
+
+  /**
+   * Read pass-through used by `CrmSubscriptionSeeder` on the
+   * INSERT-ON-CONFLICT-DO-NOTHING fallback path. Surfacing the repo's
+   * declarative query at the service layer keeps callers aligned with
+   * ADR-9 (mandatory service boundary). Read shape: returns 0..n rows
+   * matching (integration_id, adapter, domain).
+   *
+   * Per spec/2026-04-25-converge-crm-sync-on-subsystem.md §Design §4.
+   */
+  async findByIntegrationIdAndAdapterAndDomain(
+    integrationId: string,
+    adapter: string,
+    domain: string,
+  ): Promise<SyncSubscription[]> {
+    return this.repository.findByIntegrationIdAndAdapterAndDomain(
+      integrationId,
+      adapter,
+      domain,
+    );
+  }
 }
