@@ -33,6 +33,9 @@ import {
 	HubSpotPollAccountChangeSource,
 	HubSpotPollContactChangeSource,
 	HubSpotPollOpportunityChangeSource,
+	SalesforcePollAccountChangeSource,
+	SalesforcePollContactChangeSource,
+	SalesforcePollOpportunityChangeSource,
 } from "./change-sources";
 import {
 	CrmAssociationPostPass,
@@ -46,6 +49,9 @@ import {
 	HUBSPOT_POLL_CONTACT_CHANGE_SOURCE,
 	HUBSPOT_POLL_OPPORTUNITY_CHANGE_SOURCE,
 	OPPORTUNITY_SINK,
+	SALESFORCE_POLL_ACCOUNT_CHANGE_SOURCE,
+	SALESFORCE_POLL_CONTACT_CHANGE_SOURCE,
+	SALESFORCE_POLL_OPPORTUNITY_CHANGE_SOURCE,
 } from "./orchestration/crm-sync.orchestrator";
 import { CrmSubscriptionSeeder } from "./orchestration/crm-subscription-seeder";
 import { AccountSink } from "./sinks/account.sink";
@@ -148,6 +154,25 @@ import {
 		{
 			provide: HUBSPOT_POLL_OPPORTUNITY_CHANGE_SOURCE,
 			useExisting: HubSpotPollOpportunityChangeSource,
+		},
+
+		// Salesforce poll change sources, bound under symbol tokens.
+		// Auth resolves via CRM_AUTH_STRATEGY (exported by CrmModule, imported
+		// here via CrmModule). SalesforceCrmAdapter is similarly re-exported.
+		SalesforcePollAccountChangeSource,
+		SalesforcePollContactChangeSource,
+		SalesforcePollOpportunityChangeSource,
+		{
+			provide: SALESFORCE_POLL_ACCOUNT_CHANGE_SOURCE,
+			useExisting: SalesforcePollAccountChangeSource,
+		},
+		{
+			provide: SALESFORCE_POLL_CONTACT_CHANGE_SOURCE,
+			useExisting: SalesforcePollContactChangeSource,
+		},
+		{
+			provide: SALESFORCE_POLL_OPPORTUNITY_CHANGE_SOURCE,
+			useExisting: SalesforcePollOpportunityChangeSource,
 		},
 
 		// ICursorStore — bound to the existing PostgresCursorStore (already

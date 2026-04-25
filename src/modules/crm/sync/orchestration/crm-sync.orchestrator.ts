@@ -94,6 +94,15 @@ export const HUBSPOT_POLL_ACCOUNT_CHANGE_SOURCE = Symbol.for(
 export const HUBSPOT_POLL_CONTACT_CHANGE_SOURCE = Symbol.for(
 	"HUBSPOT_POLL_CONTACT_CHANGE_SOURCE",
 );
+export const SALESFORCE_POLL_OPPORTUNITY_CHANGE_SOURCE = Symbol.for(
+	"SALESFORCE_POLL_OPPORTUNITY_CHANGE_SOURCE",
+);
+export const SALESFORCE_POLL_ACCOUNT_CHANGE_SOURCE = Symbol.for(
+	"SALESFORCE_POLL_ACCOUNT_CHANGE_SOURCE",
+);
+export const SALESFORCE_POLL_CONTACT_CHANGE_SOURCE = Symbol.for(
+	"SALESFORCE_POLL_CONTACT_CHANGE_SOURCE",
+);
 
 export interface CrmSyncOrchestratorInput {
 	integrationId: string;
@@ -140,6 +149,12 @@ export class CrmSyncOrchestrator {
 		private readonly hsAccountSource: IChangeSource<CanonicalAccount>,
 		@Inject(HUBSPOT_POLL_CONTACT_CHANGE_SOURCE)
 		private readonly hsContactSource: IChangeSource<CanonicalContact>,
+		@Inject(SALESFORCE_POLL_OPPORTUNITY_CHANGE_SOURCE)
+		private readonly sfOpportunitySource: IChangeSource<CanonicalOpportunity>,
+		@Inject(SALESFORCE_POLL_ACCOUNT_CHANGE_SOURCE)
+		private readonly sfAccountSource: IChangeSource<CanonicalAccount>,
+		@Inject(SALESFORCE_POLL_CONTACT_CHANGE_SOURCE)
+		private readonly sfContactSource: IChangeSource<CanonicalContact>,
 		@Inject(TYPED_EVENT_BUS) private readonly typedEventBus: TypedEventBus,
 		private readonly syncRunItems: SyncRunItemRepository,
 	) {}
@@ -147,13 +162,6 @@ export class CrmSyncOrchestrator {
 	async execute(input: CrmSyncOrchestratorInput): Promise<CrmSyncResult> {
 		const startedAt = Date.now();
 		const order = topologicalSort(CRM_ENTITY_GRAPH);
-
-		// Phase 1b: HubSpot only.
-		if (input.provider !== "hubspot-crm") {
-			throw new Error(
-				`CrmSyncOrchestrator: provider '${input.provider}' is not supported in Phase 1b — only 'hubspot-crm' is wired. Salesforce orchestration ships in Phase 2+.`,
-			);
-		}
 
 		const tenantMeta = { tenantId: input.userId, rootRunId: input.rootRunId };
 
@@ -309,6 +317,28 @@ export class CrmSyncOrchestrator {
 
 	// ── per-entity dispatch ──────────────────────────────────────────
 
+	private sourcesFor(provider: CrmAdapterDomain): {
+		opportunity: IChangeSource<CanonicalOpportunity>;
+		account: IChangeSource<CanonicalAccount>;
+		contact: IChangeSource<CanonicalContact>;
+	} {
+		if (provider === "salesforce-crm") {
+			return {
+				opportunity: this.sfOpportunitySource,
+				account: this.sfAccountSource,
+				contact: this.sfContactSource,
+			};
+		}
+		// Default: hubspot-crm (and any future provider that hasn't landed yet
+		// will also fall here — they'll get a runtime error from the adapter
+		// layer rather than a silent misconfiguration).
+		return {
+			opportunity: this.hsOpportunitySource,
+			account: this.hsAccountSource,
+			contact: this.hsContactSource,
+		};
+	}
+
 	private async runEntitySync(
 		entityType: CrmEntityType,
 		subscription: { id: string; integrationId: string; domain: string } & {
@@ -335,6 +365,8 @@ export class CrmSyncOrchestrator {
 			fields?: Record<string, unknown>;
 		};
 
+		const sources = this.sourcesFor(input.provider);
+
 		switch (entityType) {
 			case "account": {
 				const differ = new CrmFieldDiffer<DifferRecord>(
@@ -345,7 +377,7 @@ export class CrmSyncOrchestrator {
 						subscription as unknown as Parameters<
 							typeof this.executeSync.execute
 						>[0]["subscription"],
-					source: this.hsAccountSource as unknown as IChangeSource<
+					source: sources.account as unknown as IChangeSource<
 						Record<string, unknown>
 					>,
 					sink: this.accountSink as unknown as ISyncSink<
@@ -371,7 +403,7 @@ export class CrmSyncOrchestrator {
 						subscription as unknown as Parameters<
 							typeof this.executeSync.execute
 						>[0]["subscription"],
-					source: this.hsContactSource as unknown as IChangeSource<
+					source: sources.contact as unknown as IChangeSource<
 						Record<string, unknown>
 					>,
 					sink: this.contactSink as unknown as ISyncSink<
@@ -397,7 +429,7 @@ export class CrmSyncOrchestrator {
 						subscription as unknown as Parameters<
 							typeof this.executeSync.execute
 						>[0]["subscription"],
-					source: this.hsOpportunitySource as unknown as IChangeSource<
+					source: sources.opportunity as unknown as IChangeSource<
 						Record<string, unknown>
 					>,
 					sink: this.opportunitySink as unknown as ISyncSink<
