@@ -9,6 +9,8 @@ export interface CorrelationIdProps {
 }
 
 /**
+ * @deprecated Use the `ID` atom from Phase 1. Remove after Phase 3 (Jobs page refactor).
+ *
  * Displays a correlation trace handle. The underlying primitive is a
  * `rootRunId` UUID (upstream codegen-patterns convention, see
  * parent spec §3). The visual "corr" prefix is a LABEL only — not part

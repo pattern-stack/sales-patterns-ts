@@ -27,6 +27,7 @@ function parseId(
   };
 }
 
+/** @deprecated Use the `ID` atom from Phase 1. Remove after Phase 3 (Jobs page refactor). */
 export function IdTag({
   id,
   prefix,

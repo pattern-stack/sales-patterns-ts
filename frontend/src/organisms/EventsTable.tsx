@@ -1,21 +1,17 @@
 import { useEffect, useRef } from "react";
 import {
-  Badge,
   Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  cn,
 } from "@pattern-stack/frontend-patterns";
 import {
-  CorrelationId,
-  IdTag,
+  EmptyCell,
+  ID,
   PoolChip,
+  Row,
+  StatusBadge,
   Timestamp,
+  POOL_IDS,
   type PoolId,
+  type StatusVariant,
 } from "../atoms";
 import type { EventView } from "../features/jobs-events/types";
 
@@ -28,22 +24,26 @@ export interface EventsTableProps {
   onRetry?: () => void;
 }
 
-const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  pending: "outline",
-  processed: "default",
-  failed: "destructive",
-};
+const POOL_IDS_SET = new Set<string>(POOL_IDS);
 
 function isPoolId(v: string | null): v is PoolId {
-  return (
-    v === "events_inbound" ||
-    v === "events_change" ||
-    v === "events_outbound" ||
-    v === "interactive" ||
-    v === "batch" ||
-    v === "onboarding" ||
-    v === "billing"
-  );
+  return v !== null && POOL_IDS_SET.has(v);
+}
+
+/** Map event status strings to a valid StatusVariant. */
+function toStatusVariant(status: string): StatusVariant {
+  if (status === "processed") return "completed";
+  const known: StatusVariant[] = [
+    "pending",
+    "running",
+    "waiting",
+    "completed",
+    "failed",
+    "timed_out",
+    "canceled",
+  ];
+  if ((known as string[]).includes(status)) return status as StatusVariant;
+  return "pending";
 }
 
 export function EventsTable({
@@ -54,7 +54,7 @@ export function EventsTable({
   onSelectCorrelation,
   onRetry,
 }: EventsTableProps) {
-  const focusedRef = useRef<HTMLTableRowElement | null>(null);
+  const focusedRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (focusId && focusedRef.current) {
@@ -107,75 +107,98 @@ export function EventsTable({
   }
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>When</TableHead>
-          <TableHead>Pool</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Scope</TableHead>
-          <TableHead>Correlation</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Source</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+    <div role="table" aria-label="Events">
+      {/* Column headers */}
+      <div
+        role="row"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "120px 110px 1fr 130px 140px 90px 80px",
+          padding: "4px var(--row-pad-x)",
+          borderBottom: "1px solid hsl(var(--border))",
+        }}
+        className="text-xs text-muted-foreground font-medium select-none"
+      >
+        <span>When</span>
+        <span>Pool</span>
+        <span>Type</span>
+        <span>Scope</span>
+        <span>Correlation</span>
+        <span>Status</span>
+        <span>Source</span>
+      </div>
+
+      {/* Data rows */}
+      <div role="rowgroup">
         {items.map((item) => {
           const focused = item.id === focusId;
           return (
-            <TableRow
+            <div
               key={item.id}
               ref={focused ? focusedRef : null}
               data-testid="events-row"
               data-event-id={item.id}
-              className={cn(
-                focused &&
-                  "bg-primary/5 border-l-4 border-l-primary animate-[pulse_1.5s_ease-in-out_1]",
-              )}
             >
-              <TableCell>
-                <Timestamp value={item.occurredAt} format="both" />
-              </TableCell>
-              <TableCell>
-                {isPoolId(item.pool) ? (
-                  <PoolChip pool={item.pool} />
-                ) : (
-                  <span className="text-xs text-muted-foreground">—</span>
-                )}
-              </TableCell>
-              <TableCell className="font-mono text-xs">{item.type}</TableCell>
-              <TableCell>
-                <IdTag
-                  id={`${item.aggregateType}_${item.aggregateId}`}
-                  copyable={false}
-                />
-              </TableCell>
-              <TableCell>
-                {item.rootRunId ? (
-                  <CorrelationId
-                    rootRunId={item.rootRunId}
-                    onOpen={onSelectCorrelation}
-                  />
-                ) : (
-                  <span className="text-xs text-muted-foreground">—</span>
-                )}
-              </TableCell>
-              <TableCell>
-                <Badge variant={STATUS_VARIANT[item.status] ?? "outline"}>
-                  {item.status}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-xs text-muted-foreground">
-                {item.source === "inbound"
-                  ? "↓ inbound"
-                  : item.source === "emitted"
-                    ? "↑ emitted"
-                    : "—"}
-              </TableCell>
-            </TableRow>
+              <Row
+                onClick={() => onSelectCorrelation?.(item.rootRunId ?? "")}
+                selected={focused}
+              >
+                {/* Grid wrapper for cells */}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "120px 110px 1fr 130px 140px 90px 80px",
+                    alignItems: "center",
+                    width: "100%",
+                    gap: "var(--row-pad-x)",
+                  }}
+                >
+                  {/* When */}
+                  <div>
+                    <Timestamp value={item.occurredAt} format="both" />
+                  </div>
+
+                  {/* Pool */}
+                  <div>
+                    {isPoolId(item.pool)
+                      ? <PoolChip pool={item.pool} size="sm" />
+                      : <EmptyCell />}
+                  </div>
+
+                  {/* Type — 1fr, use min-w-0 to prevent blowout */}
+                  <div className="min-w-0">
+                    <ID value={item.type} copyable={true} />
+                  </div>
+
+                  {/* Scope */}
+                  <div className="min-w-0">
+                    <ID value={`${item.aggregateType}_${item.aggregateId}`} copyable={false} />
+                  </div>
+
+                  {/* Correlation */}
+                  <div>
+                    {item.rootRunId
+                      ? <ID value={item.rootRunId} truncate={8} copyable={true} />
+                      : <EmptyCell />}
+                  </div>
+
+                  {/* Status */}
+                  <div>
+                    <StatusBadge status={toStatusVariant(item.status)} />
+                  </div>
+
+                  {/* Source */}
+                  <div>
+                    {item.source
+                      ? <ID value={item.source} copyable={false} />
+                      : <EmptyCell />}
+                  </div>
+                </div>
+              </Row>
+            </div>
           );
         })}
-      </TableBody>
-    </Table>
+      </div>
+    </div>
   );
 }
