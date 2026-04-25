@@ -16,7 +16,7 @@ export interface DeepEqualDifferOptions {
 	ignore?: ReadonlyArray<string>;
 }
 
-const DEFAULT_IGNORE = [
+export const DEFAULT_IGNORE = [
 	"id",
 	"createdAt",
 	"updatedAt",

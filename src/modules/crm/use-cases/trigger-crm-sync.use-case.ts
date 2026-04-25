@@ -74,6 +74,11 @@ export class TriggerCrmSyncUseCase {
       triggerSource: 'manual',
       triggerRef: `integration:${integration.id}`,
       tenantId: integration.userId,
+      // Scope so the observability viewer can group runs by the integration.
+      // Convention for any handler enqueued against a domain entity:
+      // scope = the entity the work is "about." Future handlers
+      // (crm.outbound.write, transcript sync, etc.) should follow this.
+      scope: { entityType: 'integration', entityId: integration.id },
     });
 
     return { jobId: run.id, integrationId: integration.id, provider };

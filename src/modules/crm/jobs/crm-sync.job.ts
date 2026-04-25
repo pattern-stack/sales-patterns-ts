@@ -6,11 +6,14 @@
  *     → TriggerCrmSyncUseCase.execute → IJobOrchestrator.start('crm.sync.poll')
  *     → worker claims the run on pool 'crm_sync'
  *     → CrmSyncJob.run → CrmSyncFactory.build(integrationId) →
- *       provider-correct SyncCrmEntitiesUseCase.execute
+ *       provider-correct runner (CrmSyncOrchestrator for hubspot-crm,
+ *       SyncCrmEntitiesUseCase for salesforce-crm).
  *
  * The handler itself holds no sync logic. All per-provider dispatch is
  * delegated to CrmSyncFactory (see the factory's docstring for why this
- * lives outside the domain trio).
+ * lives outside the domain trio). The handler treats both runners via the
+ * shared `ICrmSyncRunner` shape — the only thing it does with the result
+ * is JSON.stringify the counts for the log line.
  */
 import { Injectable, Logger } from '@nestjs/common';
 
@@ -54,8 +57,8 @@ export class CrmSyncJob extends JobHandlerBase<CrmSyncJobPayload, void> {
       `crm.sync.poll starting (integrationId=${integrationId} provider=${provider} runId=${ctx.run.id})`,
     );
 
-    const { useCase } = await this.factory.build(integrationId);
-    const result = await useCase.execute({
+    const { runner } = await this.factory.build(integrationId);
+    const result = await runner.execute({
       integrationId,
       userId,
       provider,

@@ -1,3 +1,16 @@
+/**
+ * HAND-EXTENDED GENERATED FILE
+ *
+ * Codegen generates this module. Hand-added: `SyncRunItemRepository` to the
+ * `exports` array so CrmSyncOrchestrator (in src/modules/crm/sync/orchestration/)
+ * can `findBySyncRunId` directly to drive per-record event emission. Mirrors
+ * the FieldDefinitionsModule pattern — a legitimate cross-module READ
+ * dependency that ADR-002's "only service is exported" rule does not
+ * anticipate. The orchestrator does not write through the repo; the
+ * recorder service still owns write paths.
+ *
+ * See: docs/hand-extended-generated-files.md
+ */
 import { Inject, Module, type OnModuleInit } from '@nestjs/common';
 import { OPENAPI_REGISTRY, type OpenApiRegistry } from '@shared/openapi';
 import { DatabaseModule } from '@shared/database/database.module';
@@ -33,7 +46,10 @@ import { declarativeQueryClasses } from './use-cases/declarative-queries';
     DeleteSyncRunItemUseCase,
     ...declarativeQueryClasses,
   ],
-  exports: [SyncRunItemService],  // Only service is exported (ADR-002)
+  // Repository is exported so CrmSyncOrchestrator can read sync_run_items
+  // back per run for per-record event emission. Service still exported per
+  // ADR-002.
+  exports: [SyncRunItemService, SyncRunItemRepository],
 })
 export class SyncRunItemsModule implements OnModuleInit {
   // OPENAPI-2: register this entity's Zod schemas with the shared

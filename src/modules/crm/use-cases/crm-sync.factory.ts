@@ -1,17 +1,24 @@
 /**
- * CrmSyncFactory — per-integration dispatch for SyncCrmEntitiesUseCase.
+ * CrmSyncFactory — per-integration dispatch for the CRM sync job.
  *
  * The CrmModule wires a CRM_PORT_REGISTRY (Map<CrmAdapterDomain, ICrmPort>)
- * and, added here, a CRM_AUTH_STRATEGY_REGISTRY (Map<CrmAdapterDomain,
- * IAuthStrategy>). A sync request arrives with an integrationId; this
- * factory loads the integration row, picks the adapter + auth strategy
- * keyed by integration.provider, and returns a configured
- * SyncCrmEntitiesUseCase.
+ * and a CRM_AUTH_STRATEGY_REGISTRY (Map<CrmAdapterDomain, IAuthStrategy>).
+ * A sync request arrives with an integrationId; this factory loads the
+ * integration row, picks the adapter + auth strategy keyed by
+ * integration.provider, and returns a configured runner.
  *
- * Before this factory existed, the module-level provider baked in
- * `adapter: sfdc` + the SFDC auth strategy statically. A HubSpot trigger
- * would have silently dispatched through the Salesforce adapter — see
- * docs/handoff-observability-extraction.md §Active gaps #1.
+ * Phase 2a (this commit): dispatch by provider.
+ *   - `hubspot-crm` → `CrmSyncOrchestrator` (the new convergent path).
+ *   - `salesforce-crm` → `SyncCrmEntitiesUseCase` (the legacy path,
+ *     preserved unmodified through Phase 3).
+ *
+ * Both runners satisfy `ICrmSyncRunner` (a thin adapter interface; the
+ * concrete result shapes differ — the legacy `counts` is `Record<string,
+ * number>`, the orchestrator's is `Record<string, {created,updated,...}>`
+ * — but both JSON-serialize cleanly and the only consumer
+ * (`CrmSyncJob.run`) just `JSON.stringify`s for the log line). When
+ * Phase 3 deletes the legacy use case, this interface collapses to the
+ * orchestrator's concrete shape.
  *
  * Cross-cutting orchestration intentionally lives outside the domain
  * trio (controller → use case → service → repo): a factory is not a
@@ -45,6 +52,7 @@ import {
 } from '../constants/adapter-domains';
 import { StubLoopbackFingerprintStore } from '../loopback';
 import { StubSyncSubscriptionStore } from '../subscriptions';
+import { CrmSyncOrchestrator } from '../sync/orchestration/crm-sync.orchestrator';
 import {
   CRM_AUTH_STRATEGY_REGISTRY,
   CRM_PORT_REGISTRY,
@@ -60,6 +68,33 @@ import {
 } from '../wiring/entity-sync-ports';
 import { createOpportunityContactAssociationSyncPort } from '../wiring/association-sync-port';
 import { SyncCrmEntitiesUseCase } from './sync-crm-entities.use-case';
+
+/**
+ * Common runner shape consumed by `CrmSyncJob`. Both the legacy
+ * `SyncCrmEntitiesUseCase` and the new `CrmSyncOrchestrator` satisfy this
+ * structurally (the concrete `counts` shapes differ, see file docstring).
+ */
+export interface CrmSyncRunnerInput {
+  integrationId: string;
+  userId: string;
+  provider: CrmAdapterDomain;
+  rootRunId?: string;
+}
+
+export interface CrmSyncRunnerResult {
+  /** JSON-serializable; consumed by the job handler only for logging. */
+  counts: Record<string, unknown>;
+}
+
+export interface ICrmSyncRunner {
+  execute(input: CrmSyncRunnerInput): Promise<CrmSyncRunnerResult>;
+}
+
+export interface CrmSyncDispatch {
+  runner: ICrmSyncRunner;
+  provider: CrmAdapterDomain;
+  userId: string;
+}
 
 @Injectable()
 export class CrmSyncFactory {
@@ -85,18 +120,15 @@ export class CrmSyncFactory {
     private readonly oppContact: OpportunityContactService,
     private readonly oppContactRepo: OpportunityContactRepository,
     @Inject(TYPED_EVENT_BUS) private readonly events: TypedEventBus,
+    private readonly orchestrator: CrmSyncOrchestrator,
   ) {}
 
   /**
-   * Resolve a per-integration use case. Throws if the integration doesn't
+   * Resolve a per-integration runner. Throws if the integration doesn't
    * exist or the provider has no adapter registered — both are caller
    * bugs; fail loud rather than dispatching to a wrong backend.
    */
-  async build(integrationId: string): Promise<{
-    useCase: SyncCrmEntitiesUseCase;
-    provider: CrmAdapterDomain;
-    userId: string;
-  }> {
+  async build(integrationId: string): Promise<CrmSyncDispatch> {
     const integration = await this.integrations.findById(integrationId);
     if (!integration) {
       throw new Error(`Integration not found: ${integrationId}`);
@@ -110,13 +142,16 @@ export class CrmSyncFactory {
       );
     }
 
+    // Verify the registries can serve this provider before we hand back a
+    // runner. The orchestrator path also reads the registries internally
+    // (CrmAssociationPostPass), but failing here too keeps error attribution
+    // close to the caller.
     const adapter = this.adapters.get(provider);
     if (!adapter) {
       throw new Error(
         `No CRM adapter registered for provider '${provider}' — check CRM_PORT_REGISTRY`,
       );
     }
-
     const authStrategy = this.authStrategies.get(provider);
     if (!authStrategy) {
       throw new Error(
@@ -124,6 +159,20 @@ export class CrmSyncFactory {
       );
     }
 
+    if (provider === CRM_ADAPTER_DOMAINS.HubspotCrm) {
+      // New path. The orchestrator already injects CrmAssociationPostPass +
+      // CrmSubscriptionSeeder + sinks/sources; we just hand it back.
+      return {
+        runner: this.orchestrator as unknown as ICrmSyncRunner,
+        provider,
+        userId: integration.userId,
+      };
+    }
+
+    // Legacy path — Salesforce stays on SyncCrmEntitiesUseCase through
+    // Phase 3. The DI graph for the legacy use case is built inline (it's
+    // generic over per-integration adapter+auth pair); the orchestrator's
+    // Phase 1b wiring intentionally does not cover Salesforce yet.
     const useCase = new SyncCrmEntitiesUseCase({
       adapter,
       authStrategy,
@@ -147,7 +196,11 @@ export class CrmSyncFactory {
       events: this.events,
     });
 
-    return { useCase, provider, userId: integration.userId };
+    return {
+      runner: useCase as unknown as ICrmSyncRunner,
+      provider,
+      userId: integration.userId,
+    };
   }
 }
 

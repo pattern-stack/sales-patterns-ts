@@ -32,6 +32,7 @@ import { BRIDGE_RESERVED_POOLS, BridgeModule } from '@shared/subsystems/bridge';
 import { EventsModule } from '@shared/subsystems/events';
 import { CryptoModule } from '@shared/crypto/crypto.module';
 import { CrmModule } from './src/modules/crm/crm.module';
+import { CrmSyncModule } from './src/modules/crm/sync/crm-sync.module';
 import { GENERATED_MODULES } from './src/generated/modules';
 import { Global, Module as NestModule } from '@nestjs/common';
 import { OPENAPI_REGISTRY, OpenApiRegistry } from '@shared/openapi';
@@ -87,11 +88,14 @@ function resolvePools(): string[] {
     WorkerOpenApiModule,
     // User @JobHandler classes must be loaded in-process for their decorator
     // to populate JOB_HANDLER_REGISTRY. For `crm.sync.poll`, that means
-    // importing CrmModule — which pulls the CrmSyncJob provider. The
-    // generated modules come along so CrmModule's injected repositories/
-    // services resolve (CrmSyncFactory depends on them).
+    // importing CrmSyncModule — which provides CrmSyncJob (Phase 2a moved
+    // it out of CrmModule to break a DI cycle with CrmSyncOrchestrator).
+    // CrmModule still has TriggerCrmSyncUseCase and the adapter registries
+    // CrmSyncFactory depends on; the generated modules come along so all
+    // injected repositories/services resolve.
     ...GENERATED_MODULES,
     CrmModule,
+    CrmSyncModule,
     JobWorkerModule.forRoot({
       mode: 'standalone',
       backend: 'drizzle',

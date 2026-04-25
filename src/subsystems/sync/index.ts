@@ -29,6 +29,7 @@ export type {
 export { FieldDiffSchema, FieldDiffValueSchema } from "./protocols/field-diff";
 export type { ISyncSink } from "./protocols/sync-sink";
 export {
+	DEFAULT_IGNORE,
 	DeepEqualDiffer,
 	type DeepEqualDifferOptions,
 } from "./runtime/deep-equal-differ";
@@ -38,3 +39,14 @@ export {
 	type ExecuteSyncResult,
 	ExecuteSyncUseCase,
 } from "./runtime/execute-sync.use-case";
+export {
+	type CompleteRunInput,
+	type ItemOperation,
+	type ItemStatus,
+	type RecordItemInput,
+	type StartRunInput,
+	type SyncAction,
+	type SyncDirection,
+	type SyncRunStatus,
+	SyncRunRecorderService,
+} from "./runtime/sync-run-recorder.service";
