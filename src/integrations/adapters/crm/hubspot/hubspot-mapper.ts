@@ -52,6 +52,58 @@ function stringOrNull(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
+/**
+ * HubSpot returns a number of system-managed fields that mutate on every
+ * fetch regardless of any user action — auto-incrementing time-in-stage
+ * counters, lifecycle stage entered/exited timestamps, the system
+ * last-modified timestamp. Without filtering them out at the adapter
+ * layer they'd land in the canonical `fields` bag and force a non-noop
+ * diff every sync (live-validated 2026-04-25 against the seed portal).
+ *
+ * Mirrors SFDC's `pickFields(record, exclude=['attributes'])` shape — the
+ * adapter is the right place for provider-internal bookkeeping concerns.
+ * Don't extend this list speculatively; add entries when an unstable
+ * field is observed in a sync diff (per build-first-extract-later).
+ *
+ * When a third provider lands and the same shape repeats, lift to a
+ * typed `unstableFields()` hook on a base CRM mapper. Until then,
+ * per-provider literal lists stay clearer.
+ */
+const HUBSPOT_UNSTABLE_FIELDS: ReadonlySet<string> = new Set([
+  // Auto-incrementing time-in-stage counters
+  'hs_time_in_lead',
+  'hs_time_in_opportunity',
+  'hs_time_in_customer',
+  'hs_time_in_subscriber',
+  'hs_time_in_evangelist',
+  'hs_time_in_other',
+  'hs_v2_latest_time_in_lead',
+  'hs_v2_cumulative_time_in_lead',
+  // Stage entered/exited timestamps (advance when records move stages)
+  'hs_date_entered_lead',
+  'hs_date_exited_lead',
+  'hs_v2_date_entered_lead',
+  'hs_v2_date_exited_lead',
+  'hs_date_exited_other',
+  'hs_v2_date_entered_other',
+  'hs_v2_date_exited_other',
+  // System last-modified — already excluded at the column-diff layer via
+  // DeepEqualDiffer.DEFAULT_IGNORE.lastModifiedAt; also drop from the EAV
+  // bag so it can't drive a fields-bag diff.
+  'hs_lastmodifieddate',
+]);
+
+function pickStableFields(
+  props: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(props)) {
+    if (HUBSPOT_UNSTABLE_FIELDS.has(k)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 function providerMetadata<T extends { id: string; createdAt?: string; updatedAt?: string; archived?: boolean }>(
   rec: T,
 ): Record<string, unknown> {
@@ -114,7 +166,7 @@ export function toCanonicalOpportunity(
       parseDate(props.hs_lastmodifieddate) ??
       parseDate(deal.updatedAt) ??
       new Date(0),
-    fields: { ...props },
+    fields: pickStableFields(props),
     providerMetadata: providerMetadata(deal),
     name: String(props.dealname ?? ''),
     stage: stageId,
@@ -142,7 +194,7 @@ export function toCanonicalAccount(company: HubSpotCompany): CanonicalAccount {
       parseDate(props.hs_lastmodifieddate) ??
       parseDate(company.updatedAt) ??
       new Date(0),
-    fields: { ...props },
+    fields: pickStableFields(props),
     providerMetadata: providerMetadata(company),
     name: String(props.name ?? ''),
     website:
@@ -166,7 +218,7 @@ export function toCanonicalContact(contact: HubSpotContact): CanonicalContact {
       parseDate(props.hs_lastmodifieddate) ??
       parseDate(contact.updatedAt) ??
       new Date(0),
-    fields: { ...props },
+    fields: pickStableFields(props),
     providerMetadata: providerMetadata(contact),
     firstName: stringOrNull(props.firstname),
     lastName: String(props.lastname ?? ''),
