@@ -32,7 +32,29 @@ export function eavValueEquals(a: unknown, b: unknown): boolean {
 	if (a === b) return true;
 	if (a === null || a === undefined) return b === null || b === undefined;
 	if (b === null || b === undefined) return false;
-	if (typeof a === "string" && typeof b === "number") return a === String(b);
-	if (typeof a === "number" && typeof b === "string") return String(a) === b;
+
+	// Number ↔ string. HubSpot/SFDC return ID-like and numeric fields as
+	// JSON strings ("123", "0", "54000.0"), but historical writes have
+	// landed numeric values as JSONB numbers (123, 0, 54000). Treat them as
+	// equal when the string parses to the same number — this also absorbs
+	// HubSpot's extended-precision decimal strings (e.g. local 54000 vs
+	// incoming "53999.999999999998..." that double-rounds to 54000).
+	if (typeof a === "number" && typeof b === "string") {
+		if (String(a) === b) return true;
+		const nb = Number(b);
+		return !Number.isNaN(nb) && a === nb;
+	}
+	if (typeof a === "string" && typeof b === "number") {
+		if (a === String(b)) return true;
+		const na = Number(a);
+		return !Number.isNaN(na) && na === b;
+	}
+
+	// Boolean ↔ string. HubSpot returns boolean flag fields (hs_is_closed,
+	// hs_is_stalled, etc.) as JSON strings ("true"/"false") but local writes
+	// land as JSONB booleans.
+	if (typeof a === "boolean" && typeof b === "string") return String(a) === b;
+	if (typeof a === "string" && typeof b === "boolean") return a === String(b);
+
 	return JSON.stringify(a) === JSON.stringify(b);
 }
