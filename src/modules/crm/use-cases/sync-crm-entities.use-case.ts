@@ -29,6 +29,11 @@ import {
   type OpportunitySyncPort,
   type TransactionRunner,
 } from './sync-crm-entities.contracts';
+import {
+  accountChanged,
+  contactChanged,
+  opportunityChanged,
+} from './persistence-diff';
 import type { TypedEventBus } from '@shared/subsystems/events';
 
 export interface SyncCrmEntitiesInput {
@@ -240,7 +245,7 @@ export class SyncCrmEntitiesUseCase {
     const persisted: Array<{
       externalId: string;
       internalId: string;
-      operation: 'created' | 'updated';
+      operation: 'created' | 'updated' | 'noop';
     }> = [];
     await this.tx.run(async () => {
       for (const record of page.records) {
@@ -254,7 +259,13 @@ export class SyncCrmEntitiesUseCase {
       }
     });
 
+    // Skip emission for records that were byte-identical to local state
+    // (idempotency at the use-case layer per ADR-13 revised). The downstream
+    // `<entity>.updated` and `<entity>.field_changed` events fired by
+    // BaseService are likewise skipped because we never issued the SQL
+    // UPDATE in the first place — events fire iff a real change happened.
     for (const p of persisted) {
+      if (p.operation === 'noop') continue;
       await this.events?.publish('crm_entity_persisted', input.integrationId, {
         integrationId: input.integrationId,
         userId: input.userId,
@@ -275,7 +286,7 @@ export class SyncCrmEntitiesUseCase {
     record: CanonicalCrmRecordFor<CrmEntityType>,
     input: SyncCrmEntitiesInput,
     accountIdMap: Map<string, string>,
-  ): Promise<{ internalId: string; operation: 'created' | 'updated' }> {
+  ): Promise<{ internalId: string; operation: 'created' | 'updated' | 'noop' }> {
     switch (entityType) {
       case 'account':
         return this.persistAccount(record as CanonicalAccount, input, accountIdMap);
@@ -298,7 +309,7 @@ export class SyncCrmEntitiesUseCase {
     record: CanonicalAccount,
     input: SyncCrmEntitiesInput,
     accountIdMap: Map<string, string>,
-  ): Promise<{ internalId: string; operation: 'created' | 'updated' }> {
+  ): Promise<{ internalId: string; operation: 'created' | 'updated' | 'noop' }> {
     const write = canonicalToAccountWrite(
       input.userId,
       input.provider,
@@ -309,24 +320,37 @@ export class SyncCrmEntitiesUseCase {
       input.userId,
       record.externalId,
     );
-    const row = existing
-      ? await this.accounts.update(existing.id, write)
-      : await this.accounts.create(write);
-    accountIdMap.set(record.externalId, row.id);
-    await this.fieldValues.upsertFieldsForEntity(
+
+    let id: string;
+    let columnsChanged: boolean;
+    if (!existing) {
+      const row = await this.accounts.create(write);
+      id = row.id;
+      columnsChanged = true;
+    } else if (accountChanged(existing, write)) {
+      const row = await this.accounts.update(existing.id, write);
+      id = row.id;
+      columnsChanged = true;
+    } else {
+      id = existing.id;
+      columnsChanged = false;
+    }
+    accountIdMap.set(record.externalId, id);
+
+    const fieldsChanged = await this.fieldValues.upsertFieldsForEntity(
       input.userId,
       'account',
-      row.id,
+      id,
       record.fields,
     );
-    return { internalId: row.id, operation: existing ? 'updated' : 'created' };
+    return { internalId: id, operation: classifyOperation(existing, columnsChanged, fieldsChanged) };
   }
 
   private async persistContact(
     record: CanonicalContact,
     input: SyncCrmEntitiesInput,
     accountIdMap: Map<string, string>,
-  ): Promise<{ internalId: string; operation: 'created' | 'updated' }> {
+  ): Promise<{ internalId: string; operation: 'created' | 'updated' | 'noop' }> {
     const write = canonicalToContactWrite(
       input.userId,
       input.provider,
@@ -337,23 +361,36 @@ export class SyncCrmEntitiesUseCase {
       input.userId,
       record.externalId,
     );
-    const row = existing
-      ? await this.contacts.update(existing.id, write)
-      : await this.contacts.create(write);
-    await this.fieldValues.upsertFieldsForEntity(
+
+    let id: string;
+    let columnsChanged: boolean;
+    if (!existing) {
+      const row = await this.contacts.create(write);
+      id = row.id;
+      columnsChanged = true;
+    } else if (contactChanged(existing, write)) {
+      const row = await this.contacts.update(existing.id, write);
+      id = row.id;
+      columnsChanged = true;
+    } else {
+      id = existing.id;
+      columnsChanged = false;
+    }
+
+    const fieldsChanged = await this.fieldValues.upsertFieldsForEntity(
       input.userId,
       'contact',
-      row.id,
+      id,
       record.fields,
     );
-    return { internalId: row.id, operation: existing ? 'updated' : 'created' };
+    return { internalId: id, operation: classifyOperation(existing, columnsChanged, fieldsChanged) };
   }
 
   private async persistOpportunity(
     record: CanonicalOpportunity,
     input: SyncCrmEntitiesInput,
     accountIdMap: Map<string, string>,
-  ): Promise<{ internalId: string; operation: 'created' | 'updated' }> {
+  ): Promise<{ internalId: string; operation: 'created' | 'updated' | 'noop' }> {
     const write = canonicalToOpportunityWrite(
       input.userId,
       input.provider,
@@ -364,16 +401,29 @@ export class SyncCrmEntitiesUseCase {
       input.userId,
       record.externalId,
     );
-    const row = existing
-      ? await this.opportunities.update(existing.id, write)
-      : await this.opportunities.create(write);
-    await this.fieldValues.upsertFieldsForEntity(
+
+    let id: string;
+    let columnsChanged: boolean;
+    if (!existing) {
+      const row = await this.opportunities.create(write);
+      id = row.id;
+      columnsChanged = true;
+    } else if (opportunityChanged(existing, write)) {
+      const row = await this.opportunities.update(existing.id, write);
+      id = row.id;
+      columnsChanged = true;
+    } else {
+      id = existing.id;
+      columnsChanged = false;
+    }
+
+    const fieldsChanged = await this.fieldValues.upsertFieldsForEntity(
       input.userId,
       'opportunity',
-      row.id,
+      id,
       record.fields,
     );
-    return { internalId: row.id, operation: existing ? 'updated' : 'created' };
+    return { internalId: id, operation: classifyOperation(existing, columnsChanged, fieldsChanged) };
   }
 
   private async syncOpportunityContacts(
@@ -420,4 +470,20 @@ export class SyncCrmEntitiesUseCase {
     if (!this.fingerprints) return false;
     return isOwnEcho(this.fingerprints, entityType, record.externalId, record.fields);
   }
+}
+
+/**
+ * Decide whether to call this persistence a 'created', 'updated', or 'noop'
+ * given (a) whether a row pre-existed, (b) whether entity columns changed,
+ * (c) whether EAV cells changed. 'noop' is the gate for skipping
+ * `crm_entity_persisted` emission in the use case.
+ */
+function classifyOperation(
+  existed: unknown,
+  columnsChanged: boolean,
+  fieldsChanged: boolean,
+): 'created' | 'updated' | 'noop' {
+  if (!existed) return 'created';
+  if (columnsChanged || fieldsChanged) return 'updated';
+  return 'noop';
 }

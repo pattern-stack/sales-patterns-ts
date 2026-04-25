@@ -38,7 +38,19 @@ export function createOpportunitySyncPort(
 ): OpportunitySyncPort {
   return {
     async findByUserIdAndExternalId(userId, externalId) {
-      return repo.findByUserIdAndExternalId(userId, externalId);
+      const row = await repo.findByUserIdAndExternalId(userId, externalId);
+      if (!row) return null;
+      return {
+        id: row.id,
+        name: row.name,
+        stageName: row.stageName,
+        amount: row.amount,
+        closeDate: row.closeDate,
+        isClosed: row.isClosed,
+        isWon: row.isWon,
+        ownerExternalId: row.ownerExternalId,
+        accountId: row.accountId,
+      };
     },
     async create(input) {
       const row = await service.create(canonToOpportunityInsert(input));
@@ -57,7 +69,14 @@ export function createAccountSyncPort(
 ): AccountSyncPort {
   return {
     async findByUserIdAndExternalId(userId, externalId) {
-      return repo.findByUserIdAndExternalId(userId, externalId);
+      const row = await repo.findByUserIdAndExternalId(userId, externalId);
+      if (!row) return null;
+      return {
+        id: row.id,
+        name: row.name,
+        website: row.website,
+        parentAccountId: row.parentAccountId,
+      };
     },
     async create(input) {
       const row = await service.create(canonToAccountInsert(input));
@@ -76,7 +95,15 @@ export function createContactSyncPort(
 ): ContactSyncPort {
   return {
     async findByUserIdAndExternalId(userId, externalId) {
-      return repo.findByUserIdAndExternalId(userId, externalId);
+      const row = await repo.findByUserIdAndExternalId(userId, externalId);
+      if (!row) return null;
+      return {
+        id: row.id,
+        firstName: row.firstName,
+        lastName: row.lastName,
+        email: row.email,
+        accountId: row.accountId,
+      };
     },
     async create(input) {
       const row = await service.create(canonToContactInsert(input));
@@ -93,6 +120,11 @@ export function createContactSyncPort(
  * FieldValue port — wraps FieldValueService.upsertFieldsTransactional with a
  * fresh tx. The sync use case owns the outer transaction via TransactionRunner;
  * this adapter delegates to the service's compound method which expects a tx.
+ *
+ * Idempotency contract (per ADR-13 revised): pre-fetches the current merged
+ * EAV bag for (entityId, entityType) and diffs it against the incoming
+ * filtered bag. Returns false (no write, no events) when every cell already
+ * matches. Returns true when at least one cell would change.
  */
 export function createFieldValueSyncPort(
   service: FieldValueService,
@@ -101,7 +133,7 @@ export function createFieldValueSyncPort(
 ): FieldValueSyncPort {
   return {
     async upsertFieldsForEntity(userId, entityType, entityId, fields) {
-      if (!fields || Object.keys(fields).length === 0) return;
+      if (!fields || Object.keys(fields).length === 0) return false;
       // Filter to only keys with a FieldDefinition row. Per ADR-8 adapters
       // emit the whole bag (core + custom); core columns are materialized
       // via the entity service (accounts.name, opportunities.stage_name, …),
@@ -116,7 +148,14 @@ export function createFieldValueSyncPort(
       for (const [k, v] of Object.entries(fields)) {
         if (known.has(k)) filtered[k] = v;
       }
-      if (Object.keys(filtered).length === 0) return;
+      if (Object.keys(filtered).length === 0) return false;
+
+      // Cross-domain READ (allowed at use-case-adjacent wiring per ADR-004):
+      // pull current merged bag and short-circuit when identical. Saves the
+      // SQL UPDATE + the field_value lifecycle event emission cascade.
+      const existing = await service.findMergedByEntity(entityType, entityId);
+      if (eavBagEquals(existing, filtered)) return false;
+
       await db.transaction(async (tx) => {
         await service.upsertFieldsTransactional(
           entityType,
@@ -126,8 +165,39 @@ export function createFieldValueSyncPort(
           tx as DrizzleTx,
         );
       });
+      return true;
     },
   };
+}
+
+/**
+ * EAV cell equality. Compares only the keys present in `incoming` — keys in
+ * `existing` not present in `incoming` are ignored (sync only ever overwrites
+ * keys it is told about; absence in the incoming bag is not a deletion).
+ *
+ * Numeric-string tolerance: HubSpot/SFDC return ID-like fields (hs_object_id,
+ * associatedcompanyid, etc.) as JSON strings, but historical writes have
+ * landed some of those values as JSONB numbers. JSON.stringify alone would
+ * see `"123"` ≠ `123` and force a write every sync. Same precedent as
+ * subsystems/sync/runtime/deep-equal-differ.ts.
+ */
+function eavBagEquals(
+  existing: Record<string, unknown>,
+  incoming: Record<string, unknown>,
+): boolean {
+  for (const [k, v] of Object.entries(incoming)) {
+    if (!eavValueEquals(existing[k], v)) return false;
+  }
+  return true;
+}
+
+function eavValueEquals(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a === null || a === undefined) return b === null || b === undefined;
+  if (b === null || b === undefined) return false;
+  if (typeof a === 'string' && typeof b === 'number') return a === String(b);
+  if (typeof a === 'number' && typeof b === 'string') return String(a) === b;
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 export function createTransactionRunner(db: DrizzleClient): TransactionRunner {
