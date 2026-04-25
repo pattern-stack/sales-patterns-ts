@@ -16,8 +16,11 @@ services:
 
 apps:
   backend:
+    # port 8100 + project port_offset (+1000) = 9100. Moved off the
+    # default 9000 because Docker Desktop squats it on macOS — see
+    # CLAUDE.md "Port change (2026-04-24)".
     command: "bun src/main.ts"
-    port: 8000
+    port: 8100
   frontend:
     command: "npm run dev"
     working_dir: "frontend"
