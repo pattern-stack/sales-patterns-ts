@@ -2,7 +2,7 @@
 name: designer
 description: Design-systems teammate that reviews shipped UI for visual quality, hierarchy, and craft — then proposes concrete restyles (tokens, spacing scale, type ramp, color, motion). Spawn between browser-pilot/builder loops to inject taste, not just bug-fixes. Inspired by Claude Design — focuses on principled visual decisions over ad-hoc tweaks.
 tools: Read, Glob, Grep, Bash, Edit, Write
-model: opus
+model: opus[1m]
 skills:
   - browser
 ---
