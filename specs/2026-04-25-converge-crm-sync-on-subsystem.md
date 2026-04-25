@@ -15,7 +15,7 @@
 
 The convergence eliminates **three concrete defects in one pass**:
 1. **Cursors don't survive worker restarts** — bespoke `StubSyncSubscriptionStore` (in-memory `Map`) is wired instead of the shipped `PostgresCursorStore`.
-2. **`sync_runs`/`sync_run_items` are zombie tables** — the production path doesn't write them; only the dead `ExecuteSyncUseCase` (legacy) does.
+2. **`sync_runs`/`sync_run_items` are zombie tables** — the production path (today's `SyncCrmEntitiesUseCase`) doesn't write them; only the dead, never-invoked legacy hookup with the `SyncRunRecorderService` does.
 3. **Bespoke local diff helpers** in `src/modules/crm/use-cases/persistence-diff.ts` (shipped 2026-04-25 morning) duplicate the subsystem's `DeepEqualDiffer`.
 
 It also stops the divergence from compounding: any future provider adapter (next: HubSpot CDC, Salesforce CDC, webhook receivers) can compose `ExecuteSyncUseCase<T>` instead of re-deriving an orchestrator.
@@ -171,7 +171,7 @@ Three sinks, one each for `CanonicalAccount`, `CanonicalContact`, `CanonicalOppo
 - Speaks the canonical T externally — `findByExternalId` returns the canonical projection of the local row.
 - **Populates the merged `fields` bag** (R1 #4): `findByExternalId` calls `FieldValueService.findMergedByEntity(entityType, localId)` and attaches to the canonical projection's `fields` key. Cross-domain read at the sink layer is allowed per ADR-004. Without this, the differ has nothing to compare for EAV.
 - Composes the entity service + `FieldValueService` inside `db.transaction` (per ADR-13 revised) for `upsertByExternalId`.
-- Resolves cross-entity FKs via repository lookups (e.g. `accountId` from `accountExternalId` via `AccountRepository.findByUserIdAndExternalId`). FK-resolution failures (parent not yet synced) → throw `FkResolutionError`; `ExecuteSyncUseCase` records the failure as `sync_run_item.status='failed'` and continues.
+- Resolves cross-entity FKs via repository lookups (e.g. `accountId` from `accountExternalId` via `AccountRepository.findByUserIdAndExternalId`). FK-resolution failures (parent not yet synced) → throw any `Error` subclass with descriptive message (e.g. `throw new Error("FK resolution failed: parent account ${externalId} not found")`). `ExecuteSyncUseCase` records the failure as `sync_run_item.status='failed'` per `execute-sync.use-case.ts:222-232` and continues. No need for a dedicated `FkResolutionError` class unless tests need to discriminate (R2 NEW-6).
 - Stamps `userId` and `provider` from the inputs `ExecuteSyncUseCase` already passes through.
 - Returns `{ id, saved: TCanonical }` — the canonical projection of the row AFTER the write commits.
 - Sinks do NOT receive `TypedEventBus` (R1 #6) — `crm_entity_persisted` emission lives in the orchestrator, which reads back `sync_run_items` after `ExecuteSyncUseCase.execute` returns.
@@ -185,30 +185,43 @@ Three sinks, one each for `CanonicalAccount`, `CanonicalContact`, `CanonicalOppo
 
 **Spec correction (R1 #3):** `DeepEqualDiffer.keysToCompare` UNIONS keys from both sides — omitting from the projection does NOT skip comparison. The fix is the differ's ignore list. The CRM-specific `CrmFieldDiffer` adds these keys (and `providerMetadata`) to `DeepEqualDifferOptions.ignore`. Document in each sink that any non-storable column the adapter populates MUST be added to the differ's ignore set.
 
-**EAV diffing — Option A locked in (R1 #1):** implement `CrmFieldDiffer<T>` (`src/modules/crm/sync/diff/crm-field-differ.ts`) that wraps `DeepEqualDiffer<T>`:
+**EAV diffing — Option A locked in (R1 #1):** implement `CrmFieldDiffer<T>` (`src/modules/crm/sync/diff/crm-field-differ.ts`) that wraps `DeepEqualDiffer<T>`. Match the actual `IFieldDiffer<T>` protocol at `src/subsystems/sync/protocols/field-diff.ts:22`: `DiffResult = FieldDiff | "noop"` (NOT a tagged union — `FieldDiff` is `Record<string, { from: unknown; to: unknown }>`).
 
 ```ts
-export class CrmFieldDiffer<T extends { fields?: Record<string, unknown> }> implements IFieldDiffer<T> {
+import type { IFieldDiffer, DiffResult, FieldDiff } from "@subsystems/sync";
+import type { DeepEqualDiffer } from "@subsystems/sync";
+import { eavBagEquals } from "./eav-equals";
+
+export class CrmFieldDiffer<T extends Record<string, unknown> & { fields?: Record<string, unknown> }>
+  implements IFieldDiffer<T>
+{
   constructor(private readonly base: DeepEqualDiffer<T>) {}
-  diff(existing: T | null, incoming: T): FieldDiffResult {
-    const columnDiff = this.base.diff(existing, incoming);
-    const fieldsEqual = eavBagEquals(existing?.fields ?? {}, incoming.fields ?? {});
-    if (columnDiff.kind === 'noop' && fieldsEqual) return { kind: 'noop' };
-    if (columnDiff.kind === 'created') return columnDiff;
-    // existing != null; either columns or fields changed
-    if (columnDiff.kind === 'updated' || !fieldsEqual) {
-      const merged = { ...columnDiff.changedFields };
-      if (!fieldsEqual) merged['fields'] = { from: existing?.fields ?? {}, to: incoming.fields ?? {} };
-      return { kind: 'updated', changedFields: merged };
+
+  diff(existing: T | null, incoming: T, providerChangedFields?: string[]): DiffResult {
+    const columnDiff = this.base.diff(existing, incoming, providerChangedFields);
+    const existingFields = (existing?.fields ?? {}) as Record<string, unknown>;
+    const incomingFields = (incoming.fields ?? {}) as Record<string, unknown>;
+    const fieldsEqual = eavBagEquals(existingFields, incomingFields);
+
+    if (columnDiff === "noop" && fieldsEqual) return "noop";
+
+    const merged: FieldDiff = columnDiff === "noop" ? {} : { ...columnDiff };
+    if (!fieldsEqual) {
+      merged["fields"] = { from: existingFields, to: incomingFields };
     }
-    return columnDiff;
+    return merged;
   }
 }
 ```
 
-Wire one differ instance per entity type via the orchestrator. Lift `eavBagEquals` from `entity-sync-ports.ts:184-201` to a shared module (`src/modules/crm/sync/diff/eav-equals.ts`); existing call sites in `entity-sync-ports.ts` will be deleted with that file in step 9.
+Wire one differ instance per entity type via the orchestrator. Lift `eavBagEquals` from `entity-sync-ports.ts:184-201` to `src/modules/crm/sync/diff/eav-equals.ts`; existing call sites in `entity-sync-ports.ts` will be deleted with that file in step 11.
 
-Construct each sink's `DeepEqualDiffer` with `ignore: ['pipelineExternalId', 'recordTypeExternalId', 'providerMetadata']` (per entity, may add more if other adapters expose non-storable columns).
+**Differ construction — augment, don't replace `DEFAULT_IGNORE` (R2 NEW-2):** the subsystem's `const DEFAULT_IGNORE` (`deep-equal-differ.ts:19-32`) already contains `id, createdAt, updatedAt, deletedAt, providerMetadata, providerMetadataRaw, type, lastModifiedAt, fields`. Constructor uses `opts.ignore ?? DEFAULT_IGNORE` (substitution, not merge). To extend without losing baseline:
+
+1. **Pre-step (Step 1 prerequisite):** export `DEFAULT_IGNORE` from `src/subsystems/sync/runtime/deep-equal-differ.ts` (one-line change: `const DEFAULT_IGNORE` → `export const DEFAULT_IGNORE`). This is consume-only; no behavior change. Re-export from `src/subsystems/sync/index.ts`.
+2. **Per-entity construction:** `new DeepEqualDiffer<CanonicalOpportunity>({ ignore: [...DEFAULT_IGNORE, 'pipelineExternalId', 'recordTypeExternalId'] })`. (For account/contact, only the three default-suspects + any entity-specific projection-only columns.)
+
+Note: `'fields'` is in `DEFAULT_IGNORE` — that's correct. The wrapper `CrmFieldDiffer` handles `fields` separately via `eavBagEquals`. Keeping `fields` in the base differ's ignore prevents the base from flagging it via JSON-stringify equality (which would produce false positives on numeric-string drift inside the bag).
 
 ### 2. Change sources (`IChangeSource<T>`, one per provider × entity type)
 
@@ -241,8 +254,8 @@ Create `CrmSyncOrchestrator` (NOT a use case under `use-cases/` — it's a per-i
 ```ts
 type CrmSyncResult = {
   counts: Record<CrmEntityType | 'opportunity_contact', { created: number; updated: number; deleted: number; noop: number }>;
-  runIds: string[];          // one per entity type
-  cursors: Record<CrmEntityType, unknown>;  // post-sync cursor per domain
+  runIds: string[];          // one per entity type, returned by ExecuteSyncResult.runId
+  cursors: Record<CrmEntityType, unknown>;  // post-sync cursor per domain — read from subscription.cursor after each ExecuteSyncUseCase.execute (R2 NEW-5)
   durationMs: number;
 };
 
@@ -295,24 +308,34 @@ class CrmSyncOrchestrator {
 
 `sync_subscriptions` rows are subscription-addressed: `ICursorStore` reads/writes by `subscription.id`. The orchestrator needs a row per `(integrationId, adapter='crm-sync', domain=entityType, externalRef=null)` to get a subscription id. Most syncs hit existing rows; first sync per integration creates them.
 
-**Race-safe implementation (R1 #8):** YAML's `queries.unique: true` flag should already produce a partial unique index `(integration_id, adapter, domain, external_ref)`. **Verify** the migration is in place (`grep -r "UNIQUE" drizzle/`) — if absent, add a Drizzle migration creating `UNIQUE INDEX uniq_sync_subscription_scope ON sync_subscriptions (integration_id, adapter, domain, COALESCE(external_ref, '00000000-0000-0000-0000-000000000000'))` (or equivalent — Postgres treats NULL as distinct in a vanilla unique constraint, so use `COALESCE` or a partial index).
+**Race-safe implementation (R1 #8):** the migration `drizzle/migrations/manual/002_sync_engine_tables.sql:51` ALREADY creates the functional unique index:
+```sql
+CREATE UNIQUE INDEX sync_subscriptions_scope_uq
+  ON sync_subscriptions (integration_id, adapter, domain, COALESCE(external_ref, ''));
+```
+No new migration needed. The seeder uses `INSERT ... ON CONFLICT DO NOTHING` targeting this functional index. Drizzle's `target: [col, col, ...]` form does NOT match a functional index — must use the raw `sql` form (R2 amendment #5):
 
 ```ts
+import { sql } from "drizzle-orm";
+import { sync_subscriptions } from "./sync_subscription.entity";
+
 class CrmSubscriptionSeeder {
   constructor(private readonly db: Drizzle, private readonly subscriptions: SyncSubscriptionService) {}
 
   async ensure(integrationId: string, entityType: CrmEntityType): Promise<SyncSubscription> {
     return await this.db.transaction(async (tx) => {
-      // INSERT ... ON CONFLICT DO NOTHING RETURNING — handles concurrent first-syncs
+      // INSERT ... ON CONFLICT DO NOTHING — functional-index target via raw sql
       const inserted = await tx
-        .insert(syncSubscriptions)
+        .insert(sync_subscriptions)
         .values({ integrationId, adapter: 'crm-sync', domain: entityType, externalRef: null, enabled: true, cursor: null })
-        .onConflictDoNothing({ target: [syncSubscriptions.integrationId, syncSubscriptions.adapter, syncSubscriptions.domain, syncSubscriptions.externalRef] })
+        .onConflictDoNothing({
+          target: sql`(integration_id, adapter, domain, COALESCE(external_ref, ''))`,
+        })
         .returning();
       if (inserted.length > 0) return inserted[0];
       // Conflict path — read the existing row
       const existing = await this.subscriptions.findByIntegrationIdAndAdapterAndDomain(integrationId, 'crm-sync', entityType);
-      if (existing.length === 0) throw new Error('seeder race anomaly');  // unreachable given the unique constraint
+      if (existing.length === 0) throw new Error('seeder race anomaly — constraint mismatch?');
       if (existing.length > 1) throw new Error('seeder invariant violation: >1 row matches scope');
       return existing[0];
     });
@@ -379,11 +402,49 @@ export class SyncRunService extends BaseService<SyncRunRepository, SyncRun> {
   // ... rest preserved
 }
 ```
-Add entries to `docs/hand-extended-generated-files.md`. Add a unit test asserting `service.emitLifecycleEvents === false` for each — codifies the carve-out.
+Add entries to `docs/hand-extended-generated-files.md`.
 
-**Step 0b — Move `SyncRunRecorderService` to subsystem (R1 #7).** `git mv src/modules/crm/sync/orchestration/sync-run-recorder.service.ts src/subsystems/sync/runtime/sync-run-recorder.service.ts`. Update `src/subsystems/sync/runtime/index.ts` to export it. Update all consumers (`execute-sync.use-case.ts`, `crm.module.ts`, any tests). Run `tsc --noEmit`. Resolves the layering bug where subsystem imports from modules.
+**Suppression test pattern (R2 NEW-3 / amendment #4):** since `emitLifecycleEvents` is `protected`, the unit test cannot read it directly. Test via observable behavior — spy on the event bus and assert no lifecycle event after `service.update()`:
 
-**Step 0c — Verify subscription unique constraint (R1 #8).** `grep -rn "UNIQUE" drizzle/ | grep -i sync_sub` → should already exist from `queries.unique: true` in the YAML. If missing, add a Drizzle migration: `UNIQUE INDEX uniq_sync_subscription_scope ON sync_subscriptions (integration_id, adapter, domain, COALESCE(external_ref, '00000000-0000-0000-0000-000000000000'))`.
+```ts
+// src/modules/sync_runs/sync_run.service.test.ts
+import { vi } from "vitest";
+import { TypedEventBus } from "@subsystems/events";
+
+it("does not emit lifecycle events", async () => {
+  const eventBus = new TypedEventBus(/* test backend */);
+  const publishSpy = vi.spyOn(eventBus, "publish");
+  const service = new SyncRunService(repo, eventBus);  // injection wiring
+  const created = await service.create({ /* required fields */ });
+  await service.update(created.id, { status: "success" });
+  // Assert: zero publishes for sync_run.* event types
+  const lifecycleCalls = publishSpy.mock.calls.filter(([evt]) =>
+    evt.type === "sync_run.created" || evt.type === "sync_run.updated" || evt.type === "sync_run.field_changed",
+  );
+  expect(lifecycleCalls).toHaveLength(0);
+});
+```
+Mirror for `sync_run_item.service.test.ts` and `sync_subscription.service.test.ts`.
+
+**Step 0b — Move `SyncRunRecorderService` to subsystem (R1 #7).** Impact radius is small (R2 NEW-4): only 2 import sites today.
+```bash
+git mv src/modules/crm/sync/orchestration/sync-run-recorder.service.ts src/subsystems/sync/runtime/sync-run-recorder.service.ts
+```
+Update:
+- `src/subsystems/sync/runtime/index.ts` — add `export * from "./sync-run-recorder.service"`
+- `src/subsystems/sync/runtime/execute-sync.use-case.ts:4` — change `from "../../../modules/crm/sync/orchestration/sync-run-recorder.service"` to `from "./sync-run-recorder.service"` (resolves the layering bug)
+- `src/modules/crm/sync/crm-sync.module.ts:14` — change `from "./orchestration/sync-run-recorder.service"` to `from "@subsystems/sync"`
+
+Run `tsc --noEmit`; should be clean.
+
+**Step 0c — Verify subscription unique constraint applied.** Already exists at `drizzle/migrations/manual/002_sync_engine_tables.sql:51` as a functional index `sync_subscriptions_scope_uq` (R2 NEW-1 was incorrect — confirmed present). Verify via:
+```bash
+psql "$DATABASE_URL" -c "
+  SELECT indexname FROM pg_indexes
+   WHERE schemaname = 'public' AND tablename = 'sync_subscriptions' AND indexname = 'sync_subscriptions_scope_uq';
+"  # should return one row
+```
+If empty, the migration didn't run — investigate the `drizzle-kit migrate` history before proceeding.
 
 **Step 1 — Sinks first (no behavior change yet).** Implement `OpportunitySink`, `AccountSink`, `ContactSink` as `ISyncSink<TCanonical>`. Each `findByExternalId` populates `fields` via `FieldValueService.findMergedByEntity` (R1 #4). Sinks do NOT receive `TypedEventBus` (R1 #6). Add unit tests with mocked services. Don't wire them in yet. ✅ green tests.
 
@@ -421,29 +482,34 @@ wait_for_sync() {
   echo "FAIL: sync did not complete within 30s" && return 1
 }
 
-# First sync (cold)
+# First sync (with the integration's existing 2026-04-21 cursor, this is effectively a no-op too —
+# fresh integrations would emit crm_entity_persisted at this point, but this integration is already populated)
 curl -fsS -X POST http://localhost:9100/crm/integrations/76968350-56a8-4d61-9579-80e712031cb0/sync
 wait_for_sync $T0
 
-# Second sync (no-op proof)
+# Second sync (no-op proof — should be identical to first if no real changes)
 T1=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 curl -fsS -X POST http://localhost:9100/crm/integrations/76968350-56a8-4d61-9579-80e712031cb0/sync
 wait_for_sync $T1
 
-# AC#1 predicate — fails loudly (R1 amendment for E2)
-curl -s "http://localhost:9100/api/observability/events?since=$T1&limit=500" \
-  | jq -e '.items | map(.type) | unique | map(select(. != "crm_sync_started" and . != "crm_sync_completed")) | . == []' \
-  || (echo "FAIL: unexpected event types in no-op sync"; \
-      curl -s "http://localhost:9100/api/observability/events?since=$T1&limit=500" | jq '.items | group_by(.type) | map({type:.[0].type, count:length}) | sort_by(-.count)')
+# AC#1 predicate — fails loudly (R1 amendment for E2; R2 amendment #1 adds completeness check)
+EVENTS_JSON=$(curl -s "http://localhost:9100/api/observability/events?since=$T1&limit=500")
+echo "$EVENTS_JSON" | jq -e '.items | map(.type) | unique | map(select(. != "crm_sync_started" and . != "crm_sync_completed")) | . == []' \
+  || (echo "FAIL: unexpected event types in no-op sync"; echo "$EVENTS_JSON" | jq '.items | group_by(.type) | map({type:.[0].type, count:length}) | sort_by(-.count)'; exit 1)
+# Completeness — sync actually ran (R2 N-1 mitigation):
+echo "$EVENTS_JSON" | jq -e '[.items[] | select(.type == "crm_sync_started")] | length >= 1' \
+  || (echo "FAIL: no crm_sync_started in T1 window — sync didn't actually run"; exit 1)
 ```
 
 Capture the cumulative event-by-type breakdown for both syncs and pin to PR description.
 
+**Note on cold-vs-warm "first sync" (R2 N-2):** for the pinned integration `76968350-…`, cursors already exist from 2026-04-21. The first sync after Step 0 is effectively also a no-op (worker re-fetches with the existing cursor; HubSpot returns 0 records modified since). The integration test (T1 scenario 1) covers true cold-sync with `crm_entity_persisted` cascade against a freshly-seeded integration. Live AC#1 is about the no-op floor; both syncs should look the same.
+
 **Step 8 — Cursor persistence + restart-survival proof (R1 #11).**
 
-Pre-restart cursor capture:
+Pre-restart cursor capture (R2 amendment #3 — `$DATABASE_URL` is the canonical env var; `CRM_DEV_DATABASE_URL` was a typo):
 ```bash
-psql $CRM_DEV_DATABASE_URL -c "
+psql "$DATABASE_URL" -c "
   SELECT id, domain, cursor, last_sync_at
     FROM sync_subscriptions
     WHERE adapter = 'crm-sync' AND integration_id = '76968350-56a8-4d61-9579-80e712031cb0'
@@ -452,16 +518,23 @@ psql $CRM_DEV_DATABASE_URL -c "
 ```
 Should show 3 rows with non-null `cursor`, `last_sync_at` recently updated.
 
-Restart workers (NOT postgres/backend):
+Restart workers ONLY (NOT postgres/backend) — R2 amendment #2: `pts services` manages Docker only; worker processes (`bun worker.ts`) need a direct kill.
 ```bash
-pts services restart worker-user worker-events  # or equivalent — process exit + re-fork
+# Kill worker processes; pts dev / overmind respawns
+pkill -f 'bun worker.ts'
+sleep 3
+# Verify both workers are back up
+ps -ef | grep -E '[b]un worker.ts' | wc -l    # should print 2 (worker-events + worker-user)
 ```
-(If `pts services restart` doesn't exist, kill PIDs of `bun worker.ts` processes and let `pts dev` re-spawn them.)
 
-Post-restart cursor capture:
+Post-restart cursor capture + diff with marker (R2 amendment #8):
 ```bash
-psql $CRM_DEV_DATABASE_URL -c "..." | tee /tmp/cursors-post-restart.log
-diff /tmp/cursors-pre-restart.log /tmp/cursors-post-restart.log    # MUST be empty (cursors survived)
+psql "$DATABASE_URL" -c "..." | tee /tmp/cursors-post-restart.log
+if diff -q /tmp/cursors-pre-restart.log /tmp/cursors-post-restart.log >/dev/null; then
+  echo CURSORS_IDENTICAL
+else
+  echo CURSORS_DIVERGED && diff /tmp/cursors-pre-restart.log /tmp/cursors-post-restart.log && exit 1
+fi
 ```
 
 Restart-survival sync:
@@ -469,20 +542,33 @@ Restart-survival sync:
 T2=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 curl -fsS -X POST http://localhost:9100/crm/integrations/76968350-56a8-4d61-9579-80e712031cb0/sync
 wait_for_sync $T2
-# AC#2 predicate — same as AC#1 jq, but on T2 window
-curl -s "http://localhost:9100/api/observability/events?since=$T2&limit=500" \
-  | jq -e '.items | map(.type) | unique | map(select(. != "crm_sync_started" and . != "crm_sync_completed")) | . == []'
+# AC#2 predicate — same as AC#1 jq, but on T2 window. Plus completeness check.
+EVENTS=$(curl -s "http://localhost:9100/api/observability/events?since=$T2&limit=500")
+echo "$EVENTS" | jq -e '.items | map(.type) | unique | map(select(. != "crm_sync_started" and . != "crm_sync_completed")) | . == []' \
+  || (echo "FAIL: post-restart sync emitted unexpected types"; echo "$EVENTS" | jq '.items | group_by(.type) | map({type:.[0].type,count:length})'; exit 1)
+echo "$EVENTS" | jq -e '[.items[] | select(.type == "crm_sync_started")] | length >= 1' \
+  || (echo "FAIL: post-restart sync didn't run"; exit 1)
 ```
 
 **Step 9 — `sync_runs` audit verification.** After Step 7:
-```sql
-SELECT sync_run_id, entity_type, operation, COUNT(*)
-  FROM sync_run_items
-  WHERE created_at >= '$T0'
-  GROUP BY 1,2,3
-  ORDER BY 1,2,3;
+```bash
+psql "$DATABASE_URL" -c "
+  SELECT id, entity_type, status, records_found, records_processed, started_at
+    FROM sync_runs
+    WHERE started_at >= '$T0'
+    ORDER BY started_at, entity_type;
+"
+psql "$DATABASE_URL" -c "
+  SELECT sync_run_id, entity_type, operation, COUNT(*)
+    FROM sync_run_items
+    WHERE created_at >= '$T0'
+    GROUP BY 1,2,3
+    ORDER BY 1,2,3;
+"
 ```
-For the two no-op syncs, all rows should have `operation='noop'` (or `'noop_loopback'` if any survive the change source's loopback pre-filter). For the real-change sync (Step 10), one row with `operation='updated'` and `changed_fields` containing the touched column.
+For the two no-op syncs, expect 6 `sync_runs` rows total (3 entity types × 2 syncs); all have `status='success'` or `status='no_changes'`. All `sync_run_items` rows from these syncs should have `operation='noop'` (or `'noop_loopback'` if any survive the change source's loopback pre-filter). For the real-change sync (Step 10), one additional row with `operation='updated'` and `changed_fields` containing the touched column.
+
+**Note:** `SyncRunRecorderService.startRun` runs unconditionally (before the differ); even noop runs produce a `sync_runs` row. If you see < 6 rows, the recorder is being skipped on some path — investigate before continuing.
 
 **Step 10 — Real-change cascade verification (R1 amendment for E3).** Touch one HubSpot deal name via the HubSpot UI or API. Then:
 ```bash
@@ -503,7 +589,7 @@ curl -s "http://localhost:9100/api/observability/events?since=$T3&limit=500" \
 #  {"type":"opportunity.field_changed","count":N},
 #  {"type":"opportunity.updated","count":1}]
 
-psql $CRM_DEV_DATABASE_URL -c "
+psql "$DATABASE_URL" -c "
   SELECT operation, changed_fields
     FROM sync_run_items
     WHERE created_at >= '$T3' AND operation = 'updated'
@@ -547,7 +633,7 @@ Env-gated by `CRM_E2E_DATABASE_URL`. TestContainers Postgres or local-DB-with-cl
 2. **Re-instantiate services** (simulates worker restart — destroy + recreate the NestJS test module). Run sync again. Assert: cursors are READ correctly post-recreation; second sync's `sync_run_items` are all `operation='noop'`.
 3. **Mocked HubSpot adapter** returning identical records → no `crm_entity_persisted` emitted (verify via test event-bus subscriber).
 4. **Mocked HubSpot adapter** returning one record with a changed name → exactly one `crm_entity_persisted` for that record + `opportunity.updated` + `opportunity.field_changed` (via test bus).
-5. **Concurrent seeder calls** (race test) — two parallel `orchestrator.execute` calls for fresh integrations; assert each ends with exactly 3 `sync_subscriptions` rows for ITS integration (no cross-contamination, no duplicate-row failures).
+5. **Concurrent seeder calls** (race test). Setup: `beforeEach` creates two `integrations` rows via `IntegrationService.create` (different `userId` values). Test body: `await Promise.all([orchestrator.execute(intA), orchestrator.execute(intB)])`. Assert: each integration ends with EXACTLY 3 `sync_subscriptions` rows in its scope (no cross-contamination, no duplicate-row failures, no `INSERT ... ON CONFLICT` errors propagating). Also test concurrent calls for the SAME integration: two parallel `orchestrator.execute(integrationA)` start when `sync_subscriptions` is empty; assert exactly 3 rows post-test (the seeder's INSERT ... ON CONFLICT serializes correctly).
 
 This replaces fragility around the live-validation Step 8 restart proof — CI provides automated validation; live is the human smoke-test.
 
@@ -587,6 +673,8 @@ Procedure: Step 9 above. Each sync produces 3 `sync_runs` rows with `status='suc
 
 For no-op syncs: all rows have `operation='noop'` (or `noop_loopback`); `changed_fields = '{}'`. For real-change syncs: a row with `operation='updated'` and `changed_fields` parses against the `FieldDiffSchema` (`{ [field]: { from, to } }` per ADR-0003).
 
+**Procedure:** Step 9 above for no-op rows; Step 10 above for the updated row.
+
 **Evidence:** SQL output of `SELECT operation, changed_fields FROM sync_run_items` filtered to the test windows; jq schema-parse against `FieldDiffSchema`.
 
 ### AC#5 — Real-change cascade
@@ -614,14 +702,14 @@ Files listed in "Goal state → What gets deleted" no longer exist. Verified via
 The builder MUST paste these into the PR description before requesting review:
 
 - [ ] Step 0 baseline numbers (tsc errors, biome warnings, bun test pass count)
-- [ ] First-sync jq output (cumulative, expected ≤2 cumulative events of type `crm_sync_started`/`crm_sync_completed`; data syncs may add `crm_entity_persisted` if cold)
-- [ ] Second-sync (no-op) jq output (predicate exit code 0)
+- [ ] First-sync jq output (against the pinned integration with existing 2026-04-21 cursor — expected to look identical to the second sync; both should be no-op with only `crm_sync_started` + `crm_sync_completed`. True cold-sync coverage lives in T1 integration test, not live validation.)
+- [ ] Second-sync (no-op) jq output (AC#1 predicate exit code 0; completeness predicate exit code 0)
 - [ ] `sync_subscriptions` SELECT showing 3 `crm-sync` rows with non-null cursor
-- [ ] `sync_runs` SELECT showing 6 new rows (3 entity types × 2 syncs) in `success`/`no_changes` status
+- [ ] `sync_runs` SELECT showing 6 new rows (3 entity types × 2 syncs) in `success`/`no_changes` status. Verify `SyncRunRecorderService.startRun` is invoked even on noop runs; otherwise the count is < 6.
 - [ ] `sync_run_items` SELECT (no-op rows have `operation='noop'`)
 - [ ] Pre-restart cursor capture
-- [ ] Post-restart cursor capture (diff'd against pre — empty diff)
-- [ ] Post-restart sync jq output (predicate exit code 0)
+- [ ] Post-restart cursor capture + diff exit code 0 with marker `CURSORS_IDENTICAL`
+- [ ] Post-restart sync jq output (AC#1 + completeness predicate exit codes 0)
 - [ ] Real-change sync jq output grouped by `metadata.rootRunId` (5-event cascade)
 - [ ] Real-change `sync_run_items` row (`operation='updated'`, `changed_fields={name: ...}`)
 - [ ] Final `bun x tsc --noEmit`, `bun test src`, `bun x biome check src` outputs (delta vs Step 0 baseline)
