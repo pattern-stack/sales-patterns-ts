@@ -24,6 +24,23 @@ Pass N+1 starts only when the user signals (or designer's recommendation says PR
 - **Confirm dev env.** `curl -s -o /dev/null -w "%{http_code}\n" http://localhost:9002/api/v1/health` should return 200. If pts dev died (worker-events crashes are common), restart bare-bones: `PORT=9002 bun src/main.ts &` and `cd frontend && bun run dev &`.
 - **Confirm session for image upload.** `test -f "$HOME/.config/gh-attach/session.json"` — if missing, instruct the user to run `node scripts/gh-attach-image.mjs --auth` themselves (interactive headed browser, can't be automated).
 
+### How sub-agents are spawned
+
+**MANDATORY: spawn every loop sub-agent with `isolation: "worktree"`.**
+
+Reason: this repo is shared with concurrent agents (and with humans running `pts dev`). When two processes both call `git checkout` on the same working tree, branches drift unpredictably — we lost ~30 minutes of audit work on 2026-04-25 to exactly this. Worktrees give each agent its own checkout so concurrent branch ops don't collide.
+
+In the Agent tool call:
+```
+Agent({
+  subagent_type: "implementer",
+  isolation: "worktree",   ← REQUIRED
+  prompt: "...",
+})
+```
+
+The agent's worktree path + branch are returned in the result. Coordinator then merges/cherry-picks the agent's commits onto the canonical branch (or — if the agent already pushed to a shared branch — just verifies the remote is updated).
+
 ### Inside each sub-agent's prompt
 
 Always include:
