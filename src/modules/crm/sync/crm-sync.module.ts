@@ -9,9 +9,8 @@ import { SyncRunsModule } from "@modules/sync_runs/sync_runs.module";
 import { SyncSubscriptionsModule } from "@modules/sync_subscriptions/sync_subscriptions.module";
 import { Module } from "@nestjs/common";
 import { DatabaseModule } from "@shared/database/database.module";
-import { PostgresCursorStore } from "@subsystems/sync";
+import { PostgresCursorStore, SyncRunRecorderService } from "@subsystems/sync";
 import { CrmModule } from "../crm.module";
-import { SyncRunRecorderService } from "./orchestration/sync-run-recorder.service";
 import { AccountSyncSink, ContactSyncSink, OpportunitySyncSink } from "./sinks";
 import {
 	HubSpotCompanyPollStrategy,

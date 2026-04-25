@@ -2,7 +2,7 @@ import type { ILoopbackFingerprintStore } from "@modules/crm/loopback/loopback-f
 import type {
 	SyncAction,
 	SyncRunRecorderService,
-} from "@modules/crm/sync/orchestration/sync-run-recorder.service";
+} from "./sync-run-recorder.service";
 import type { SyncSubscription } from "@modules/sync_subscriptions/sync_subscription.entity";
 import type {
 	Change,
