@@ -3,6 +3,7 @@ import { OverviewPage } from "../pages/OverviewPage";
 import { EventsPage } from "../pages/EventsPage";
 import { JobsPage } from "../pages/JobsPage";
 import { ComingSoonPage } from "../pages/ComingSoonPage";
+import { ShowcasePage } from "../pages/_ShowcasePage";
 import { CorrelationTraceDrawerMount } from "../organisms/CorrelationTraceDrawerMount";
 
 interface RouteEntry {
@@ -24,6 +25,10 @@ interface RouteEntry {
  * API if/when one is exposed (follow-up — see PR body).
  */
 export const routes: RouteEntry[] = [
+  // Dev-only design vocabulary showcase — zero cost in production builds
+  ...(import.meta.env.DEV
+    ? [{ path: "/_showcase", component: <ShowcasePage /> }]
+    : []),
   {
     path: "/overview",
     component: (

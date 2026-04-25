@@ -1,5 +1,6 @@
 import { cn } from "@pattern-stack/frontend-patterns";
 import { useEffect, useState } from "react";
+import { T } from "./tokens";
 
 export interface TimestampProps {
   value: string | Date | number;
@@ -68,7 +69,8 @@ export function Timestamp({
     <time
       dateTime={iso}
       title={title}
-      className={cn("text-xs text-muted-foreground", className)}
+      className={cn("text-muted-foreground", className)}
+      style={{ fontFamily: T.font.mono, fontSize: T.fz.micro }}
     >
       {display}
     </time>

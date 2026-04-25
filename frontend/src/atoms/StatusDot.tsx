@@ -1,42 +1,29 @@
 import { cn } from "@pattern-stack/frontend-patterns";
+import { T } from "./tokens";
+import type { StatusVariant } from "./tokens";
 
-export type StatusDotVariant =
-  | "pending"
-  | "running"
-  | "waiting"
-  | "completed"
-  | "failed"
-  | "timed_out"
-  | "canceled";
+// Keep legacy alias so existing callers that import StatusDotVariant still compile.
+export type StatusDotVariant = StatusVariant;
 
 export interface StatusDotProps {
-  status: StatusDotVariant;
+  status: StatusVariant;
+  size?: "sm" | "md"; // sm=6px, md=8px
+  pulse?: boolean;     // auto-true when status==="running"
   label?: string;
-  pulse?: boolean;
-  size?: "sm" | "md";
   className?: string;
 }
 
-const VARIANT_CLASS: Record<StatusDotVariant, string> = {
-  pending: "bg-muted",
-  running: "bg-primary",
-  waiting: "bg-warning",
-  completed: "bg-primary",
-  failed: "bg-destructive",
-  timed_out: "bg-destructive",
-  canceled: "bg-muted",
-};
-
 export function StatusDot({
   status,
-  label,
-  pulse,
   size = "sm",
+  pulse,
+  label,
   className,
 }: StatusDotProps) {
   const isPulsing = pulse ?? status === "running";
-  const sizeClass = size === "sm" ? "w-2 h-2" : "w-3 h-3";
   const resolvedLabel = label ?? `Status: ${status}`;
+  const dotVar = T.statusVar[status].dot;
+  const diameter = size === "sm" ? "6px" : "8px";
 
   return (
     <span
@@ -46,12 +33,17 @@ export function StatusDot({
       className={cn("inline-flex items-center", className)}
     >
       <span
-        className={cn(
-          "inline-block rounded-full",
-          sizeClass,
-          VARIANT_CLASS[status],
-          isPulsing && "animate-pulse",
-        )}
+        style={{
+          display: "inline-block",
+          width: diameter,
+          height: diameter,
+          borderRadius: "50%",
+          background: `hsl(var(${dotVar}))`,
+          animation: isPulsing
+            ? "pulseDot 1.6s ease-in-out infinite"
+            : "none",
+          flexShrink: 0,
+        }}
       />
     </span>
   );
