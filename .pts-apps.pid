@@ -1,1 +1,4 @@
-backend:70822:9000
+backend:90357:9003
+frontend:90370:4001
+worker-events:90387:-
+worker-user:90417:-

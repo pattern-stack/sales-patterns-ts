@@ -1,11 +1,4 @@
-# Pattern Stack Configuration
-# Project: dealbrain-v2
-
 project: dealbrain-v2
-
-# Port offset is auto-assigned from global registry
-# Override with: port_offset: 100
-
 services:
   postgres:
     enabled: true
@@ -13,29 +6,20 @@ services:
     enabled: true
   minio:
     enabled: false
-
 apps:
   backend:
-    command: "bun src/main.ts"
+    command: bun src/main.ts
     port: 8000
   frontend:
-    command: "npm run dev"
-    working_dir: "frontend"
+    command: npm run dev
+    working_dir: frontend
     port: 3000
   worker-events:
-    command: "POOLS=events_inbound,events_change,events_outbound bun worker.ts"
+    command: POOLS=events_inbound,events_change,events_outbound bun worker.ts
   worker-user:
-    command: "POOLS=crm_sync,crm_outbound,interactive,batch bun worker.ts"
-
-# secrets:
-#   backend: local  # "local" | "keychain" | "1password"
-#   # onepassword:
-#   #   vault: Development
-
+    command: POOLS=crm_sync,crm_outbound,interactive,batch bun worker.ts
 codegen:
-  # Engine resolved from node_modules/@pattern-stack/codegen (^0.4.2).
-  # works from the npm install. Escape hatch below if local hacking needed:
-  # engine: /Users/dug/Projects/codegen-patterns
-  # templates_dir: /Users/dug/Projects/codegen-patterns/templates
   runtime: bun
   entities_dir: entities
+secrets:
+  backend: keychain

@@ -1,0 +1,123 @@
+/*
+ * Chalkboard theme
+ *
+ * Dark slate-teal "board", cream chalk ink, dusty pastel chalk colors.
+ * Source palette: user's CHALK constants (Chalkboard Wireframes).
+ * Extends the same CSS-var contract as theme-chalky-primary.css —
+ * atoms swap with no code changes.
+ *
+ * Hex → HSL conversions noted inline. Chalk-grain SVG filters,
+ * wobble paths, and texture overlays live at the organism layer
+ * (Phase 2+) — they're not encodable as CSS vars.
+ */
+
+:root[data-theme="chalkboard"] {
+  /* ── Surfaces ─────────────────────────────────────── */
+  --background: 187 19%  15%;  /* CHALK.board       #1f2b2e */
+  --foreground:  40 36%  92%;  /* CHALK.chalk       #f4efe3 */
+
+  --card:       177 16%  11%;  /* CHALK.boardDark   #17201f */
+  --card-foreground: 40 36% 92%;
+
+  --popover:    177 16%  11%;
+  --popover-foreground: 40 36% 92%;
+
+  --primary:    212 53%  75%;  /* CHALK.blue        #9ebce0 */
+  --primary-foreground: 187 19% 15%;
+
+  --secondary:  269 53%  77%;  /* CHALK.lavender    #c5a9e0 */
+  --secondary-foreground: 187 19% 15%;
+
+  --accent:     331 65%  78%;  /* CHALK.pink        #e8a4c4 */
+  --accent-foreground: 187 19% 15%;
+
+  --muted:      187 19%  20%;  /* slightly lighter than board */
+  --muted-foreground: 43 14% 60%;  /* CHALK.chalk3 #a69f8a */
+
+  --border:      43 12%  32%;  /* CHALK.chalkFaint  #5c5849 */
+  --input:       43 12%  32%;
+  --ring:       212 53%  75%;
+
+  --destructive: 0 65%  76%;   /* CHALK.red         #e89a9a */
+  --destructive-foreground: 187 19% 15%;
+
+  --warning:    46 70%  73%;   /* CHALK.yellow      #e8d48a */
+  --warning-foreground: 187 19% 15%;
+
+  /* Pool / category slots — kept in sync with --pool-* below. */
+  --category-1: 232 61% 70%;
+  --category-2: 269 53% 77%;
+  --category-3: 327 65% 78%;
+  --category-4:  46 70% 73%;
+  --category-5: 212 53% 75%;
+  --category-6: 269 53% 77%;
+  --category-7: 331 65% 78%;
+  --category-8: 170 36% 67%;
+
+  /* ── Fonts (chalkboard adds handwritten + printed) ─ */
+  --font-sans:  "Architects Daughter", "Caveat", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-mono:  "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-hand:  "Caveat", "Shadows Into Light", cursive;
+
+  /* ── Geometry ─────────────────────────────────────── */
+  --radius-sm:   3px;          /* sharper — chalk doesn't round much */
+  --radius-md:   4px;
+  --radius-lg:   6px;
+  --radius-pill: 999px;
+
+  /* ── Density ──────────────────────────────────────── */
+  --row-height:      32px;
+  --row-height-cozy: 36px;
+  --row-pad-x:       20px;
+  --row-pad-y:       10px;
+
+  /* ── Spacing scale ────────────────────────────────── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* ── Shadows (cool/cool — chalkboard gets a glow not a paper-shadow) ── */
+  --shadow-1:    0 0 0 1px rgba(244,239,227,0.04);
+  --shadow-2:    0 0 12px rgba(244,239,227,0.06), 0 0 0 1px rgba(244,239,227,0.05);
+  --shadow-3:    0 0 30px rgba(244,239,227,0.08), 0 0 0 1px rgba(244,239,227,0.07);
+  --chalk-inset: inset 0 0 0 1px rgba(244,239,227,0.04);
+
+  /* ── Motion ───────────────────────────────────────── */
+  --motion-fast: 120ms;
+  --motion-mid:  200ms;
+  --motion-slow: 320ms;
+  --ease-out:    cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ── Domain status tokens ─────────────────────────── */
+  --status-pending:    43 14% 60%;   /* chalk3 */
+  --status-running:   212 53% 75%;   /* blue   */
+  --status-waiting:    46 70% 73%;   /* yellow */
+  --status-completed: 170 36% 67%;   /* teal   */
+  --status-failed:      0 65% 76%;   /* red    */
+  --status-timed_out:   0 65% 76%;   /* red (atoms add hatch) */
+  --status-canceled:   45  9% 50%;   /* gray   */
+
+  /* Status fills — chalkboard uses thin ink+border on transparent */
+  --status-pending-bg:    43 14% 60%; --status-pending-ink:    43 14% 70%;
+  --status-running-bg:   212 53% 75%; --status-running-ink:   212 53% 80%;
+  --status-waiting-bg:    46 70% 73%; --status-waiting-ink:    46 70% 78%;
+  --status-completed-bg: 170 36% 67%; --status-completed-ink: 170 36% 72%;
+  --status-failed-bg:      0 65% 76%; --status-failed-ink:      0 65% 80%;
+  --status-timed_out-bg:   0 65% 76%; --status-timed_out-ink:   0 65% 80%;
+  --status-canceled-bg:   45  9% 50%; --status-canceled-ink:   45  9% 60%;
+
+  /* ── Pool palette (chalk colors) ──────────────────── */
+  --pool-events_inbound-bg:  212 53% 75%;  --pool-events_inbound-ink:  216 43% 60%;
+  --pool-events_change-bg:   269 53% 77%;  --pool-events_change-ink:   265 38% 64%;
+  --pool-events_outbound-bg: 331 65% 78%;  --pool-events_outbound-ink: 330 49% 65%;
+  --pool-interactive-bg:     170 36% 67%;  --pool-interactive-ink:     170 28% 51%;
+  --pool-batch-bg:           269 53% 77%;  --pool-batch-ink:           265 38% 64%;
+  --pool-onboarding-bg:      331 65% 78%;  --pool-onboarding-ink:      330 49% 65%;
+  --pool-billing-bg:          46 70% 73%;  --pool-billing-ink:          44 50% 59%;
+  --pool-crm_sync-bg:        212 53% 75%;  --pool-crm_sync-ink:        216 43% 60%;
+}

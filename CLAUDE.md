@@ -296,3 +296,42 @@ produces the findings doc that gates any upstream extraction.
 **Orchestrate handoff doc:** `docs/handoff-stack-3-hubspot-adapter.md` is
 the single-entry-point summary for a fresh `/orchestrate` session.
 
+## Observability viewer MVP (2026-04-24) — shipped, open refinement loop
+
+The Jobs & Events Viewer is complete at MVP. Five PRs merged (#40–#44):
+A1 scaffold + theme + 7 atoms, A2 `/api/observability/events` + EventsPage,
+A3 `/api/observability/jobs` + `/correlations/:rootRunId` + drawer, A4
+Overview stats + per-pool gantt, rootRunId propagation through CRM sync
+events. Design pass 1 followed (typography, pool palette contrast, crm_sync
+pool token, gantt lane labels, empty states).
+
+**Live routes** (`pts dev` → backend `:9100`, frontend `:4000`):
+
+```
+/overview       stats + per-pool gantt, click block → /jobs?focus=<id>
+/events         domain_events paginated, filters + ?focus highlight
+/jobs           job_runs paginated, filters + ?focus highlight
+/pools, /bridge ComingSoon placeholders (Stack A5 / v2)
+```
+
+**Correlation drawer** mounts globally via `?corr=<rootRunId-uuid>` on any
+route. Paste a UUID into the topbar search → drawer opens via URL update.
+
+**Related upstream:** `pattern-stack/codegen-patterns#219` filed but not yet
+merged — introduces `tier: audit` event classification for bridge-inert
+lifecycle events. When it lands, migrate `crm_sync_started / _completed /
+_failed` YAMLs to `tier: audit`.
+
+**Handoff for continuing the refinement loop:**
+`docs/handoff-design-loop-2026-04-24.md` — single entry point for a fresh
+session. Open work: (a) CRM sync is not idempotent — emits ~80 events per
+no-op re-sync — fix via since-cursor → fingerprint-diff → lifecycle-
+suppression; (b) design loop tooling refinement (auto-audit on merge,
+consolidator step between reviewer rounds, screenshot baselining).
+
+**Port change (2026-04-24):** backend moved `9000 → 9100` because Docker
+Desktop squats `:9000` on macOS. `.env` has the literal; frontend proxy
+reads `$BACKEND_PORT`. OAuth redirect URIs with HubSpot/SFDC Connected
+Apps are still registered on `:9000`; stop Docker Desktop or re-register
+to do OAuth locally.
+

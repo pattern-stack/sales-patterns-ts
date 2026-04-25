@@ -46,7 +46,7 @@ function makeDeps() {
     update: mock(async (id) => ({ id })),
   };
   const fieldValues: FieldValueSyncPort = {
-    upsertFieldsForEntity: mock(async () => undefined),
+    upsertFieldsForEntity: mock(async () => true),
   };
   const opportunityContacts: OpportunityContactAssociationSyncPort = {
     upsert: mock(async () => undefined),

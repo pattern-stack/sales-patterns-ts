@@ -17,10 +17,18 @@ interface ResolvedVars {
   statusRunning: string;
 }
 
+const THEMES = ["chalky-primary", "chalkboard"] as const;
+type ThemeName = (typeof THEMES)[number];
+
 function DebugBar() {
   const [vars, setVars] = useState<ResolvedVars | null>(null);
+  const [theme, setTheme] = useState<ThemeName>(() => {
+    const current = document.documentElement.getAttribute("data-theme");
+    return THEMES.includes(current as ThemeName) ? (current as ThemeName) : "chalky-primary";
+  });
 
   useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
     const root = document.documentElement;
     const style = getComputedStyle(root);
     setVars({
@@ -30,7 +38,7 @@ function DebugBar() {
       motionFast:    style.getPropertyValue("--motion-fast").trim(),
       statusRunning: style.getPropertyValue("--status-running").trim(),
     });
-  }, []);
+  }, [theme]);
 
   return (
     <div
@@ -43,10 +51,31 @@ function DebugBar() {
         display: "flex",
         gap: "var(--space-4)",
         flexWrap: "wrap",
+        alignItems: "center",
         color: "hsl(var(--muted-foreground))",
       }}
     >
       <strong style={{ color: "hsl(var(--foreground))" }}>CSS token debug</strong>
+      <label style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-2)" }}>
+        <span>theme:</span>
+        <select
+          value={theme}
+          onChange={(e) => setTheme(e.target.value as ThemeName)}
+          style={{
+            fontFamily: T.font.mono,
+            fontSize: T.fz.tiny,
+            background: "hsl(var(--background))",
+            color: "hsl(var(--foreground))",
+            border: "1px solid hsl(var(--border))",
+            borderRadius: "var(--radius-sm)",
+            padding: "2px 6px",
+          }}
+        >
+          {THEMES.map((t) => (
+            <option key={t} value={t}>{t}</option>
+          ))}
+        </select>
+      </label>
       {vars ? (
         <>
           <span>--row-height-cozy: <strong style={{ color: "hsl(var(--foreground))" }}>{vars.rowHeightCozy || "(not resolved)"}</strong></span>

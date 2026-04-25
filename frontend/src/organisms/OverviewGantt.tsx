@@ -122,9 +122,10 @@ export function OverviewGantt({ sinceISO }: OverviewGanttProps) {
               )}
             >
               <div className="w-32 text-xs text-muted-foreground shrink-0 flex items-center gap-1.5">
-                <span aria-hidden className="font-mono text-foreground/70">
-                  {POOL_TOKENS[pool].icon}
-                </span>
+                {(() => {
+                  const Icon = POOL_TOKENS[pool].icon;
+                  return <Icon size={12} aria-hidden className="text-foreground/70 shrink-0" />;
+                })()}
                 <span>{POOL_TOKENS[pool].label}</span>
               </div>
               <div

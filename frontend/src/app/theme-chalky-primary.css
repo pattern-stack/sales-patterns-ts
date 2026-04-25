@@ -112,6 +112,16 @@
   --status-failed-bg:    345 65% 90%;  --status-failed-ink:    345 65% 28%;
   --status-timed_out-bg: 345 65% 90%;  --status-timed_out-ink: 345 65% 28%;
   --status-canceled-bg:  220 12% 91%;  --status-canceled-ink:  220 12% 32%;
+
+  /* ── Pool palette ─────────────────────────────────── */
+  --pool-events_inbound-bg:  227 77% 86%;  --pool-events_inbound-ink:  227 77% 30%;
+  --pool-events_change-bg:   261 62% 86%;  --pool-events_change-ink:   261 62% 30%;
+  --pool-events_outbound-bg: 331 70% 86%;  --pool-events_outbound-ink: 331 70% 30%;
+  --pool-interactive-bg:     214 77% 86%;  --pool-interactive-ink:     214 77% 30%;
+  --pool-batch-bg:           261 56% 86%;  --pool-batch-ink:           261 56% 28%;
+  --pool-onboarding-bg:      327 61% 86%;  --pool-onboarding-ink:      327 61% 30%;
+  --pool-billing-bg:         232 61% 86%;  --pool-billing-ink:         232 61% 28%;
+  --pool-crm_sync-bg:        217 60% 86%;  --pool-crm_sync-ink:        217 60% 28%;
 }
 
 @keyframes pulseDot {

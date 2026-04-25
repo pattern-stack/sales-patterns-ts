@@ -1,6 +1,7 @@
 import { createReactApp } from "@pattern-stack/frontend-patterns";
 import "@pattern-stack/frontend-patterns/styles";
 import "./app/theme-chalky-primary.css";
+import "./app/theme-chalkboard.css";
 import { navigation } from "./app/navigation";
 import { routes } from "./app/routes";
 

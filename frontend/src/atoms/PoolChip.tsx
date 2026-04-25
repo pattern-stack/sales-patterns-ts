@@ -30,8 +30,8 @@ export function PoolChip({
 
   const resolvedIconSize = iconSize ?? (size === "lg" ? 14 : 12);
 
-  const bgColor = `hsl(${token.bgHsl})`;
-  const inkColor = `hsl(${token.inkHsl})`;
+  const bgColor = `hsl(var(${token.bgVar}))`;
+  const inkColor = `hsl(var(${token.inkVar}))`;
 
   return (
     <Chip

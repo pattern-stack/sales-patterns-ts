@@ -24,20 +24,21 @@ export interface PoolToken {
   id: PoolId;
   label: string;
   icon: LucideIcon;
-  bgHsl: string;   // raw HSL triplet, no hsl() wrapper
-  inkHsl: string;  // raw HSL triplet, no hsl() wrapper
+  /** CSS var name (without `var()`) — resolves per active theme */
+  bgVar: `--pool-${string}-bg`;
+  inkVar: `--pool-${string}-ink`;
   reserved: boolean;
 }
 
 export const POOL_TOKENS: Record<PoolId, PoolToken> = {
-  events_inbound:  { id: "events_inbound",  label: "Events Inbound",  icon: ArrowDownToLine, bgHsl: "227 77% 86%", inkHsl: "227 77% 30%", reserved: true },
-  events_change:   { id: "events_change",   label: "Events Change",   icon: RotateCw,        bgHsl: "261 62% 86%", inkHsl: "261 62% 30%", reserved: true },
-  events_outbound: { id: "events_outbound", label: "Events Outbound", icon: ArrowUpFromLine, bgHsl: "331 70% 86%", inkHsl: "331 70% 30%", reserved: true },
-  interactive:     { id: "interactive",     label: "Interactive",     icon: MousePointer2,   bgHsl: "214 77% 86%", inkHsl: "214 77% 30%", reserved: false },
-  batch:           { id: "batch",           label: "Batch",           icon: Layers,          bgHsl: "261 56% 86%", inkHsl: "261 56% 28%", reserved: false },
-  onboarding:      { id: "onboarding",      label: "Onboarding",      icon: Sparkles,        bgHsl: "327 61% 86%", inkHsl: "327 61% 30%", reserved: false },
-  billing:         { id: "billing",         label: "Billing",         icon: DollarSign,      bgHsl: "232 61% 86%", inkHsl: "232 61% 28%", reserved: false },
-  crm_sync:        { id: "crm_sync",        label: "CRM Sync",        icon: RefreshCcw,      bgHsl: "217 60% 86%", inkHsl: "217 60% 28%", reserved: false },
+  events_inbound:  { id: "events_inbound",  label: "Events Inbound",  icon: ArrowDownToLine, bgVar: "--pool-events_inbound-bg",  inkVar: "--pool-events_inbound-ink",  reserved: true },
+  events_change:   { id: "events_change",   label: "Events Change",   icon: RotateCw,        bgVar: "--pool-events_change-bg",   inkVar: "--pool-events_change-ink",   reserved: true },
+  events_outbound: { id: "events_outbound", label: "Events Outbound", icon: ArrowUpFromLine, bgVar: "--pool-events_outbound-bg", inkVar: "--pool-events_outbound-ink", reserved: true },
+  interactive:     { id: "interactive",     label: "Interactive",     icon: MousePointer2,   bgVar: "--pool-interactive-bg",     inkVar: "--pool-interactive-ink",     reserved: false },
+  batch:           { id: "batch",           label: "Batch",           icon: Layers,          bgVar: "--pool-batch-bg",           inkVar: "--pool-batch-ink",           reserved: false },
+  onboarding:      { id: "onboarding",      label: "Onboarding",      icon: Sparkles,        bgVar: "--pool-onboarding-bg",      inkVar: "--pool-onboarding-ink",      reserved: false },
+  billing:         { id: "billing",         label: "Billing",         icon: DollarSign,      bgVar: "--pool-billing-bg",         inkVar: "--pool-billing-ink",         reserved: false },
+  crm_sync:        { id: "crm_sync",        label: "CRM Sync",        icon: RefreshCcw,      bgVar: "--pool-crm_sync-bg",        inkVar: "--pool-crm_sync-ink",        reserved: false },
 };
 
 export const POOL_IDS: PoolId[] = Object.keys(POOL_TOKENS) as PoolId[];
