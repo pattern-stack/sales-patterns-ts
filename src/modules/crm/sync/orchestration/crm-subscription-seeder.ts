@@ -27,7 +27,6 @@
  */
 
 import { Inject, Injectable } from "@nestjs/common";
-import { sql } from "drizzle-orm";
 import { DRIZZLE, type DrizzleDB } from "@shared/database/database.module";
 import {
 	type SyncSubscription,
@@ -70,15 +69,18 @@ export class CrmSubscriptionSeeder {
 				enabled: true,
 				cursor: null,
 			})
-			// Drizzle's `target` typing requires `IndexColumn | IndexColumn[]`
-			// but a functional index targeting `COALESCE(external_ref, '')`
-			// can't be expressed via column refs — the cast is intentional
-			// (R2 amendment #5). The raw `sql` form is accepted at runtime by
-			// drizzle-orm's PostgreSQL dialect.
-			.onConflictDoNothing({
-				target:
-					sql`(integration_id, adapter, domain, COALESCE(external_ref, ''))` as never,
-			})
+			// `onConflictDoNothing()` without a target — Postgres treats
+			// targetless ON CONFLICT DO NOTHING as "swallow conflicts from
+			// any unique constraint". The relevant constraint here is the
+			// functional index `sync_subscriptions_scope_uq` on
+			// `(integration_id, adapter, domain, COALESCE(external_ref, ''))`
+			// (drizzle/migrations/manual/002_sync_engine_tables.sql:51).
+			//
+			// We cannot pass `target: sql`(...)`` to Drizzle's builder — its
+			// internal `escapeName` walks the target as `IndexColumn[]` and
+			// crashes on a raw `SQL` instance (R2 amendment #5 was wrong on
+			// this; verified via runtime stack trace 2026-04-25).
+			.onConflictDoNothing()
 			.returning();
 
 		if (inserted.length > 0) {
