@@ -1,0 +1,143 @@
+# Transcript — sync-subsystem demonstration entity.
+#
+# Companion to issue #50 (CRM sync convergence). NOT part of the CRM trio —
+# proves the convergence pattern (ExecuteSyncUseCase<T> + ISyncSink<T> +
+# IChangeSource<T> + provider mapper) extends to a non-CRM domain.
+#
+# Family: activity (per CLAUDE.md — time-ordered events with findByDateRange,
+# findByOpportunityId, findRecentByOpportunityId. Used by: meeting, email,
+# transcript).
+#
+# Column shape grounded in v1's production `Transcript` entity at
+# `dealbrain/apps/backend/src/domain/transcripts/transcript.entity.ts` —
+# same field set with two simplifications for the demo:
+#   - meeting_id FK is omitted (v1 binds transcripts to a Meeting entity
+#     that doesn't exist in v2; sink links to opportunity directly via
+#     calendar_event_id resolution would mirror v1's path)
+#   - enrichment_status / enrichment_retry_count are omitted; demo mock
+#     returns COMPLETE-equivalent rows. A real Fathom integration would
+#     reintroduce them.
+#
+# EAV: true — codegen emits paired findByIdWithFields/listWithFields reads
+# (ADR-13 revised) and compound create/update use cases.
+
+entity:
+  name: transcript
+  plural: transcripts
+  table: transcripts
+  pattern: Activity
+  folder_structure: nested
+
+eav: true
+
+fields:
+  user_id:
+    type: uuid
+    required: true
+    index: true
+
+  opportunity_id:
+    type: uuid
+    nullable: true
+    index: true
+    foreign_key: opportunities.id
+    ui_label: "Opportunity"
+
+  source:
+    type: string
+    required: true
+    max_length: 32
+    index: true
+    ui_label: "Source"
+
+  title:
+    type: string
+    required: true
+    max_length: 512
+    ui_label: "Title"
+    ui_importance: primary
+
+  occurred_at:
+    type: timestamp
+    required: true
+    index: true
+    ui_label: "Occurred At"
+
+  duration_seconds:
+    type: integer
+    nullable: true
+    ui_label: "Duration (s)"
+
+  creator_name:
+    type: string
+    nullable: true
+    max_length: 255
+
+  creator_email:
+    type: string
+    nullable: true
+    max_length: 255
+    index: true
+
+  # Array of attendee blobs `{ email, name }`. v1 stored just emails as
+  # `attendee_emails[]`; v2 keeps the richer shape so display names survive
+  # the round-trip without a contact lookup.
+  attendees:
+    type: jsonb
+    required: true
+    default: "[]"
+
+  transcript:
+    type: text
+    nullable: true
+
+  # Array of `{ speaker, text, startSeconds? }`. Optional — many providers
+  # only deliver segments after enrichment.
+  segments:
+    type: jsonb
+    nullable: true
+
+  summary:
+    type: text
+    nullable: true
+
+  action_items:
+    type: text
+    nullable: true
+
+  calendar_event_id:
+    type: string
+    nullable: true
+    max_length: 255
+    index: true
+
+  external_link:
+    type: string
+    nullable: true
+    max_length: 1024
+
+  provider:
+    type: string
+    nullable: true
+    max_length: 64
+    index: true
+
+behaviors:
+  - timestamps
+  - soft_delete
+  - user_tracking
+  - external_id_tracking
+
+relationships:
+  opportunity:
+    type: belongs_to
+    target: opportunity
+    foreign_key: opportunity_id
+
+queries:
+  - by: [user_id]
+  - by: [user_id, opportunity_id]
+  - by: [user_id, occurred_at]
+  - by: [user_id, calendar_event_id]
+  - by: [user_id, external_id]
+    unique: true
