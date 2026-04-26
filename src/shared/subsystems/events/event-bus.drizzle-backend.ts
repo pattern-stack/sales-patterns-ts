@@ -28,6 +28,12 @@
  * throughput. At that point, swap the backend for Redis Streams or similar
  * via EventsModule.forRoot({ backend: '...' }) without touching use cases.
  */
+
+/** How long to wait between polling cycles (ms). */
+const POLL_INTERVAL_MS = 1_000;
+/** Max events claimed per polling cycle to bound memory usage. */
+const POLL_BATCH_SIZE = 50;
+
 import { Injectable, OnModuleDestroy, OnModuleInit, Inject, Logger, Optional } from '@nestjs/common';
 import { eq, and, inArray, asc, type SQL } from 'drizzle-orm';
 import type { DomainEvent, DrizzleTransaction, IEventBus } from './event-bus.protocol';
@@ -38,17 +44,33 @@ import { EVENTS_MODULE_OPTIONS } from './events.tokens';
 import type { EventsModuleOptions } from './events.module';
 import { BRIDGE_OUTBOX_DRAIN_HOOK } from '../bridge/bridge.tokens';
 import type { IBridgeOutboxDrainHook } from '../bridge/bridge.protocol';
-
-/** How long to wait between polling cycles (ms). */
-const POLL_INTERVAL_MS = 1_000;
-/** Max events claimed per polling cycle to bound memory usage. */
-const POLL_BATCH_SIZE = 50;
+import { getCurrentJobContext } from '../jobs/job-context.als';
 
 /**
  * Row shape built from `metadata` for writing into `domain_events`. Keeps
  * the per-event extraction logic in one place so publish/publishMany stay
  * in sync.
  */
+/**
+ * Merge the ambient job context (set by `JobWorker` via `jobContextAls`)
+ * into `event.metadata` for any keys the caller didn't already supply.
+ * No-op outside a job context. Caller-supplied values always win.
+ */
+function enrichWithJobContext(event: DomainEvent): DomainEvent {
+  const ctx = getCurrentJobContext();
+  if (!ctx) return event;
+  const md = (event.metadata ?? {}) as Record<string, unknown>;
+  if (md['rootRunId'] !== undefined && md['tenantId'] !== undefined) return event;
+  return {
+    ...event,
+    metadata: {
+      ...md,
+      rootRunId: md['rootRunId'] ?? ctx.rootRunId,
+      tenantId: md['tenantId'] ?? ctx.tenantId,
+    },
+  };
+}
+
 function toInsertValues(event: DomainEvent) {
   const metadata = event.metadata ?? undefined;
   const pool = (metadata?.['pool'] as string | undefined) ?? null;
@@ -124,13 +146,13 @@ export class DrizzleEventBus implements IEventBus, OnModuleInit, OnModuleDestroy
 
   async publish(event: DomainEvent, tx?: DrizzleTransaction): Promise<void> {
     const client = (tx ?? this.db) as DrizzleClient;
-    await client.insert(domainEvents).values(toInsertValues(event));
+    await client.insert(domainEvents).values(toInsertValues(enrichWithJobContext(event)));
   }
 
   async publishMany(events: DomainEvent[], tx?: DrizzleTransaction): Promise<void> {
     if (events.length === 0) return;
     const client = (tx ?? this.db) as DrizzleClient;
-    await client.insert(domainEvents).values(events.map(toInsertValues));
+    await client.insert(domainEvents).values(events.map((e) => toInsertValues(enrichWithJobContext(e))));
   }
 
   async findById(eventId: string): Promise<DomainEvent | null> {
