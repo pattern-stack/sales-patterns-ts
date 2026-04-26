@@ -1,44 +1,58 @@
-import { cn } from "@pattern-stack/frontend-patterns";
-import { POOL_TOKENS, type PoolId } from "./pool-tokens";
+import { Lock } from "lucide-react";
+import { Chip } from "./Chip";
+import { POOL_TOKENS } from "./pool-tokens";
+import type { PoolId } from "./pool-tokens";
 
 export type { PoolId } from "./pool-tokens";
 
 export interface PoolChipProps {
   pool: PoolId;
+  size?: "sm" | "md" | "lg";
+  iconSize?: number;
   showIcon?: boolean;
   showLabel?: boolean;
-  size?: "sm" | "md";
+  active?: boolean;
+  onClick?: () => void;
   className?: string;
 }
 
 export function PoolChip({
   pool,
+  size = "sm",
+  iconSize,
   showIcon = true,
   showLabel = true,
-  size = "sm",
+  active = false,
+  onClick,
   className,
 }: PoolChipProps) {
   const token = POOL_TOKENS[pool];
-  const sizeClass =
-    size === "sm" ? "text-xs px-2 py-0.5" : "text-sm px-3 py-1";
+  const Icon = token.icon;
+
+  const resolvedIconSize = iconSize ?? (size === "lg" ? 14 : 12);
+
+  const bgColor = `hsl(var(${token.bgVar}))`;
+  const inkColor = `hsl(var(${token.inkVar}))`;
 
   return (
-    <span
-      role="img"
+    <Chip
+      bgColor={bgColor}
+      inkColor={inkColor}
+      size={size}
+      active={active}
+      onClick={onClick}
+      className={className}
       aria-label={`Pool: ${token.label}`}
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full font-medium",
-        token.categoryClass,
-        sizeClass,
-        className,
-      )}
+      role="img"
     >
-      {showIcon && (
-        <span aria-hidden className="font-mono">
-          {token.icon}
-        </span>
+      {/* Reserved pools: Lock replaces the pool icon (one glyph, not two) */}
+      {showIcon && token.reserved && (
+        <Lock size={resolvedIconSize - 2} aria-hidden style={{ flexShrink: 0 }} />
+      )}
+      {showIcon && !token.reserved && (
+        <Icon size={resolvedIconSize} aria-hidden style={{ flexShrink: 0 }} />
       )}
       {showLabel && <span>{token.label}</span>}
-    </span>
+    </Chip>
   );
 }

@@ -76,7 +76,9 @@ export class ObservabilityEventsService {
       direction: (r.direction as EventView['direction']) ?? null,
       tenantId: r.tenantId,
       rootRunId: (r.metadata?.['rootRunId'] as string | undefined) ?? null,
-      source: (r.metadata?.['source'] as EventView['source']) ?? null,
+      source:
+        (r.metadata?.['source'] as EventView['source']) ??
+        (r.direction === 'inbound' ? 'inbound' : 'emitted'),
       status: r.status,
       error: r.error,
       payload: (r.payload as Record<string, unknown>) ?? {},

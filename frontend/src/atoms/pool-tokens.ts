@@ -1,10 +1,14 @@
-/**
- * Pool → design-system category mapping.
- *
- * Authoritative per a1 spec §5.2. `PoolChip` is the primary consumer.
- * No raw hex lives here — colors resolve via the pkg's `--category-N`
- * CSS variables defined in theme-chalky-primary.css.
- */
+import type { LucideIcon } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  DollarSign,
+  Layers,
+  MousePointer2,
+  RefreshCcw,
+  RotateCw,
+  Sparkles,
+} from "lucide-react";
 
 export type PoolId =
   | "events_inbound"
@@ -17,62 +21,24 @@ export type PoolId =
   | "crm_sync";
 
 export interface PoolToken {
-  categoryClass: string;
-  icon: string;
+  id: PoolId;
   label: string;
+  icon: LucideIcon;
+  /** CSS var name (without `var()`) — resolves per active theme */
+  bgVar: `--pool-${string}-bg`;
+  inkVar: `--pool-${string}-ink`;
+  reserved: boolean;
 }
 
-/**
- * Category assignment notes (chalky-primary palette):
- *   1 terracotta · 2 forest-green · 4 sage-purple · 6 olive  → darkest, best on white
- *   8 clay-red  → medium, OK
- *   3 amber · 5 dusty-rose · 7 warm-gold → light, low-contrast on white
- *
- * High-volume pools (events_*) get the high-contrast slots so the legend
- * stays readable when filtered/inactive. Lower-frequency pools tolerate
- * the lighter categories.
- */
 export const POOL_TOKENS: Record<PoolId, PoolToken> = {
-  events_inbound: {
-    categoryClass: "badge-category-2",
-    icon: "→",
-    label: "Events Inbound",
-  },
-  events_change: {
-    categoryClass: "badge-category-6",
-    icon: "↻",
-    label: "Events Change",
-  },
-  events_outbound: {
-    categoryClass: "badge-category-4",
-    icon: "←",
-    label: "Events Outbound",
-  },
-  interactive: {
-    categoryClass: "badge-category-8",
-    icon: "◎",
-    label: "Interactive",
-  },
-  batch: {
-    categoryClass: "badge-category-3",
-    icon: "▤",
-    label: "Batch",
-  },
-  onboarding: {
-    categoryClass: "badge-category-5",
-    icon: "✦",
-    label: "Onboarding",
-  },
-  billing: {
-    categoryClass: "badge-category-7",
-    icon: "$",
-    label: "Billing",
-  },
-  crm_sync: {
-    categoryClass: "badge-category-1",
-    icon: "⟳",
-    label: "CRM Sync",
-  },
+  events_inbound:  { id: "events_inbound",  label: "Events Inbound",  icon: ArrowDownToLine, bgVar: "--pool-events_inbound-bg",  inkVar: "--pool-events_inbound-ink",  reserved: true },
+  events_change:   { id: "events_change",   label: "Events Change",   icon: RotateCw,        bgVar: "--pool-events_change-bg",   inkVar: "--pool-events_change-ink",   reserved: true },
+  events_outbound: { id: "events_outbound", label: "Events Outbound", icon: ArrowUpFromLine, bgVar: "--pool-events_outbound-bg", inkVar: "--pool-events_outbound-ink", reserved: true },
+  interactive:     { id: "interactive",     label: "Interactive",     icon: MousePointer2,   bgVar: "--pool-interactive-bg",     inkVar: "--pool-interactive-ink",     reserved: false },
+  batch:           { id: "batch",           label: "Batch",           icon: Layers,          bgVar: "--pool-batch-bg",           inkVar: "--pool-batch-ink",           reserved: false },
+  onboarding:      { id: "onboarding",      label: "Onboarding",      icon: Sparkles,        bgVar: "--pool-onboarding-bg",      inkVar: "--pool-onboarding-ink",      reserved: false },
+  billing:         { id: "billing",         label: "Billing",         icon: DollarSign,      bgVar: "--pool-billing-bg",         inkVar: "--pool-billing-ink",         reserved: false },
+  crm_sync:        { id: "crm_sync",        label: "CRM Sync",        icon: RefreshCcw,      bgVar: "--pool-crm_sync-bg",        inkVar: "--pool-crm_sync-ink",        reserved: false },
 };
 
 export const POOL_IDS: PoolId[] = Object.keys(POOL_TOKENS) as PoolId[];

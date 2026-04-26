@@ -61,6 +61,91 @@
   --font-serif: "Newsreader", "Iowan Old Style", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-hand: "Caveat", cursive;
+
+  /* ── Geometry ─────────────────────────────────────── */
+  --radius-sm:   4px;
+  --radius-md:   6px;
+  --radius-lg:   12px;
+  --radius-pill: 999px;
+
+  /* ── Density ──────────────────────────────────────── */
+  --row-height:      32px;
+  --row-height-cozy: 36px;
+  --row-pad-x:       20px;
+  --row-pad-y:       10px;
+
+  /* ── Spacing scale (4px base) ─────────────────────── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* ── Shadows (cool chalky, blue-tinted) ───────────── */
+  --shadow-1:    0 1px 0 rgba(42,42,61,0.04), 0 2px 4px rgba(42,42,61,0.05);
+  --shadow-2:    0 4px 14px rgba(42,42,61,0.08), 0 1px 2px rgba(42,42,61,0.05);
+  --shadow-3:    0 14px 36px rgba(42,42,61,0.14), 0 2px 4px rgba(42,42,61,0.06);
+  --chalk-inset: inset 0 -1px 0 rgba(42,42,61,0.08), inset 0 1px 0 rgba(255,255,255,0.6);
+
+  /* ── Motion ───────────────────────────────────────── */
+  --motion-fast: 120ms;
+  --motion-mid:  200ms;
+  --motion-slow: 320ms;
+  --ease-out:    cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ── Domain status tokens (observability) ─────────── */
+  --status-pending:   220 14% 70%;
+  --status-running:   232 61% 59%;
+  --status-waiting:    44 71% 46%;
+  --status-completed: 217 60% 55%;
+  --status-failed:    345 65% 55%;
+  --status-timed_out: 345 65% 55%;
+  --status-canceled:  220 12% 60%;
+
+  /* ── Domain status fills (bg, ink) ────────────────── */
+  --status-pending-bg:   220 20% 93%;  --status-pending-ink:   220 14% 35%;
+  --status-running-bg:   232 61% 90%;  --status-running-ink:   232 61% 25%;
+  --status-waiting-bg:    44 71% 88%;  --status-waiting-ink:    44 71% 22%;
+  --status-completed-bg: 217 60% 88%;  --status-completed-ink: 217 60% 23%;
+  --status-failed-bg:    345 65% 90%;  --status-failed-ink:    345 65% 28%;
+  --status-timed_out-bg: 345 65% 90%;  --status-timed_out-ink: 345 65% 28%;
+  --status-canceled-bg:  220 12% 91%;  --status-canceled-ink:  220 12% 32%;
+
+  /* ── Type ramp ────────────────────────────────────── */
+  --fz-micro: 10.5px;
+  --fz-tiny:  11px;
+  --fz-small: 12px;
+  --fz-base:  13px;
+  --fz-md:    14px;
+  --fz-lg:    16px;
+  --fz-xl:    20px;
+  --fz-xxl:   24px;
+  --fz-hero:  32px;
+  --lh-tight: 1.2;
+  --lh-base:  1.45;
+  --lh-loose: 1.6;
+
+  /* ── Interaction states ────────────────────────────── */
+  --hover-bg:        225 45% 94%;
+  --row-selected-bg: 232 61% 95%;
+  --focus-ring:      232 61% 59%;
+
+  /* ── Pool palette ─────────────────────────────────── */
+  --pool-events_inbound-bg:  227 77% 86%;  --pool-events_inbound-ink:  227 77% 30%;
+  --pool-events_change-bg:   261 62% 86%;  --pool-events_change-ink:   261 62% 30%;
+  --pool-events_outbound-bg: 331 70% 86%;  --pool-events_outbound-ink: 331 70% 30%;
+  --pool-interactive-bg:     214 77% 86%;  --pool-interactive-ink:     214 77% 30%;
+  --pool-batch-bg:           261 56% 86%;  --pool-batch-ink:           261 56% 28%;
+  --pool-onboarding-bg:      327 61% 86%;  --pool-onboarding-ink:      327 61% 30%;
+  --pool-billing-bg:         232 61% 86%;  --pool-billing-ink:         232 61% 28%;
+  --pool-crm_sync-bg:        217 60% 86%;  --pool-crm_sync-ink:        217 60% 28%;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1);   opacity: 1;    }
+  50%       { transform: scale(1.5); opacity: 0.55; }
 }
 
 body {

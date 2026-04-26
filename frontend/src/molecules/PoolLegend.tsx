@@ -1,5 +1,5 @@
 import { cn } from "@pattern-stack/frontend-patterns";
-import { POOL_IDS, PoolChip, type PoolId } from "../atoms";
+import { Chip, POOL_IDS, PoolChip, type PoolId } from "../atoms";
 
 export interface PoolLegendProps {
   selected: PoolId | null;
@@ -14,20 +14,24 @@ export function PoolLegend({ selected, onSelect, className }: PoolLegendProps) {
       aria-label="Filter by pool"
       className={cn("flex flex-wrap items-center gap-2", className)}
     >
-      <button
-        type="button"
-        onClick={() => onSelect(null)}
-        aria-pressed={selected === null}
-        className={cn(
-          "text-xs px-2 py-0.5 rounded-full border transition-colors",
-          "focus:outline-none focus:ring-2 focus:ring-ring",
+      <Chip
+        bgColor={
           selected === null
-            ? "bg-primary text-primary-foreground border-primary"
-            : "bg-transparent text-muted-foreground border-border hover:bg-muted",
-        )}
+            ? "hsl(var(--accent))"
+            : "hsl(var(--muted))"
+        }
+        inkColor={
+          selected === null
+            ? "hsl(var(--accent-foreground))"
+            : "hsl(var(--muted-foreground))"
+        }
+        size="sm"
+        active={selected === null}
+        onClick={() => onSelect(null)}
+        aria-label="All pools"
       >
         All pools
-      </button>
+      </Chip>
       {POOL_IDS.map((pool) => {
         const active = selected === pool;
         return (

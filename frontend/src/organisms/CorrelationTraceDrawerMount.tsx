@@ -7,6 +7,7 @@ import {
   SheetTitle,
   Skeleton,
 } from "@pattern-stack/frontend-patterns";
+import { Card, ID, KV } from "../atoms";
 import { TraceRow } from "../molecules";
 import { useCorrelation } from "../features/jobs-events/hooks/useCorrelation";
 
@@ -67,93 +68,143 @@ export function CorrelationTraceDrawerMount() {
     <Sheet open={true} onOpenChange={handleOpenChange}>
       <SheetContent
         side="right"
-        className="w-full max-w-xl overflow-y-auto"
+        className="w-full overflow-y-auto"
+        style={{
+          backgroundColor: "hsl(var(--card))",
+          maxWidth: "min(640px, 90vw)",
+        }}
         data-testid="correlation-drawer"
       >
         <SheetHeader>
           <SheetTitle id="drawer-title" data-testid="drawer-title">
             Correlation trace
           </SheetTitle>
-          <div className="mt-1 font-mono text-xs text-muted-foreground break-all">
-            {rootRunId}
+          <div className="mt-1">
+            <ID value={rootRunId} copyable={true} />
           </div>
           {query.data && (
-            <div className="mt-3 flex flex-wrap gap-3 text-xs">
-              <span>
-                <span className="font-medium">{query.data.summary.events}</span>
-                <span className="text-muted-foreground"> events</span>
-              </span>
-              <span>
-                <span className="font-medium">{query.data.summary.jobs}</span>
-                <span className="text-muted-foreground"> jobs</span>
-              </span>
-              <span className="text-primary">
-                {query.data.summary.completed} done
-              </span>
-              <span className="text-primary">
-                {query.data.summary.running} running
-              </span>
-              <span className="text-destructive">
-                {query.data.summary.failed} failed
-              </span>
+            <div className="mt-3">
+              <Card pad="var(--space-3)">
+                <KV
+                  rows={[
+                    ["Events", query.data.summary.events],
+                    ["Jobs", query.data.summary.jobs],
+                    ["Completed", query.data.summary.completed],
+                    ["Running", query.data.summary.running],
+                    ["Failed", query.data.summary.failed > 0
+                      ? <span style={{ color: "hsl(var(--destructive))", fontWeight: 600 }}>{query.data.summary.failed}</span>
+                      : query.data.summary.failed],
+                  ]}
+                />
+              </Card>
             </div>
           )}
         </SheetHeader>
 
-        <div className="mt-6 flex flex-col gap-2">
-          {query.isLoading && (
-            <div data-testid="drawer-loading" className="space-y-2">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          )}
+        <div className="mt-6">
+          <Card pad="var(--space-4)">
+            {query.isLoading && (
+              <div data-testid="drawer-loading" className="space-y-2">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            )}
 
-          {query.error && (
-            <div
-              role="alert"
-              className="p-3 border border-destructive rounded-md text-sm"
-            >
-              <div className="text-destructive font-medium">
-                Failed to load correlation.
-              </div>
-              <div className="text-muted-foreground">
-                {(query.error as Error).message}
-              </div>
-              <button
-                type="button"
-                onClick={() => query.refetch()}
-                className="mt-2 text-primary hover:underline text-xs"
+            {query.error && (
+              <div
+                role="alert"
+                className="p-3 border border-destructive rounded-md text-sm"
               >
-                Retry
-              </button>
-            </div>
-          )}
+                <div className="text-destructive font-medium">
+                  Failed to load correlation.
+                </div>
+                <div className="text-muted-foreground">
+                  {(query.error as Error).message}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => query.refetch()}
+                  className="mt-2 text-primary hover:underline text-xs"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
-          {query.data && query.data.timeline.length === 0 && (
-            <div
-              data-testid="drawer-empty"
-              className="text-center text-sm text-muted-foreground py-8"
-            >
-              No events or jobs found for this correlation.
-            </div>
-          )}
+            {query.data != null &&
+              query.data.summary.events === 0 &&
+              query.data.summary.jobs === 0 && (
+                <div
+                  data-testid="drawer-empty"
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "var(--space-2)",
+                    padding: "var(--space-8) var(--space-4)",
+                    textAlign: "center",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: "var(--fz-body)",
+                      fontWeight: 600,
+                      color: "hsl(var(--foreground))",
+                    }}
+                  >
+                    No data for this correlation
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "var(--fz-small)",
+                      color: "hsl(var(--muted-foreground))",
+                      maxWidth: "300px",
+                    }}
+                  >
+                    Either the correlation hasn't been recorded or this
+                    rootRunId doesn't match any tracked event.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={close}
+                    style={{
+                      marginTop: "var(--space-2)",
+                      fontSize: "var(--fz-small)",
+                      color: "hsl(var(--muted-foreground))",
+                      background: "hsl(var(--muted))",
+                      border: "none",
+                      borderRadius: "var(--radius-pill)",
+                      padding: "4px 12px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Close
+                  </button>
+                </div>
+              )}
 
-          {query.data?.timeline.map((item) => (
-            <TraceRow
-              key={
-                item.kind === "event"
-                  ? `event-${item.event.id}`
-                  : `job-${item.job.id}`
-              }
-              item={item}
-              onOpen={() =>
-                item.kind === "event"
-                  ? goToEvent(item.event.id)
-                  : goToJob(item.job.id)
-              }
-            />
-          ))}
+            {query.data != null && query.data.timeline.length > 0 && (
+              <div className="flex flex-col gap-2">
+                {query.data.timeline.map((item) => (
+                  <TraceRow
+                    key={
+                      item.kind === "event"
+                        ? `event-${item.event.id}`
+                        : `job-${item.job.id}`
+                    }
+                    item={item}
+                    onOpen={() =>
+                      item.kind === "event"
+                        ? goToEvent(item.event.id)
+                        : goToJob(item.job.id)
+                    }
+                  />
+                ))}
+              </div>
+            )}
+          </Card>
         </div>
       </SheetContent>
     </Sheet>

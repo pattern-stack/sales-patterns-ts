@@ -49,6 +49,8 @@ export function EventsPage() {
   const range = resolveRange(rangePreset);
   const q = params.get("q") ?? "";
   const focus = params.get("focus") ?? undefined;
+  // narrow=true when the correlation drawer is open — EventsTable drops Source column
+  const drawerOpen = params.get("corr") !== null;
 
   const query = useEvents({
     poolId: poolId ?? undefined,
@@ -120,6 +122,7 @@ export function EventsPage() {
           error={query.error as Error | null}
           onSelectCorrelation={handleSelectCorrelation}
           onRetry={() => query.refetch()}
+          narrow={drawerOpen}
         />
       </div>
     </DashboardTemplate>
