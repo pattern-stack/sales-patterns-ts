@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, Inbox, Send } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Skeleton } from "@pattern-stack/frontend-patterns";
 import {
-  Skeleton,
-} from "@pattern-stack/frontend-patterns";
-import {
+  CausationHint,
+  Direction,
   EmptyCell,
   ID,
   PoolChip,
   Row,
-  StatusBadge,
   Timestamp,
   T,
   POOL_IDS,
   type PoolId,
-  type StatusVariant,
 } from "../atoms";
 import type { EventView } from "../features/jobs-events/types";
 
@@ -34,34 +32,43 @@ function isPoolId(v: string | null): v is PoolId {
   return v !== null && POOL_IDS_SET.has(v);
 }
 
-/** Map event status strings to a valid StatusVariant. */
-function toStatusVariant(status: string): StatusVariant {
-  if (status === "processed") return "completed";
-  const known: StatusVariant[] = [
-    "pending",
-    "running",
-    "waiting",
-    "completed",
-    "failed",
-    "timed_out",
-    "canceled",
-  ];
-  if ((known as string[]).includes(status)) return status as StatusVariant;
-  return "pending";
+/**
+ * EventView fields not yet on the wire (rendered defensively):
+ *   - causedBy: { id: string } — upstream event in the same correlation
+ *     that emitted this one. Used for the inline `← from ?<short-id>` hint.
+ *   - downstreamJobsCount: number — bridge-dispatched job count.
+ *     Used for `↑ emitted N jobs` / `↓ inbound N jobs`.
+ *
+ * Follow-up: surface both on EventViewSchema + the backend EventView DTO.
+ */
+type EventViewMaybeWired = EventView & {
+  causedBy?: { id: string } | null;
+  downstreamJobsCount?: number | null;
+};
+
+/** `?rollup=on` query flag — keeps the speculative chevron opt-in. */
+function isRollupEnabled(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return new URLSearchParams(window.location.search).get("rollup") === "on";
+  } catch {
+    return false;
+  }
 }
 
 interface RenderRowArgs {
-  item: EventView;
+  item: EventViewMaybeWired;
   focused: boolean;
   grid: string;
-  narrow: boolean;
   onClick: () => void;
   chevron: { open: boolean; count: number; onToggle: () => void } | null;
+  rollupOn: boolean;
   indent?: boolean;
 }
 
 function renderRow(args: RenderRowArgs) {
-  const { item, focused, grid, narrow, onClick, chevron, indent } = args;
+  const { item, focused, grid, onClick, chevron, rollupOn, indent } = args;
+  const causedBy = item.causedBy;
   return (
     <Row onClick={onClick} selected={focused} key={item.id}>
       <div
@@ -74,41 +81,44 @@ function renderRow(args: RenderRowArgs) {
           paddingLeft: indent ? "32px" : 0,
         }}
       >
-        {/* When + chevron toggle (chevron only on rows with children) */}
+        {/* When + (optional) chevron toggle */}
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
-          {chevron ? (
-            <button
-              type="button"
-              aria-label={chevron.open ? "Collapse" : "Expand"}
-              aria-expanded={chevron.open}
-              onClick={(e) => {
-                e.stopPropagation();
-                chevron.onToggle();
-              }}
-              style={{
-                background: "transparent",
-                border: "none",
-                padding: 0,
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                color: "hsl(var(--muted-foreground))",
-              }}
-            >
-              {chevron.open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            </button>
-          ) : (
-            <span style={{ width: 14, display: "inline-block" }} />
-          )}
-          <Timestamp value={item.occurredAt} format="both" />
-          {chevron ? (
+          {rollupOn ? (
+            chevron ? (
+              <button
+                type="button"
+                aria-label={chevron.open ? "Collapse" : "Expand"}
+                aria-expanded={chevron.open}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  chevron.onToggle();
+                }}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  color: "hsl(var(--muted-foreground))",
+                }}
+                data-testid="events-rollup-chevron"
+              >
+                {chevron.open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              </button>
+            ) : (
+              <span style={{ width: 14, display: "inline-block" }} />
+            )
+          ) : null}
+          <Timestamp value={item.occurredAt} format="relative" />
+          {rollupOn && chevron ? (
             <span style={{ fontSize: T.fz.tiny, color: "hsl(var(--muted-foreground))" }}>
               +{chevron.count}
             </span>
           ) : null}
         </div>
 
-        {/* Type — 1fr, use min-w-0 to prevent blowout */}
+        {/* Type */}
         <div className="min-w-0">
           <ID value={item.type} copyable={true} />
         </div>
@@ -118,69 +128,36 @@ function renderRow(args: RenderRowArgs) {
           {isPoolId(item.pool) ? <PoolChip pool={item.pool} size="sm" /> : <EmptyCell />}
         </div>
 
-        {/* Scope */}
-        <div className="min-w-0">
+        {/* Scope + inline causation hint */}
+        <div className="min-w-0" style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
           <ID value={`${item.aggregateType}_${item.aggregateId}`} copyable={false} />
+          {causedBy ? <CausationHint upstreamEventId={causedBy.id} /> : null}
         </div>
 
-        {/* Correlation */}
-        <div>
-          {item.rootRunId ? (
-            <ID value={item.rootRunId} truncate={8} copyable={true} />
-          ) : (
-            <EmptyCell />
-          )}
+        {/* Direction (right-aligned) */}
+        <div style={{ textAlign: "right" }}>
+          <DirectionCell event={item} />
         </div>
-
-        {/* Status */}
-        <div>
-          <StatusBadge status={toStatusVariant(item.status)} />
-        </div>
-
-        {/* Source — hidden in narrow mode (drawer open) */}
-        {!narrow && (
-          <div>
-            {item.source ? <SourceCell source={item.source} /> : <EmptyCell />}
-          </div>
-        )}
       </div>
     </Row>
   );
 }
 
-/** Renders the Source cell with a directional Lucide icon. */
-function SourceCell({ source }: { source: string }) {
-  const iconStyle: React.CSSProperties = {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "var(--space-1)",
-    fontFamily: T.font.mono,
-    fontSize: T.fz.tiny,
-    color: "hsl(var(--muted-foreground))",
-  };
-  if (source === "inbound") {
-    return (
-      <span style={iconStyle}>
-        <Inbox size={12} aria-hidden /> inbound
-      </span>
-    );
-  }
-  if (source === "emitted") {
-    return (
-      <span style={iconStyle}>
-        <Send size={12} aria-hidden /> emitted
-      </span>
-    );
-  }
-  return <ID value={source} copyable={false} />;
+/** Wraps the `Direction` atom; renders an empty-cell when direction is null. */
+function DirectionCell({ event }: { event: EventViewMaybeWired }) {
+  const direction = event.direction;
+  if (!direction) return <EmptyCell />;
+  return <Direction direction={direction} jobsCount={event.downstreamJobsCount} />;
 }
 
-/** Full grid: When | Type | Pool | Scope | Correlation | Status | Source */
+/**
+ * Grid columns: When | Type | Pool | Scope | Direction (right-aligned).
+ * Status + Correlation columns dropped per DESIGN-3.
+ */
 const GRID_FULL =
-  "150px minmax(180px, 240px) 110px minmax(160px, 1fr) 110px 110px 100px";
-/** Narrow grid (drawer open): drop Source, shrink Scope, keep Type/Correlation readable */
+  "150px minmax(180px, 240px) 110px minmax(200px, 1fr) 160px";
 const GRID_NARROW =
-  "140px minmax(160px, 220px) 90px minmax(140px, 1fr) 110px 100px";
+  "140px minmax(160px, 220px) 90px minmax(160px, 1fr) 140px";
 
 export function EventsTable({
   items,
@@ -194,6 +171,7 @@ export function EventsTable({
   const grid = narrow ? GRID_NARROW : GRID_FULL;
   const focusedRef = useRef<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const rollupOn = isRollupEnabled();
 
   useEffect(() => {
     if (focusId && focusedRef.current) {
@@ -203,11 +181,13 @@ export function EventsTable({
 
   /**
    * Roll-up: group `*.field_changed` rows under the matching `*.updated`
-   * row sharing `(rootRunId, aggregateId)`. Children are hidden from the
-   * top-level list and rendered indented when the parent is expanded.
-   * Events without a rootRunId never roll up (legacy/external rows).
+   * row sharing `(rootRunId, aggregateId)`. Behind `?rollup=on` flag —
+   * when off, all rows render flat (no parent/child collapse).
    */
   const { childrenByParent, childIds } = useMemo(() => {
+    if (!rollupOn) {
+      return { childrenByParent: new Map<string, EventView[]>(), childIds: new Set<string>() };
+    }
     const updates = new Map<string, string>();
     for (const e of items) {
       if (e.rootRunId && e.type.endsWith(".updated")) {
@@ -228,7 +208,7 @@ export function EventsTable({
       }
     }
     return { childrenByParent, childIds };
-  }, [items]);
+  }, [items, rollupOn]);
 
   if (error) {
     return (
@@ -276,31 +256,27 @@ export function EventsTable({
 
   return (
     <div role="table" aria-label="Events">
-      {/* Column headers */}
+      {/* Header row — sr-only per DESIGN-3 (visible columns are self-describing). */}
       <div
         role="row"
+        className="sr-only"
         style={{
           display: "grid",
           gridTemplateColumns: grid,
-          padding: "4px var(--row-pad-x)",
-          borderLeft: "2px solid transparent",
           gap: "var(--row-pad-x)",
-          borderBottom: "1px solid hsl(var(--border))",
         }}
-        className="text-xs text-muted-foreground font-medium select-none"
       >
         <span>When</span>
         <span>Type</span>
         <span>Pool</span>
         <span>Scope</span>
-        <span>Correlation</span>
-        <span>Status</span>
-        {!narrow && <span>Source</span>}
+        <span>Direction</span>
       </div>
 
       {/* Data rows */}
       <div role="rowgroup">
-        {items.map((item) => {
+        {items.map((rawItem) => {
+          const item = rawItem as EventViewMaybeWired;
           if (childIds.has(item.id)) return null;
           const focused = item.id === focusId;
           const children = childrenByParent.get(item.id);
@@ -316,9 +292,8 @@ export function EventsTable({
                 item,
                 focused,
                 grid,
-                narrow,
-                onClick: () =>
-                  onSelectCorrelation?.(item.rootRunId ?? ""),
+                rollupOn,
+                onClick: () => onSelectCorrelation?.(item.rootRunId ?? ""),
                 chevron: children
                   ? {
                       open: isOpen,
@@ -326,7 +301,11 @@ export function EventsTable({
                       onToggle: () =>
                         setExpanded((prev) => {
                           const next = new Set(prev);
-                          next.has(item.id) ? next.delete(item.id) : next.add(item.id);
+                          if (next.has(item.id)) {
+                            next.delete(item.id);
+                          } else {
+                            next.add(item.id);
+                          }
                           return next;
                         }),
                     }
@@ -335,12 +314,11 @@ export function EventsTable({
               {isOpen && children
                 ? children.map((child) =>
                     renderRow({
-                      item: child,
+                      item: child as EventViewMaybeWired,
                       focused: false,
                       grid,
-                      narrow,
-                      onClick: () =>
-                        onSelectCorrelation?.(child.rootRunId ?? ""),
+                      rollupOn,
+                      onClick: () => onSelectCorrelation?.(child.rootRunId ?? ""),
                       chevron: null,
                       indent: true,
                     }),

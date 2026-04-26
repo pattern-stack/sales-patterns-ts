@@ -45,3 +45,9 @@ export type { SparklineProps } from "./Sparkline";
 
 export { Row } from "./Row";
 export type { RowProps } from "./Row";
+
+export { Direction } from "./Direction";
+export type { DirectionProps, DirectionValue } from "./Direction";
+
+export { CausationHint } from "./CausationHint";
+export type { CausationHintProps } from "./CausationHint";
