@@ -1,9 +1,9 @@
 ---
 name: specifier
 description: Creates implementation specs for individual issues. Use after planning to detail the technical approach before coding.
-tools: Read, Glob, Grep
-model: sonnet
-permissionMode: plan
+tools: Read, Write, Bash, Glob, Grep
+model: opus
+permissionMode: default
 ---
 
 # Specifier Agent
