@@ -1,0 +1,128 @@
+- generic:
+  - generic:
+    - generic:
+      - banner:
+        - generic:
+          - generic:
+            - generic:
+              - heading [level=1]: Frontend Template
+              - generic:
+                - generic:
+                  - generic: Trial Mode
+            - generic:
+              - generic:
+                - generic:
+                  - img
+                - textbox:
+                  - /placeholder: Search models, tests, jobs, and components...
+            - generic:
+              - generic:
+                - generic:
+                  - button:
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic: "?"
+      - complementary:
+        - generic:
+          - button:
+            - img
+        - navigation:
+          - generic:
+            - generic:
+              - button:
+                - generic:
+                  - generic:
+                    - img
+          - generic:
+            - generic:
+              - button:
+                - generic:
+                  - generic:
+                    - img
+          - generic:
+            - generic:
+              - button:
+                - generic:
+                  - generic:
+                    - img
+          - generic:
+            - generic:
+              - button:
+                - generic:
+                  - generic:
+                    - img
+          - generic:
+            - generic:
+              - button:
+                - generic:
+                  - generic:
+                    - img
+        - generic:
+          - generic:
+            - generic: v1.0
+            - generic: AloeVera v1.0
+      - main:
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - heading [level=3]: Events
+                    - paragraph: Domain event outbox — last hour by default
+                - generic:
+                  - status "Live — connected": Live
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - group:
+                    - button [pressed]: Last hour
+                    - button: Last 24h
+                  - generic:
+                    - generic:
+                      - generic:
+                        - searchbox
+                - group:
+                  - button [pressed]: All pools
+                  - button:
+                    - img:
+                      - generic: →
+                      - generic: Events Inbound
+                  - button:
+                    - img:
+                      - generic: ↻
+                      - generic: Events Change
+                  - button:
+                    - img:
+                      - generic: ←
+                      - generic: Events Outbound
+                  - button:
+                    - img:
+                      - generic: ◎
+                      - generic: Interactive
+                  - button:
+                    - img:
+                      - generic: ▤
+                      - generic: Batch
+                  - button:
+                    - img:
+                      - generic: ✦
+                      - generic: Onboarding
+                  - button:
+                    - img:
+                      - generic: $
+                      - generic: Billing
+                  - button:
+                    - img:
+                      - generic: ⟳
+                      - generic: CRM Sync
+  - dialog [ref=e2]:
+    - generic [ref=e3]:
+      - heading "Correlation trace" [level=2] [ref=e4]
+      - generic [ref=e5]: c259e97f-bf7f-43eb-9022-6ca5dd4b0357
+    - button "Close" [active] [ref=e14]:
+      - img [ref=e15]
+      - generic [ref=e18]: Close

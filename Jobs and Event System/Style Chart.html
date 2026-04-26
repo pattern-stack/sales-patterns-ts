@@ -1,0 +1,401 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Style Chart — Jobs & Events</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=JetBrains+Mono:wght@400;500;600&family=Caveat:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    html, body { margin: 0; background: #f4f6fb; color: #2a2a3d; font-family: 'Inter', system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    .page { max-width: 1120px; margin: 0 auto; padding: 56px 40px 80px; }
+    h1 { font-family: 'Newsreader', Georgia, serif; font-weight: 500; font-size: 56px; line-height: 1.05; margin: 0 0 10px; letter-spacing: -0.5px; font-style: italic; }
+    h2 { font-family: 'Newsreader', Georgia, serif; font-weight: 500; font-size: 30px; margin: 56px 0 4px; font-style: italic; letter-spacing: -0.2px; }
+    .sub { color: #5a5c75; font-size: 14px; margin-bottom: 24px; max-width: 64ch; }
+    .lede { color: #5a5c75; font-size: 15px; max-width: 70ch; line-height: 1.55; margin-bottom: 12px; }
+    .hand { font-family: 'Caveat', cursive; color: #5864d6; font-size: 20px; transform: rotate(-2deg); display: inline-block; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: #5a5c75; }
+    .tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.6px; text-transform: uppercase; color: #8b8ea5; }
+    .card { background: #fbfcff; border: 1px solid #d9dff0; border-radius: 12px; padding: 20px; box-shadow: 0 1px 0 rgba(42,42,61,0.04), 0 2px 4px rgba(42,42,61,0.05); }
+    .grid { display: grid; gap: 16px; }
+    .cols-2 { grid-template-columns: 1fr 1fr; }
+    .cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+    /* Swatch */
+    .sw { border-radius: 10px; height: 68px; border: 1px solid rgba(42,42,61,0.10); box-shadow: inset 0 -1px 0 rgba(42,42,61,0.08), inset 0 1px 0 rgba(255,255,255,0.6); }
+    .sw-lbl { margin-top: 8px; }
+    .sw-lbl .n { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; color: #2a2a3d; }
+    .sw-lbl .h { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8b8ea5; margin-top: 1px; }
+
+    /* Chips */
+    .chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 10px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; box-shadow: inset 0 -1px 0 rgba(42,42,61,0.08), inset 0 1px 0 rgba(255,255,255,0.6); }
+
+    /* Do/Don't */
+    .row { display: flex; gap: 16px; align-items: flex-start; }
+    .col { flex: 1; }
+    .do, .dont { padding: 14px 16px; border-radius: 10px; font-size: 13px; }
+    .do { background: #d7ddfa; color: #2a2a5a; border: 1px solid #5864d640; }
+    .dont { background: #f0c0d0; color: #6e1142; border: 1px solid #a8326a40; text-decoration: line-through; text-decoration-color: #a8326a66; }
+    .note { font-family: 'Caveat', cursive; color: #5864d6; font-size: 18px; display: inline-block; transform: rotate(-1.5deg); margin-top: 2px; }
+
+    /* Type spec rows */
+    .type-row { display: grid; grid-template-columns: 180px 1fr; gap: 24px; padding: 16px 0; border-bottom: 1px dashed #c4cce5; align-items: baseline; }
+    .type-row:last-child { border-bottom: none; }
+    .type-meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #5a5c75; }
+    .type-meta .m { color: #8b8ea5; display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <span class="hand">pattern-stack design system</span>
+    <h1>Chalky Primary</h1>
+    <p class="lede">Cool paper surfaces, pastel fills in blueberry / pink / lavender, with a warm butter-yellow as the only heat in the palette — used for <em style="font-family:'Newsreader',serif;">waiting</em> states and rare highlights. Deep slate ink. No true black. No browns, oranges, or greens.</p>
+
+    <!-- ────────────── PRINCIPLES ────────────── -->
+    <h2>Principles</h2>
+    <p class="sub">What keeps this from sliding back into "formal dashboard."</p>
+
+    <div class="grid cols-3">
+      <div class="card">
+        <div class="tag">01 — ink</div>
+        <div style="font-family:'Newsreader',serif;font-style:italic;font-size:22px;margin:6px 0 6px;">Slate, never black.</div>
+        <div style="font-size:13px;color:#5a5c75;line-height:1.5;">Body text is <code style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#2a2a3d;">#2a2a3d</code>. Pure black on cool paper reads as "serious business software."</div>
+      </div>
+      <div class="card">
+        <div class="tag">02 — fills</div>
+        <div style="font-family:'Newsreader',serif;font-style:italic;font-size:22px;margin:6px 0 6px;">Pastel wash, dark label.</div>
+        <div style="font-size:13px;color:#5a5c75;line-height:1.5;">Active states, primary buttons, status: muted pastel fill with dark-family text. Same pattern as the pool chips — don't break it.</div>
+      </div>
+      <div class="card">
+        <div class="tag">03 — radii</div>
+        <div style="font-family:'Newsreader',serif;font-style:italic;font-size:22px;margin:6px 0 6px;">Pill or generous.</div>
+        <div style="font-size:13px;color:#5a5c75;line-height:1.5;">Chips &amp; badges are pills. Cards are 12px. Buttons 6px. Avoid 2–3px corners — they read as "enterprise."</div>
+      </div>
+      <div class="card">
+        <div class="tag">04 — edges</div>
+        <div style="font-family:'Newsreader',serif;font-style:italic;font-size:22px;margin:6px 0 6px;">Chalky, not crisp.</div>
+        <div style="font-size:13px;color:#5a5c75;line-height:1.5;">Every filled surface gets an inset shadow: <code style="font-family:'JetBrains Mono',monospace;font-size:11px;">inset 0 -1px 0 rgba(42,42,61,.08), inset 0 1px 0 rgba(255,255,255,.6)</code>. Soft paper, not flat plastic.</div>
+      </div>
+      <div class="card">
+        <div class="tag">05 — voice</div>
+        <div style="font-family:'Newsreader',serif;font-style:italic;font-size:22px;margin:6px 0 6px;">Hand, Serif, Sans, Mono.</div>
+        <div style="font-size:13px;color:#5a5c75;line-height:1.5;">Caveat for human annotations. Newsreader italic for display. Inter for UI. Mono for IDs &amp; data. Four voices, one per job.</div>
+      </div>
+      <div class="card">
+        <div class="tag">06 — hue</div>
+        <div style="font-family:'Newsreader',serif;font-style:italic;font-size:22px;margin:6px 0 6px;">Cool only.</div>
+        <div style="font-size:13px;color:#5a5c75;line-height:1.5;">Blueberry, lavender, magenta/pink + their washes, plus butter yellow as the single warm exception (strictly for <em style="font-family:'Newsreader',serif;">waiting</em>). No browns, oranges, or greens.</div>
+      </div>
+    </div>
+
+    <!-- ────────────── TYPE ────────────── -->
+    <h2>Typography</h2>
+    <p class="sub">Four families, strict roles. Never mix — e.g. Newsreader should never caption data; Mono should never display headings.</p>
+
+    <div class="card" style="padding: 4px 24px;">
+      <div class="type-row">
+        <div class="type-meta">Newsreader Italic<span class="m">Display · 28–56px · wt 500</span></div>
+        <div style="font-family:'Newsreader',serif;font-style:italic;font-weight:500;font-size:44px;line-height:1;color:#2a2a3d;letter-spacing:-0.3px;">The jobs are running.</div>
+      </div>
+      <div class="type-row">
+        <div class="type-meta">Newsreader<span class="m">Section · 22–28px · wt 500</span></div>
+        <div style="font-family:'Newsreader',serif;font-weight:500;font-size:24px;line-height:1.1;color:#2a2a3d;">Overview &nbsp; Jobs &nbsp; Events</div>
+      </div>
+      <div class="type-row">
+        <div class="type-meta">Inter<span class="m">UI / body · 13–15px · wt 400–600</span></div>
+        <div style="font-family:'Inter',sans-serif;font-size:14px;line-height:1.55;color:#2a2a3d;">Short, scannable labels, filter copy, menu items. Inter carries the interface — everything readable lives here.</div>
+      </div>
+      <div class="type-row">
+        <div class="type-meta">JetBrains Mono<span class="m">IDs · 10.5–12px · wt 400–500</span></div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.4;color:#2a2a3d;">run_0a21e &nbsp; cor_01HZ7K7B &nbsp; on_customer_updated &nbsp; 4s ago &nbsp; 200ms</div>
+      </div>
+      <div class="type-row">
+        <div class="type-meta">Caveat<span class="m">Hand · 14–22px · wt 500</span></div>
+        <div style="font-family:'Caveat',cursive;font-size:22px;line-height:1;color:#5864d6;transform:rotate(-1deg);display:inline-block;">correlation — this is where the story starts</div>
+      </div>
+    </div>
+
+    <!-- ────────────── COLORS ────────────── -->
+    <h2>Color</h2>
+    <p class="sub">Cool paper surfaces, deep-slate ink, three blue-family accent hues. Every swatch earns its place.</p>
+
+    <div class="tag" style="margin-top:8px;">Surfaces &amp; ink</div>
+    <div class="grid cols-4" style="margin-top:10px;">
+      <div><div class="sw" style="background:#f4f6fb;"></div><div class="sw-lbl"><div class="n">bg</div><div class="h">#f4f6fb — app</div></div></div>
+      <div><div class="sw" style="background:#fbfcff;"></div><div class="sw-lbl"><div class="n">surface</div><div class="h">#fbfcff — cards</div></div></div>
+      <div><div class="sw" style="background:#eaeefa;"></div><div class="sw-lbl"><div class="n">surface2</div><div class="h">#eaeefa — headers</div></div></div>
+      <div><div class="sw" style="background:#e4ebfa;"></div><div class="sw-lbl"><div class="n">surfaceChalk</div><div class="h">#e4ebfa — selected</div></div></div>
+    </div>
+    <div class="grid cols-4" style="margin-top:14px;">
+      <div><div class="sw" style="background:#2a2a3d;"></div><div class="sw-lbl"><div class="n">ink</div><div class="h">#2a2a3d — primary</div></div></div>
+      <div><div class="sw" style="background:#5a5c75;"></div><div class="sw-lbl"><div class="n">ink2</div><div class="h">#5a5c75 — secondary</div></div></div>
+      <div><div class="sw" style="background:#8b8ea5;"></div><div class="sw-lbl"><div class="n">ink3</div><div class="h">#8b8ea5 — meta</div></div></div>
+      <div><div class="sw" style="background:#b8bcce;"></div><div class="sw-lbl"><div class="n">ink4</div><div class="h">#b8bcce — faint</div></div></div>
+    </div>
+
+    <div class="tag" style="margin-top:28px;">Accents — solid (annotations) / wash (fills)</div>
+    <div class="grid cols-4" style="margin-top:10px;">
+      <div><div class="sw" style="background:#5864d6;"></div><div class="sw-lbl"><div class="n">accent · blueberry</div><div class="h">#5864d6 — hand, primary, live</div></div></div>
+      <div><div class="sw" style="background:#8b6bd9;"></div><div class="sw-lbl"><div class="n">accent3 · lavender</div><div class="h">#8b6bd9 — links / secondary</div></div></div>
+      <div><div class="sw" style="background:#d4559a;"></div><div class="sw-lbl"><div class="n">accentMagenta</div><div class="h">#d4559a — alerts / highlights</div></div></div>
+      <div><div class="sw" style="background:#c9a023;"></div><div class="sw-lbl"><div class="n">accentYellow · honey</div><div class="h">#c9a023 — waiting, rare heat</div></div></div>
+    </div>
+    <div class="grid cols-4" style="margin-top:14px;">
+      <div><div class="sw" style="background:#d7ddfa;"></div><div class="sw-lbl"><div class="n">accentBg</div><div class="h">#d7ddfa — nav active, primary</div></div></div>
+      <div><div class="sw" style="background:#e0d6f5;"></div><div class="sw-lbl"><div class="n">accent3Bg</div><div class="h">#e0d6f5 — link wash</div></div></div>
+      <div><div class="sw" style="background:#f5d4e6;"></div><div class="sw-lbl"><div class="n">accent2Bg</div><div class="h">#f5d4e6 — alert wash</div></div></div>
+      <div><div class="sw" style="background:#f5e6a8;"></div><div class="sw-lbl"><div class="n">accentYellowBg</div><div class="h">#f5e6a8 — butter wash, waiting</div></div></div>
+    </div>
+
+    <div class="tag" style="margin-top:28px;">Status — pastel fill, dark ink label</div>
+    <div class="grid cols-4" style="margin-top:10px;">
+      <div><span class="chip" style="background:#e5e7f0;color:#3f4258;border:1px solid #6a6d8340;">pending</span><div class="h mono" style="margin-top:8px;">bg #e5e7f0 · ink #3f4258</div></div>
+      <div><span class="chip" style="background:#cbd4f7;color:#1f2a7a;border:1px solid #3b4fb840;">running</span><div class="h mono" style="margin-top:8px;">bg #cbd4f7 · ink #1f2a7a</div></div>
+      <div><span class="chip" style="background:#f5e6a8;color:#5e4708;border:1px solid #8a6a1440;">waiting</span><div class="h mono" style="margin-top:8px;">bg #f5e6a8 · ink #5e4708</div></div>
+      <div><span class="chip" style="background:#c9d8f7;color:#1e3780;border:1px solid #3a5fb540;">completed</span><div class="h mono" style="margin-top:8px;">bg #c9d8f7 · ink #1e3780</div></div>
+    </div>
+    <div class="grid cols-4" style="margin-top:14px;">
+      <div><span class="chip" style="background:#f0c0d0;color:#6e1142;border:1px solid #a8326a40;">failed</span><div class="h mono" style="margin-top:8px;">bg #f0c0d0 · ink #6e1142</div></div>
+      <div><span class="chip" style="background:#f0c0d0;color:#6e1142;border:1px solid #a8326a40;background-image:repeating-linear-gradient(45deg,transparent 0 4px,#a8326a33 4px 5px);">timed_out</span><div class="h mono" style="margin-top:8px;">hatched on failed</div></div>
+      <div><span class="chip" style="background:#d8dae6;color:#3b3e55;border:1px solid #6d708840;">canceled</span><div class="h mono" style="margin-top:8px;">bg #d8dae6 · ink #3b3e55</div></div>
+      <div></div>
+    </div>
+    <div class="mono" style="margin-top:12px;color:#8b8ea5;">Note: "completed" is intentionally blue-leaning (not green) — a job finishing is "ok", not "success in a marketing sense." Greens would betray the palette.</div>
+
+    <div class="tag" style="margin-top:28px;">Pools — distinct cool pastel hues, reserved pools get 45° hatch</div>
+    <div class="grid cols-4" style="margin-top:10px;">
+      <div><span class="chip" style="background:#c4cff5;color:#2d3d9b;border:1px solid #2d3d9b40;background-image:repeating-linear-gradient(45deg,transparent 0 3px,#2d3d9b22 3px 4px);">🔒 events_inbound</span></div>
+      <div><span class="chip" style="background:#d4c6f2;color:#4a2d9b;border:1px solid #4a2d9b40;background-image:repeating-linear-gradient(45deg,transparent 0 3px,#4a2d9b22 3px 4px);">🔒 events_change</span></div>
+      <div><span class="chip" style="background:#f2c6dc;color:#9b2d6b;border:1px solid #9b2d6b40;background-image:repeating-linear-gradient(45deg,transparent 0 3px,#9b2d6b22 3px 4px);">🔒 events_outbound</span></div>
+      <div><span class="chip" style="background:#bfd8f5;color:#2d6baa;border:1px solid #2d6baa40;">interactive</span></div>
+    </div>
+    <div class="grid cols-4" style="margin-top:14px;">
+      <div><span class="chip" style="background:#dcd2f5;color:#5a3db0;border:1px solid #5a3db040;">batch</span></div>
+      <div><span class="chip" style="background:#f5c6e0;color:#a8357a;border:1px solid #a8357a40;">onboarding</span></div>
+      <div><span class="chip" style="background:#c2cef5;color:#2a3fa8;border:1px solid #2a3fa840;">billing</span></div>
+      <div></div>
+    </div>
+
+    <!-- ────────────── GEOMETRY ────────────── -->
+    <h2>Geometry &amp; Edges</h2>
+    <p class="sub">Every fill gets a chalky inset — that's the single most important move making this feel like paper and not Bootstrap.</p>
+
+    <div class="grid cols-3">
+      <div class="card" style="text-align:center;">
+        <div style="height:48px;width:48px;border-radius:6px;background:#d7ddfa;border:1px solid #5864d666;box-shadow:inset 0 -1px 0 rgba(42,42,61,.08), inset 0 1px 0 rgba(255,255,255,.6);margin:0 auto 12px;"></div>
+        <div style="font-size:13px;font-weight:600;color:#2a2a3d;">radius 6</div>
+        <div class="mono" style="margin-top:2px;">buttons, inputs</div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div style="height:48px;width:64px;border-radius:12px;background:#fbfcff;border:1px solid #d9dff0;box-shadow:0 1px 0 rgba(42,42,61,.04),0 2px 4px rgba(42,42,61,.05);margin:0 auto 12px;"></div>
+        <div style="font-size:13px;font-weight:600;color:#2a2a3d;">radiusLg 12</div>
+        <div class="mono" style="margin-top:2px;">cards, drawers</div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <span style="height:22px;padding:0 10px;border-radius:999px;background:#bfd8f5;color:#2d6baa;border:1px solid #2d6baa40;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;display:inline-flex;align-items:center;box-shadow:inset 0 -1px 0 rgba(42,42,61,.08), inset 0 1px 0 rgba(255,255,255,.6);margin:13px auto;">pill</span>
+        <div style="font-size:13px;font-weight:600;color:#2a2a3d;margin-top:12px;">radius 999</div>
+        <div class="mono" style="margin-top:2px;">chips, badges, nav active</div>
+      </div>
+    </div>
+
+    <!-- ────────────── COMPONENTS ────────────── -->
+    <h2>Components</h2>
+    <p class="sub">The building blocks, current state.</p>
+
+    <div class="grid cols-2">
+      <div class="card">
+        <div class="tag" style="margin-bottom:12px;">Buttons</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button style="height:32px;padding:0 13px;background:#d7ddfa;color:#2a2a3d;border:1px solid #5864d666;border-radius:6px;box-shadow:inset 0 -1px 0 rgba(42,42,61,.08), inset 0 1px 0 rgba(255,255,255,.6);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;">Primary</button>
+          <button style="height:32px;padding:0 13px;background:#fbfcff;color:#2a2a3d;border:1px solid #c4cce5;border-radius:6px;box-shadow:inset 0 -1px 0 rgba(42,42,61,.08), inset 0 1px 0 rgba(255,255,255,.6);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;">Ghost</button>
+          <button style="height:32px;padding:0 13px;background:#f0c0d0;color:#6e1142;border:1px solid #a8326a80;border-radius:6px;box-shadow:inset 0 -1px 0 rgba(42,42,61,.08), inset 0 1px 0 rgba(255,255,255,.6);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;">Danger</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag" style="margin-bottom:12px;">Search / input</div>
+        <div style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;background:#fbfcff;border:1px solid #c4cce5;border-radius:999px;box-shadow:inset 0 -1px 0 rgba(42,42,61,.08), inset 0 1px 0 rgba(255,255,255,.6);width:100%;max-width:340px;">
+          <span style="color:#8b8ea5;">⌕</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#8b8ea5;flex:1;">find by correlation / event / job id…</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#8b8ea5;border:1px solid #c4cce5;padding:1px 6px;border-radius:4px;">↵</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag" style="margin-bottom:12px;">Nav active state</div>
+        <div style="display:flex;flex-direction:column;gap:4px;width:160px;">
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;background:#d7ddfa;border:1px solid #5864d655;box-shadow:inset 0 -1px 0 rgba(42,42,61,.08), inset 0 1px 0 rgba(255,255,255,.6);font-family:'Inter',sans-serif;font-size:13px;font-weight:600;color:#2a2a3d;">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#5864d6;width:16px;text-align:center;">▦</span>Jobs
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;color:#5a5c75;font-family:'Inter',sans-serif;font-size:13px;">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#8b8ea5;width:16px;text-align:center;">◆</span>Events
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag" style="margin-bottom:12px;">Segmented</div>
+        <div style="display:inline-flex;background:#fbfcff;border:1px solid #c4cce5;border-radius:6px;padding:2px;">
+          <button style="appearance:none;border:none;background:#d7ddfa;color:#2a2a3d;font-family:'Inter',sans-serif;font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:5px;cursor:pointer;box-shadow:inset 0 -1px 0 rgba(42,42,61,.08), inset 0 1px 0 rgba(255,255,255,.6);">Timeline + pools</button>
+          <button style="appearance:none;border:none;background:transparent;color:#5a5c75;font-family:'Inter',sans-serif;font-size:11.5px;font-weight:500;padding:5px 11px;border-radius:5px;cursor:pointer;">Stats + chains</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag" style="margin-bottom:12px;">Pool chip · lock = reserved</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="chip" style="background:#c4cff5;color:#2d3d9b;border:1px solid #2d3d9b40;background-image:repeating-linear-gradient(45deg,transparent 0 3px,#2d3d9b22 3px 4px);">🔒 events_inbound</span>
+          <span class="chip" style="background:#bfd8f5;color:#2d6baa;border:1px solid #2d6baa40;">interactive</span>
+          <span class="chip" style="background:#f5c6e0;color:#a8357a;border:1px solid #a8357a40;">onboarding</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tag" style="margin-bottom:12px;">Status badge</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="chip" style="background:#cbd4f7;color:#1f2a7a;border:1px solid #3b4fb840;">running</span>
+          <span class="chip" style="background:#f5e6a8;color:#5e4708;border:1px solid #8a6a1440;">waiting</span>
+          <span class="chip" style="background:#c9d8f7;color:#1e3780;border:1px solid #3a5fb540;">completed</span>
+          <span class="chip" style="background:#f0c0d0;color:#6e1142;border:1px solid #a8326a40;">failed</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ────────────── DO / DON'T ────────────── -->
+    <h2>Course corrections this pass</h2>
+    <p class="sub">The previous version mixed warm fall tones (terracotta, olive, cream) with pastel chips. Pulled everything into the cool primary family.</p>
+
+    <div class="grid" style="gap:14px;">
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="tag" style="margin-bottom:8px;">Before — warm paper</div>
+            <div style="width:100%;height:44px;background:#faf7ef;border:1px solid #e0d8c4;border-radius:8px;"></div>
+          </div>
+          <div class="col">
+            <div class="tag" style="margin-bottom:8px;">After — cool paper</div>
+            <div style="width:100%;height:44px;background:#f4f6fb;border:1px solid #d9dff0;border-radius:8px;"></div>
+          </div>
+        </div>
+        <div class="note">bg: warm cream → cool off-white with a blue undertone</div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="tag" style="margin-bottom:8px;">Before — cocoa ink</div>
+            <div style="font-family:'Inter';font-size:14px;color:#3d3226;">#3d3226 — warm brown, reads as fall palette</div>
+          </div>
+          <div class="col">
+            <div class="tag" style="margin-bottom:8px;">After — slate ink</div>
+            <div style="font-family:'Inter';font-size:14px;color:#2a2a3d;">#2a2a3d — cool slate, reads in the primary family</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="tag" style="margin-bottom:8px;">Before — accents</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <div style="width:34px;height:34px;border-radius:8px;background:#c96442;"></div>
+              <div style="width:34px;height:34px;border-radius:8px;background:#6b8e4e;"></div>
+              <div style="width:34px;height:34px;border-radius:8px;background:#7c6bbf;"></div>
+              <div class="mono" style="margin-left:4px;">terracotta + olive + violet</div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="tag" style="margin-bottom:8px;">After — accents</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <div style="width:34px;height:34px;border-radius:8px;background:#5864d6;"></div>
+              <div style="width:34px;height:34px;border-radius:8px;background:#8b6bd9;"></div>
+              <div style="width:34px;height:34px;border-radius:8px;background:#d4559a;"></div>
+              <div class="mono" style="margin-left:4px;">blueberry + lavender + magenta</div>
+            </div>
+          </div>
+        </div>
+        <div class="note">dropped orange &amp; olive — the olive was "success green" semantically; replaced by blueberry-leaning completed state</div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="tag" style="margin-bottom:8px;">Before — pools</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:#e8c4b9;color:#6b432d;font-family:monospace;font-size:10.5px;border:1px solid #6b432d40;">events_outbound</span>
+              <span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:#b9e8c7;color:#2d6b43;font-family:monospace;font-size:10.5px;border:1px solid #2d6b4340;">interactive</span>
+              <span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:#e8e0b9;color:#6b5e2d;font-family:monospace;font-size:10.5px;border:1px solid #6b5e2d40;">batch</span>
+            </div>
+          </div>
+          <div class="col">
+            <div class="tag" style="margin-bottom:8px;">After — pools</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <span class="chip" style="background:#f2c6dc;color:#9b2d6b;border:1px solid #9b2d6b40;">events_outbound</span>
+              <span class="chip" style="background:#bfd8f5;color:#2d6baa;border:1px solid #2d6baa40;">interactive</span>
+              <span class="chip" style="background:#dcd2f5;color:#5a3db0;border:1px solid #5a3db040;">batch</span>
+            </div>
+          </div>
+        </div>
+        <div class="note">remapped orange → pink, green → sky blue, khaki → lavender. distinct hues, all cool-family.</div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div class="tag" style="margin-bottom:8px;">Before — status</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:#b8d9b8;color:#23401f;font-family:monospace;font-size:10.5px;border:1px solid #355a3540;">completed</span>
+              <span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:#f3d9a4;color:#564014;font-family:monospace;font-size:10.5px;border:1px solid #7a5a1f40;">waiting</span>
+            </div>
+          </div>
+          <div class="col">
+            <div class="tag" style="margin-bottom:8px;">After — status</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <span class="chip" style="background:#c9d8f7;color:#1e3780;border:1px solid #3a5fb540;">completed</span>
+              <span class="chip" style="background:#f5e6a8;color:#5e4708;border:1px solid #8a6a1440;">waiting</span>
+            </div>
+          </div>
+        </div>
+        <div class="note">mint-green "completed" → blueberry. waiting keeps its yellow heritage, but as a softer butter yellow rather than mustard.</div>
+      </div>
+
+    </div>
+
+    <!-- ────────────── DO / DON'T RULES ────────────── -->
+    <h2>Rules</h2>
+    <p class="sub">If you catch yourself doing any of the "don't"s, the design is sliding back toward warm or toward formal.</p>
+
+    <div class="grid cols-2">
+      <div><div class="do">✓ Blueberry / lavender / pink-magenta + washes; butter yellow for <em>waiting</em> only</div></div>
+      <div><div class="dont">✗ Any brown, orange, terracotta, olive, or green</div></div>
+
+      <div><div class="do">✓ Cool off-white (#f4f6fb) paper base</div></div>
+      <div><div class="dont">✗ Warm cream or yellow-tinted whites</div></div>
+
+      <div><div class="do">✓ Deep slate (#2a2a3d) for primary ink</div></div>
+      <div><div class="dont">✗ Pure black, or warm-brown "ink"</div></div>
+
+      <div><div class="do">✓ Pill or 12px radii for all UI surfaces</div></div>
+      <div><div class="dont">✗ 2–4px corners (reads enterprise)</div></div>
+
+      <div><div class="do">✓ Chalky inset shadow on every filled surface</div></div>
+      <div><div class="dont">✗ Flat, uniform fills with no depth</div></div>
+
+      <div><div class="do">✓ "Completed" = blue-leaning. Finishing is "ok," not a green "success"</div></div>
+      <div><div class="dont">✗ Conventional mint/emerald success color</div></div>
+
+      <div><div class="do">✓ Mono for IDs; Newsreader italic for display; Caveat hand only for annotations</div></div>
+      <div><div class="dont">✗ Sans-serif IDs or upright serif headings</div></div>
+    </div>
+
+    <div style="margin-top:56px;text-align:center;">
+      <span class="hand">— pattern-stack, primary by design</span>
+    </div>
+
+  </div>
+</body>
+</html>
