@@ -8,6 +8,7 @@ import {
   Row,
   StatusBadge,
   Timestamp,
+  TriggerRef,
   POOL_IDS,
   type PoolId,
 } from "../atoms";
@@ -19,12 +20,15 @@ function isPoolId(v: string): v is PoolId {
   return POOL_IDS_SET.has(v);
 }
 
-/** Full grid: When · Handler · Status · Pool · Scope · Correlation · Duration · Attempts */
+/** Full grid: Status · When · Handler · Pool · Trigger · Duration · Attempts */
 const GRID_FULL =
-  "150px minmax(180px, 260px) 90px 110px minmax(160px, 1fr) 110px 80px 60px";
+  "90px 150px minmax(180px, 260px) 110px minmax(160px, 1fr) 80px 60px";
 /** Narrow grid (drawer open): drop Attempts */
 const GRID_NARROW =
-  "140px minmax(160px, 220px) 80px 90px minmax(140px, 1fr) 100px 70px";
+  "80px 140px minmax(160px, 220px) 90px minmax(140px, 1fr) 70px";
+
+const HEADER_CLASS =
+  "text-xs uppercase tracking-wider font-mono text-muted-foreground select-none";
 
 export interface JobsTableProps {
   items: JobRunView[];
@@ -99,7 +103,7 @@ export function JobsTable({
 
   return (
     <div role="table" aria-label="Jobs">
-      {/* Column headers */}
+      {/* Column headers — all-caps mono micro */}
       <div
         role="row"
         style={{
@@ -110,14 +114,13 @@ export function JobsTable({
           gap: "var(--row-pad-x)",
           borderBottom: "1px solid hsl(var(--border))",
         }}
-        className="text-xs text-muted-foreground font-medium select-none"
+        className={HEADER_CLASS}
       >
+        <span>Status</span>
         <span>When</span>
         <span>Handler</span>
-        <span>Status</span>
         <span>Pool</span>
-        <span>Scope</span>
-        <span>Correlation</span>
+        <span>Trigger</span>
         <span>Duration</span>
         {!narrow && <span>Attempts</span>}
       </div>
@@ -146,19 +149,20 @@ export function JobsTable({
                     gap: "var(--row-pad-x)",
                   }}
                 >
-                  {/* When */}
+                  {/* Status */}
+                  <div>
+                    <StatusBadge status={item.status} />
+                  </div>
+
+                  {/* When — Timestamp atom (relative-format extension lives in
+                      design-3 EventsTable PR; consume here once it ships). */}
                   <div>
                     <Timestamp value={item.createdAt} format="both" />
                   </div>
 
-                  {/* Handler — 1fr, min-w-0 to prevent blowout */}
+                  {/* Handler — min-w-0 to prevent blowout */}
                   <div className="min-w-0">
                     <ID value={item.jobType} copyable={true} />
-                  </div>
-
-                  {/* Status */}
-                  <div>
-                    <StatusBadge status={item.status} />
                   </div>
 
                   {/* Pool */}
@@ -168,16 +172,12 @@ export function JobsTable({
                       : <EmptyCell />}
                   </div>
 
-                  {/* Scope */}
+                  {/* Trigger */}
                   <div className="min-w-0">
-                    {item.scopeEntityType && item.scopeEntityId
-                      ? <ID value={`${item.scopeEntityType}_${item.scopeEntityId}`} copyable={false} />
-                      : <EmptyCell />}
-                  </div>
-
-                  {/* Correlation — rootRunId is non-nullable on JobRunView */}
-                  <div>
-                    <ID value={item.rootRunId} truncate={8} copyable={true} />
+                    <TriggerRef
+                      source={item.triggerSource}
+                      ref={item.triggerRef}
+                    />
                   </div>
 
                   {/* Duration */}

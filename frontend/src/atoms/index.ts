@@ -45,3 +45,6 @@ export type { SparklineProps } from "./Sparkline";
 
 export { Row } from "./Row";
 export type { RowProps } from "./Row";
+
+export { TriggerRef } from "./TriggerRef";
+export type { TriggerRefProps, TriggerSource } from "./TriggerRef";
