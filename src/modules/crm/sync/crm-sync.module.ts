@@ -30,15 +30,6 @@ import { LoopbackStoreAdapter } from "../loopback/loopback-store.adapter";
 import { CrmSyncFactory } from "../use-cases/crm-sync.factory";
 import { LOOPBACK_FINGERPRINT_STORE } from "../wiring/constants";
 import { createOpportunityContactAssociationSyncPort } from "../wiring/association-sync-port";
-// Legacy hand-authored change-source classes — kept in tree, NOT registered
-// under the orchestrator's symbol tokens. Phase 4 deletes these files.
-import {
-	HubSpotPollAccountChangeSource,
-	HubSpotPollContactChangeSource,
-	SalesforcePollAccountChangeSource,
-	SalesforcePollContactChangeSource,
-	SalesforcePollOpportunityChangeSource,
-} from "./change-sources";
 // Phase 2 — opportunity × hubspot-crm adapter callback.
 import { HubSpotOpportunityPollFetchFactory } from "./change-sources/hubspot-opportunity-poll-fetch";
 // Phase 3 — new adapter callbacks for remaining 5 tuples.
@@ -129,14 +120,10 @@ import {
  *   - Six loopback-store adapters registered (one per tuple).
  *   - Orchestrator symbol tokens (HUBSPOT/SALESFORCE_POLL_*_CHANGE_SOURCE)
  *     rebound to the new config-driven sources for all 6 tuples.
- *   - Legacy hand-authored change-source classes (HubSpotPollAccountChangeSource,
- *     HubSpotPollContactChangeSource, SalesforcePollOpportunityChangeSource,
- *     SalesforcePollAccountChangeSource, SalesforcePollContactChangeSource)
- *     are NOT registered as orchestrator tokens; their class providers stay
- *     in the list but are unbound until Phase 4 deletes the files.
+ *   - All 6 hand-authored change-source classes deleted (Phase 4).
  *
- * The dead `*-sync.sink.ts` providers + `*PollStrategy` providers stay
- * through Phase 4 cleanup (legacy path + live validation still ongoing).
+ * The dead `*-sync.sink.ts` providers + `*PollStrategy` providers remain
+ * (legacy path + live validation still ongoing — separate cleanup).
  */
 @Module({
 	imports: [
@@ -182,16 +169,6 @@ import {
 		{ provide: ACCOUNT_SINK, useExisting: AccountSink },
 		{ provide: CONTACT_SINK, useExisting: ContactSink },
 		{ provide: OPPORTUNITY_SINK, useExisting: OpportunitySink },
-
-		// Legacy hand-authored change-source classes — kept in providers so
-		// they survive module init without DI errors, but NOT bound under the
-		// orchestrator's symbol tokens (which are now all config-driven).
-		// Phase 4 deletes these class registrations + their files.
-		HubSpotPollAccountChangeSource,
-		HubSpotPollContactChangeSource,
-		SalesforcePollAccountChangeSource,
-		SalesforcePollContactChangeSource,
-		SalesforcePollOpportunityChangeSource,
 
 		// ── Phase 2 — opportunity × hubspot-crm (config-driven) ──────
 		// Adapter callback factory + loopback-store adapter token.

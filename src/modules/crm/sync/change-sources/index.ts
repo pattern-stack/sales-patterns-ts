@@ -1,19 +1,29 @@
+export { OpportunitySyncSourceModule } from "./opportunity-sync-source.module";
 export {
-	HubSpotPollChangeSourceBase,
-	type HubSpotPollCursor,
-	type HubSpotPollEntityType,
-	type HubSpotCanonicalFor,
-} from "./hubspot-poll-base.change-source";
-export { HubSpotPollAccountChangeSource } from "./hubspot-poll-account.change-source";
-export { HubSpotPollContactChangeSource } from "./hubspot-poll-contact.change-source";
-export { HubSpotPollOpportunityChangeSource } from "./hubspot-poll-opportunity.change-source";
+  HUBSPOT_OPPORTUNITY_CHANGE_SOURCE,
+  SALESFORCE_OPPORTUNITY_CHANGE_SOURCE,
+  OPPORTUNITY_SYNC_ADAPTER,
+  OPPORTUNITY_SYNC_LOOPBACK_STORE,
+  SALESFORCE_OPPORTUNITY_SYNC_ADAPTER,
+  SALESFORCE_OPPORTUNITY_SYNC_LOOPBACK_STORE,
+} from "./opportunity-sync-source.module";
 
+export { AccountSyncSourceModule } from "./account-sync-source.module";
 export {
-	SalesforcePollChangeSourceBase,
-	type SalesforcePollCursor,
-	type SalesforcePollEntityType,
-	type SalesforceCanonicalFor,
-} from "./salesforce-poll-base.change-source";
-export { SalesforcePollAccountChangeSource } from "./salesforce-poll-account.change-source";
-export { SalesforcePollContactChangeSource } from "./salesforce-poll-contact.change-source";
-export { SalesforcePollOpportunityChangeSource } from "./salesforce-poll-opportunity.change-source";
+  HUBSPOT_ACCOUNT_CHANGE_SOURCE,
+  SALESFORCE_ACCOUNT_CHANGE_SOURCE,
+  HUBSPOT_ACCOUNT_SYNC_ADAPTER,
+  HUBSPOT_ACCOUNT_SYNC_LOOPBACK_STORE,
+  SALESFORCE_ACCOUNT_SYNC_ADAPTER,
+  SALESFORCE_ACCOUNT_SYNC_LOOPBACK_STORE,
+} from "./account-sync-source.module";
+
+export { ContactSyncSourceModule } from "./contact-sync-source.module";
+export {
+  HUBSPOT_CONTACT_CHANGE_SOURCE,
+  SALESFORCE_CONTACT_CHANGE_SOURCE,
+  HUBSPOT_CONTACT_SYNC_ADAPTER,
+  HUBSPOT_CONTACT_SYNC_LOOPBACK_STORE,
+  SALESFORCE_CONTACT_SYNC_ADAPTER,
+  SALESFORCE_CONTACT_SYNC_LOOPBACK_STORE,
+} from "./contact-sync-source.module";
