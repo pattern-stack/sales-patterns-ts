@@ -1,10 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { JobsTable } from "../../organisms/JobsTable";
 import type { JobRunView } from "../../features/jobs-events/types-jobs";
 
 const UUID = "7f8e9d2a-1111-2222-3333-444455556666";
+const PARENT_UUID = "8a8a8a8a-2222-3333-4444-555566667777";
+const EVENT_REF = "evt_01HZ7K9QABCDEF";
 
 const sample = (overrides: Partial<JobRunView> = {}): JobRunView => ({
   id: "11111111-1111-1111-1111-111111111111",
@@ -68,16 +70,13 @@ describe("JobsTable", () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
-  it("correlation chip invokes onSelectCorrelation with rootRunId", async () => {
+  it("clicking a row invokes onSelectCorrelation with rootRunId", async () => {
     const onSelect = vi.fn();
-    render(
-      <JobsTable items={[sample()]} onSelectCorrelation={onSelect} />,
-    );
-    await userEvent.click(
-      screen.getByRole("button", {
-        name: `Open correlation trace for run ${UUID}`,
-      }),
-    );
+    render(<JobsTable items={[sample()]} onSelectCorrelation={onSelect} />);
+    const dataRows = screen
+      .getAllByRole("row")
+      .filter((r) => r.closest("[data-testid='jobs-row']") !== null);
+    await userEvent.click(dataRows[0]);
     expect(onSelect).toHaveBeenCalledWith(UUID);
   });
 
@@ -97,5 +96,91 @@ describe("JobsTable", () => {
       />,
     );
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  describe("column model", () => {
+    it("renders headers in Status · When · Handler · Pool · Trigger · Duration · Attempts order", () => {
+      render(<JobsTable items={[sample()]} />);
+      const headerRow = screen.getAllByRole("row")[0];
+      const headers = within(headerRow)
+        .getAllByText(/^(Status|When|Handler|Pool|Trigger|Duration|Attempts)$/i)
+        .map((el) => el.textContent);
+      expect(headers).toEqual([
+        "Status",
+        "When",
+        "Handler",
+        "Pool",
+        "Trigger",
+        "Duration",
+        "Attempts",
+      ]);
+    });
+
+    it("does not render Scope or Correlation header columns", () => {
+      render(<JobsTable items={[sample()]} />);
+      const headerRow = screen.getAllByRole("row")[0];
+      expect(within(headerRow).queryByText(/^Scope$/i)).toBeNull();
+      expect(within(headerRow).queryByText(/^Correlation$/i)).toBeNull();
+    });
+
+    it("header row uses uppercase mono micro classes", () => {
+      render(<JobsTable items={[sample()]} />);
+      const headerRow = screen.getAllByRole("row")[0];
+      expect(headerRow.className).toMatch(/uppercase/);
+      expect(headerRow.className).toMatch(/font-mono/);
+      expect(headerRow.className).toMatch(/tracking-wider/);
+      expect(headerRow.className).toMatch(/text-xs/);
+    });
+
+    it("drops Attempts header in narrow mode", () => {
+      render(<JobsTable items={[sample()]} narrow />);
+      const headerRow = screen.getAllByRole("row")[0];
+      expect(within(headerRow).queryByText(/^Attempts$/i)).toBeNull();
+      expect(within(headerRow).getByText(/^Trigger$/i)).toBeInTheDocument();
+    });
+  });
+
+  describe("Trigger column", () => {
+    it("renders TriggerRef with source=event", () => {
+      render(
+        <JobsTable
+          items={[sample({ triggerSource: "event", triggerRef: EVENT_REF })]}
+        />,
+      );
+      const row = screen.getByTestId("jobs-row");
+      const cell = within(row).getByTestId("trigger-ref");
+      expect(cell.textContent).toContain("event");
+      expect(cell.textContent).toMatch(/evt_/);
+    });
+
+    it("renders TriggerRef with source=parent", () => {
+      render(
+        <JobsTable
+          items={[sample({ triggerSource: "parent", triggerRef: PARENT_UUID })]}
+        />,
+      );
+      const row = screen.getByTestId("jobs-row");
+      const cell = within(row).getByTestId("trigger-ref");
+      expect(cell.textContent).toContain("parent");
+    });
+
+    it("renders EmptyCell (no trigger-ref) when source=manual", () => {
+      render(
+        <JobsTable items={[sample({ triggerSource: "manual", triggerRef: null })]} />,
+      );
+      const row = screen.getByTestId("jobs-row");
+      expect(within(row).queryByTestId("trigger-ref")).toBeNull();
+      expect(within(row).getAllByText("—").length).toBeGreaterThan(0);
+    });
+
+    it("renders EmptyCell when source=event but ref is missing", () => {
+      render(
+        <JobsTable
+          items={[sample({ triggerSource: "event", triggerRef: null })]}
+        />,
+      );
+      const row = screen.getByTestId("jobs-row");
+      expect(within(row).queryByTestId("trigger-ref")).toBeNull();
+    });
   });
 });
