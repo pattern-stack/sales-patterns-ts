@@ -89,7 +89,7 @@ describe("HubSpotPollContactChangeSource", () => {
 			makeFingerprintStore(),
 		);
 
-		await Array.fromAsync(source.listChanges(makeSub()));
+		await Array.fromAsync(source.listChanges(makeSub(), null));
 
 		const [, entityType] = (adapter.sync as ReturnType<typeof mock>).mock
 			.calls[0] as [unknown, string];
@@ -110,7 +110,7 @@ describe("HubSpotPollContactChangeSource", () => {
 			makeFingerprintStore(),
 		);
 
-		const out = await Array.fromAsync(source.listChanges(makeSub()));
+		const out = await Array.fromAsync(source.listChanges(makeSub(), null));
 		expect(out).toHaveLength(1);
 		expect(out[0]?.externalId).toBe("c-yield");
 		expect(out[0]?.operation).toBe("updated");

@@ -96,8 +96,9 @@ export abstract class HubSpotPollChangeSourceBase<
 
 	async *listChanges(
 		subscription: SyncSubscription,
+		cursor: unknown | null,
 	): AsyncIterable<Change<HubSpotCanonicalFor<TEntity>>> {
-		const stored = (subscription.cursor as HubSpotPollCursor | null) ?? null;
+		const stored = (cursor as HubSpotPollCursor | null) ?? null;
 		const cursorBag: CrmSyncCursor = {};
 		if (stored?.lastModifiedAt) {
 			cursorBag[this.entityType] = stored.lastModifiedAt;

@@ -73,7 +73,7 @@ describe("HubSpotDealPollStrategy", () => {
 		const sub = makeSub("int-42");
 
 		const changes = [];
-		for await (const change of strategy.listChanges(sub)) {
+		for await (const change of strategy.listChanges(sub, null)) {
 			changes.push(change);
 		}
 
@@ -96,12 +96,10 @@ describe("HubSpotDealPollStrategy", () => {
 			adapter as never,
 			makeIntegrationService() as never,
 		);
-		const sub = makeSub("int-1", {
-			lastModifiedDate: "2026-04-17T00:00:00.000Z",
-		});
+		const sub = makeSub("int-1");
 
 		const changes = [];
-		for await (const change of strategy.listChanges(sub)) {
+		for await (const change of strategy.listChanges(sub, { lastModifiedDate: "2026-04-17T00:00:00.000Z" })) {
 			changes.push(change);
 		}
 
@@ -124,10 +122,10 @@ describe("HubSpotDealPollStrategy", () => {
 			makeIntegrationService() as never,
 		);
 		const prior = "2026-04-15T00:00:00.000Z";
-		const sub = makeSub("int-1", { lastModifiedDate: prior });
+		const sub = makeSub("int-1");
 
 		const changes = [];
-		for await (const change of strategy.listChanges(sub)) {
+		for await (const change of strategy.listChanges(sub, { lastModifiedDate: prior })) {
 			changes.push(change);
 		}
 		// No records → no cursor emitted, but adapter was called with prior cursor
@@ -155,7 +153,7 @@ describe("HubSpotDealPollStrategy", () => {
 			adapter as never,
 			makeIntegrationService() as never,
 		);
-		await Array.fromAsync(strategy.listChanges(makeSub("int-99")));
+		await Array.fromAsync(strategy.listChanges(makeSub("int-99"), null));
 
 		expect(adapter.sync).toHaveBeenCalledTimes(1);
 		const [, entityType] = (adapter.sync as ReturnType<typeof mock>).mock
@@ -172,7 +170,7 @@ describe("HubSpotDealPollStrategy", () => {
 			adapter as never,
 			makeIntegrationService() as never,
 		);
-		await Array.fromAsync(strategy.listChanges(makeSub("integration-xyz")));
+		await Array.fromAsync(strategy.listChanges(makeSub("integration-xyz"), null));
 
 		expect(auth.resolve).toHaveBeenCalledWith("integration-xyz");
 	});
@@ -190,7 +188,7 @@ describe("HubSpotCompanyPollStrategy", () => {
 			adapter as never,
 			makeIntegrationService() as never,
 		);
-		await Array.fromAsync(strategy.listChanges(makeSub("int-1")));
+		await Array.fromAsync(strategy.listChanges(makeSub("int-1"), null));
 
 		const [, entityType] = (adapter.sync as ReturnType<typeof mock>).mock
 			.calls[0] as [unknown, string, unknown];
@@ -219,7 +217,7 @@ describe("HubSpotContactPollStrategy", () => {
 			adapter as never,
 			makeIntegrationService() as never,
 		);
-		await Array.fromAsync(strategy.listChanges(makeSub("int-1")));
+		await Array.fromAsync(strategy.listChanges(makeSub("int-1"), null));
 
 		const [, entityType] = (adapter.sync as ReturnType<typeof mock>).mock
 			.calls[0] as [unknown, string, unknown];

@@ -86,8 +86,9 @@ export abstract class SalesforcePollChangeSourceBase<
 
   async *listChanges(
     subscription: SyncSubscription,
+    cursor: unknown | null,
   ): AsyncIterable<Change<SalesforceCanonicalFor<TEntity>>> {
-    const stored = (subscription.cursor as SalesforcePollCursor | null) ?? null;
+    const stored = (cursor as SalesforcePollCursor | null) ?? null;
     const cursorBag: CrmSyncCursor = {};
     if (stored?.lastModifiedAt) {
       cursorBag[this.entityType] = stored.lastModifiedAt;

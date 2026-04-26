@@ -120,7 +120,7 @@ export class ExecuteSyncUseCase<T extends Record<string, unknown>> {
 		let terminalError: string | null = null;
 
 		try {
-			for await (const change of source.listChanges(subscription)) {
+			for await (const change of source.listChanges(subscription, cursorBefore)) {
 				counts.found += 1;
 				latestCursor = change.cursor ?? latestCursor;
 

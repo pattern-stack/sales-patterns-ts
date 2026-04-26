@@ -125,7 +125,7 @@ describe("HubSpotPollOpportunityChangeSource", () => {
 		);
 
 		const out = [];
-		for await (const c of source.listChanges(makeSubscription())) {
+		for await (const c of source.listChanges(makeSubscription(), null)) {
 			out.push(c);
 		}
 
@@ -161,7 +161,7 @@ describe("HubSpotPollOpportunityChangeSource", () => {
 		);
 
 		const out = [];
-		for await (const c of source.listChanges(makeSubscription())) {
+		for await (const c of source.listChanges(makeSubscription(), null)) {
 			out.push(c);
 		}
 
@@ -184,10 +184,8 @@ describe("HubSpotPollOpportunityChangeSource", () => {
 			fp.port,
 		);
 
-		const sub = makeSubscription({
-			lastModifiedAt: "2026-04-15T00:00:00.000Z",
-		});
-		await Array.fromAsync(source.listChanges(sub));
+		const cursor = { lastModifiedAt: "2026-04-15T00:00:00.000Z" };
+		await Array.fromAsync(source.listChanges(makeSubscription(), cursor));
 
 		expect(adapter.sync).toHaveBeenCalledTimes(1);
 		const [, entityType, cursorBag] = (adapter.sync as ReturnType<typeof mock>)
@@ -218,7 +216,7 @@ describe("HubSpotPollOpportunityChangeSource", () => {
 		);
 
 		const out = [];
-		for await (const c of source.listChanges(makeSubscription())) {
+		for await (const c of source.listChanges(makeSubscription(), null)) {
 			out.push(c);
 		}
 
@@ -246,7 +244,7 @@ describe("HubSpotPollOpportunityChangeSource", () => {
 		);
 
 		const out = [];
-		for await (const c of source.listChanges(makeSubscription())) {
+		for await (const c of source.listChanges(makeSubscription(), null)) {
 			out.push(c);
 		}
 
@@ -267,7 +265,7 @@ describe("HubSpotPollOpportunityChangeSource", () => {
 		);
 
 		const out = [];
-		for await (const c of source.listChanges(makeSubscription())) {
+		for await (const c of source.listChanges(makeSubscription(), null)) {
 			out.push(c);
 		}
 
@@ -300,7 +298,7 @@ describe("HubSpotPollOpportunityChangeSource", () => {
 		);
 
 		await expect(
-			Array.fromAsync(source.listChanges(makeSubscription(null, "missing"))),
+			Array.fromAsync(source.listChanges(makeSubscription(null, "missing"), null)),
 		).rejects.toThrow(/integration missing not found/);
 	});
 
@@ -315,7 +313,7 @@ describe("HubSpotPollOpportunityChangeSource", () => {
 			fp.port,
 		);
 
-		await Array.fromAsync(source.listChanges(makeSubscription()));
+		await Array.fromAsync(source.listChanges(makeSubscription(), null));
 
 		const call = (adapter.sync as ReturnType<typeof mock>).mock.calls[0] as [
 			unknown,

@@ -98,7 +98,7 @@ describe("HubSpotPollAccountChangeSource", () => {
 			fp.port,
 		);
 
-		await Array.fromAsync(source.listChanges(makeSub()));
+		await Array.fromAsync(source.listChanges(makeSub(), null));
 
 		const [, entityType] = (adapter.sync as ReturnType<typeof mock>).mock
 			.calls[0] as [unknown, string];
@@ -127,7 +127,7 @@ describe("HubSpotPollAccountChangeSource", () => {
 			fp.port,
 		);
 
-		const out = await Array.fromAsync(source.listChanges(makeSub()));
+		const out = await Array.fromAsync(source.listChanges(makeSub(), null));
 		expect(out).toHaveLength(0); // skipped (loopback)
 		expect(fp.store.size).toBe(0); // fingerprint cleared
 	});

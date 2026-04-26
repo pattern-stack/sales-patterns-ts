@@ -48,5 +48,16 @@ export interface IChangeSource<T> {
 	/** Human label for run logs — e.g. 'salesforce-poll-opportunity'. */
 	readonly label: string;
 
-	listChanges(subscription: SyncSubscription): AsyncIterable<Change<T>>;
+	/**
+	 * Async-iterate upstream changes, newest cursor last. The orchestrator
+	 * passes the current persisted cursor by-value as the second argument and
+	 * persists `change.cursor` as it advances.
+	 *
+	 * `cursor` is opaque at this seam — each strategy types it internally.
+	 * `null` means "first run, no cursor yet." (#226-2 / cursor-at-seam)
+	 */
+	listChanges(
+		subscription: SyncSubscription,
+		cursor: unknown | null,
+	): AsyncIterable<Change<T>>;
 }
