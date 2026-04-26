@@ -4,7 +4,7 @@ import { T } from "./tokens";
 
 export interface IDProps {
   value: string;
-  truncate?: number;  // default 8
+  truncate?: number;  // when provided, char-clips; when omitted, CSS ellipsis
   copyable?: boolean; // default true
   muted?: boolean;
   className?: string;
@@ -22,14 +22,14 @@ function truncateId(value: string, truncate: number): string {
 
 export function ID({
   value,
-  truncate = 8,
+  truncate,
   copyable = true,
   muted = false,
   className,
 }: IDProps) {
   const [copied, setCopied] = useState(false);
 
-  const display = value.length > truncate ? truncateId(value, truncate) : value;
+  const display = truncate !== undefined && value.length > truncate ? truncateId(value, truncate) : value;
 
   function handleCopy() {
     if (!copyable) return;
@@ -38,6 +38,34 @@ export function ID({
       setTimeout(() => setCopied(false), 1500);
     });
   }
+
+  const baseStyle: React.CSSProperties = {
+    fontFamily: T.font.mono,
+    fontSize: T.fz.tiny,
+    color: muted
+      ? "hsl(var(--muted-foreground))"
+      : "hsl(var(--foreground))",
+    cursor: copyable ? "pointer" : "default",
+    border: "none",
+    borderBottom: copyable
+      ? copied
+        ? "1px dotted hsl(var(--primary))"
+        : "1px dotted hsl(var(--muted-foreground))"
+      : "none",
+    userSelect: "all",
+    textDecoration: "none",
+    background: "transparent",
+    padding: 0,
+  };
+
+  const ellipsisStyle = truncate === undefined ? {
+    whiteSpace: "nowrap" as const,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    display: "inline-block",
+    maxWidth: "100%",
+    verticalAlign: "bottom" as const,
+  } : {};
 
   return (
     <code
@@ -57,22 +85,8 @@ export function ID({
       }
       className={cn(className)}
       style={{
-        fontFamily: T.font.mono,
-        fontSize: T.fz.tiny,
-        color: muted
-          ? "hsl(var(--muted-foreground))"
-          : "hsl(var(--foreground))",
-        cursor: copyable ? "pointer" : "default",
-        border: "none",
-        borderBottom: copyable
-          ? copied
-            ? "1px dotted hsl(var(--primary))"
-            : "1px dotted hsl(var(--muted-foreground))"
-          : "none",
-        userSelect: "all",
-        textDecoration: "none",
-        background: "transparent",
-        padding: 0,
+        ...baseStyle,
+        ...ellipsisStyle,
       }}
     >
       {copied ? "copied!" : display}

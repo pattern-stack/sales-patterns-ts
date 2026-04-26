@@ -62,8 +62,8 @@ export function Timestamp({
   const relative = formatRelative(date, now);
 
   const display =
-    format === "absolute" ? absolute : format === "both" ? relative : relative;
-  const title = format === "both" ? absolute : undefined;
+    format === "relative" ? relative : absolute;
+  const title = format === "both" ? relative : undefined;
 
   return (
     <time

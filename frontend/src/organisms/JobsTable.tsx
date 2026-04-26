@@ -19,10 +19,12 @@ function isPoolId(v: string): v is PoolId {
   return POOL_IDS_SET.has(v);
 }
 
-/** Full grid: When · Status · Pool · Handler · Scope · Correlation · Duration · Attempts */
-const GRID_FULL = "120px 90px 110px 1fr 130px 140px 70px 50px";
+/** Full grid: When · Handler · Status · Pool · Scope · Correlation · Duration · Attempts */
+const GRID_FULL =
+  "150px minmax(180px, 260px) 90px 110px minmax(160px, 1fr) 110px 80px 60px";
 /** Narrow grid (drawer open): drop Attempts */
-const GRID_NARROW = "110px 80px 90px 1fr 110px 130px 60px";
+const GRID_NARROW =
+  "140px minmax(160px, 220px) 80px 90px minmax(140px, 1fr) 100px 70px";
 
 export interface JobsTableProps {
   items: JobRunView[];
@@ -104,14 +106,16 @@ export function JobsTable({
           display: "grid",
           gridTemplateColumns: grid,
           padding: "4px var(--row-pad-x)",
+          borderLeft: "2px solid transparent",
+          gap: "var(--row-pad-x)",
           borderBottom: "1px solid hsl(var(--border))",
         }}
         className="text-xs text-muted-foreground font-medium select-none"
       >
         <span>When</span>
+        <span>Handler</span>
         <span>Status</span>
         <span>Pool</span>
-        <span>Handler</span>
         <span>Scope</span>
         <span>Correlation</span>
         <span>Duration</span>
@@ -147,6 +151,11 @@ export function JobsTable({
                     <Timestamp value={item.createdAt} format="both" />
                   </div>
 
+                  {/* Handler — 1fr, min-w-0 to prevent blowout */}
+                  <div className="min-w-0">
+                    <ID value={item.jobType} copyable={true} />
+                  </div>
+
                   {/* Status */}
                   <div>
                     <StatusBadge status={item.status} />
@@ -159,13 +168,8 @@ export function JobsTable({
                       : <EmptyCell />}
                   </div>
 
-                  {/* Handler — 1fr, min-w-0 to prevent blowout */}
-                  <div className="min-w-0">
-                    <ID value={item.jobType} copyable={true} />
-                  </div>
-
                   {/* Scope */}
-                  <div>
+                  <div className="min-w-0">
                     {item.scopeEntityType && item.scopeEntityId
                       ? <ID value={`${item.scopeEntityType}_${item.scopeEntityId}`} copyable={false} />
                       : <EmptyCell />}

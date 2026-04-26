@@ -36,6 +36,7 @@ import {
   type SpawnChildOptions,
   type StepOptions,
 } from './job-handler.base';
+import { jobContextAls } from './job-context.als';
 
 /**
  * Options accepted by `JobWorker`. JOB-5 threads these through module
@@ -447,8 +448,18 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
 
     const attemptsBefore = claimed.attempts ?? 0;
     try {
-      // (d) Run the handler.
-      const output = (await handler.run(ctx)) as Record<string, unknown> | undefined;
+      // (d) Run the handler inside an ALS context so events emitted deep
+      //     in the call stack (entity lifecycle, EAV field_changed) can
+      //     pick up rootRunId / runId / tenantId without each service
+      //     having to thread them through. Event-bus backends read this.
+      const output = (await jobContextAls.run(
+        {
+          rootRunId: claimed.rootRunId,
+          runId: claimed.id,
+          tenantId: claimed.tenantId ?? null,
+        },
+        () => handler.run(ctx),
+      )) as Record<string, unknown> | undefined;
       // (e) Success.
       await this.db
         .update(jobRuns)
