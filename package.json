@@ -15,7 +15,7 @@
     "@nestjs/platform-express": "^10.4.0",
     "@nestjs/schedule": "^6.1.3",
     "@nestjs/swagger": "^11.3.0",
-    "@pattern-stack/codegen": "file:/Users/dug/Projects/codegen-patterns",
+    "@pattern-stack/codegen": "0.4.6",
     "drizzle-orm": "^0.45.2",
     "ioredis": "^5.10.1",
     "pg": "^8.13.0",
@@ -30,6 +30,7 @@
     "@types/node": "^22.0.0",
     "@types/pg": "^8.20.0",
     "drizzle-kit": "^0.31.10",
+    "playwright": "^1.59.1",
     "typescript": "^5.6.0"
   }
 }

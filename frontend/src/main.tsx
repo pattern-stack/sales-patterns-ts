@@ -1,6 +1,7 @@
 import { createReactApp } from "@pattern-stack/frontend-patterns";
 import "@pattern-stack/frontend-patterns/styles";
 import "./app/theme-chalky-primary.css";
+import "./app/theme-chalkboard.css";
 import { navigation } from "./app/navigation";
 import { routes } from "./app/routes";
 
@@ -12,6 +13,10 @@ import { routes } from "./app/routes";
  * upstream issue to either honor `enableAuth: false` without the useAuth
  * call, or make `NoAuthProvider` the default when auth isn't configured.
  */
+// TODO(upstream-frontend-patterns): AppHeader's "Frontend Template / Trial Mode" badge
+// and "Search models, tests, jobs, components..." global search are hardcoded with no
+// consumer-overridable props. Fix requires upstream @pattern-stack/frontend-patterns change.
+// Tracked in Pass D audit — pattern-stack/sales-patterns-ts#47.
 const app = createReactApp({
   title: "Dealbrain — Jobs & Events",
   description: "Observability viewer for jobs, events, and correlations",

@@ -1,16 +1,7 @@
-import { cn } from "@pattern-stack/frontend-patterns";
-import { Duration, PoolChip, Timestamp, type PoolId } from "../atoms";
+import { Duration, ID, PoolChip, Row, StatusBadge, Timestamp, POOL_IDS, type PoolId, type StatusVariant } from "../atoms";
 import type { TimelineItem } from "../features/jobs-events/types-jobs";
 
-const POOL_IDS_SET: ReadonlySet<string> = new Set([
-  "events_inbound",
-  "events_change",
-  "events_outbound",
-  "interactive",
-  "batch",
-  "onboarding",
-  "billing",
-]);
+const POOL_IDS_SET = new Set<string>(POOL_IDS);
 
 function isPoolId(v: string | null): v is PoolId {
   return v !== null && POOL_IDS_SET.has(v);
@@ -40,39 +31,34 @@ export function TraceRow({ item, onOpen, indent = 0, className }: TraceRowProps)
   const icon = item.kind === "event" ? "◇" : "▧";
 
   return (
-    <button
-      type="button"
-      onClick={onOpen}
+    <div
       data-testid="trace-row"
       data-kind={item.kind}
       data-item-id={id}
-      className={cn(
-        "w-full text-left flex items-start gap-3 py-2 px-3 rounded-md",
-        "hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring",
-        indent === 1 && "ml-6",
-        className,
-      )}
+      className={indent === 1 ? "ml-6" : undefined}
     >
-      <span className="font-mono text-sm text-muted-foreground pt-0.5">
-        {icon}
-      </span>
-      <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs">{title}</span>
-          {isPoolId(pool) && <PoolChip pool={pool} size="sm" />}
-          {durationMs !== null && <Duration ms={durationMs} />}
-        </div>
-        <div className="text-xs text-muted-foreground mt-0.5 truncate">
-          {subtitle}
-        </div>
-        {error && (
-          <div className="text-xs text-destructive mt-0.5 truncate">
-            {error}
+      <Row onClick={onOpen} className={className}>
+        <span className="font-mono text-sm text-muted-foreground pt-0.5">
+          {icon}
+        </span>
+        <div className="flex-1 min-w-0" style={{ marginLeft: "var(--row-pad-x)" }}>
+          <div className="flex flex-wrap items-center gap-2">
+            <ID value={title} copyable={false} />
+            {isPoolId(pool) && <PoolChip pool={pool} size="sm" />}
+            {durationMs !== null && <Duration ms={durationMs} />}
           </div>
-        )}
-      </div>
-      <Timestamp value={item.at} format="both" />
-    </button>
+          <div className="text-xs text-muted-foreground mt-0.5 truncate">
+            {item.kind === "event"
+              ? <ID value={subtitle} copyable={false} />
+              : <StatusBadge status={subtitle as StatusVariant} />}
+          </div>
+          {error && (
+            <div className="text-xs text-destructive mt-0.5 truncate">{error}</div>
+          )}
+        </div>
+        <Timestamp value={item.at} format="both" />
+      </Row>
+    </div>
   );
 }
 

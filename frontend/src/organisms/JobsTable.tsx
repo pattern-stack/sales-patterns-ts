@@ -1,54 +1,30 @@
 import { useEffect, useRef } from "react";
+import { Skeleton } from "@pattern-stack/frontend-patterns";
 import {
-  Badge,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  cn,
-} from "@pattern-stack/frontend-patterns";
-import {
-  CorrelationId,
   Duration,
-  IdTag,
+  EmptyCell,
+  ID,
   PoolChip,
+  Row,
+  StatusBadge,
   Timestamp,
+  POOL_IDS,
   type PoolId,
 } from "../atoms";
-import type {
-  JobRunStatus,
-  JobRunView,
-} from "../features/jobs-events/types-jobs";
+import type { JobRunView } from "../features/jobs-events/types-jobs";
 
-const POOL_IDS_SET: ReadonlySet<string> = new Set([
-  "events_inbound",
-  "events_change",
-  "events_outbound",
-  "interactive",
-  "batch",
-  "onboarding",
-  "billing",
-]);
+const POOL_IDS_SET = new Set<string>(POOL_IDS);
 
 function isPoolId(v: string): v is PoolId {
   return POOL_IDS_SET.has(v);
 }
 
-const STATUS_VARIANT: Record<
-  JobRunStatus,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  pending: "outline",
-  running: "default",
-  waiting: "secondary",
-  completed: "default",
-  failed: "destructive",
-  timed_out: "destructive",
-  canceled: "outline",
-};
+/** Full grid: When · Handler · Status · Pool · Scope · Correlation · Duration · Attempts */
+const GRID_FULL =
+  "150px minmax(180px, 260px) 90px 110px minmax(160px, 1fr) 110px 80px 60px";
+/** Narrow grid (drawer open): drop Attempts */
+const GRID_NARROW =
+  "140px minmax(160px, 220px) 80px 90px minmax(140px, 1fr) 100px 70px";
 
 export interface JobsTableProps {
   items: JobRunView[];
@@ -57,6 +33,8 @@ export interface JobsTableProps {
   error?: Error | null;
   onSelectCorrelation?: (rootRunId: string) => void;
   onRetry?: () => void;
+  /** Narrow mode — drop Attempts column when correlation drawer is open */
+  narrow?: boolean;
 }
 
 export function JobsTable({
@@ -66,8 +44,10 @@ export function JobsTable({
   error,
   onSelectCorrelation,
   onRetry,
+  narrow = false,
 }: JobsTableProps) {
-  const focusedRef = useRef<HTMLTableRowElement | null>(null);
+  const grid = narrow ? GRID_NARROW : GRID_FULL;
+  const focusedRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (focusId && focusedRef.current) {
@@ -118,83 +98,109 @@ export function JobsTable({
   }
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>When</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Pool</TableHead>
-          <TableHead>Handler</TableHead>
-          <TableHead>Scope</TableHead>
-          <TableHead>Correlation</TableHead>
-          <TableHead>Duration</TableHead>
-          <TableHead>Attempts</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+    <div role="table" aria-label="Jobs">
+      {/* Column headers */}
+      <div
+        role="row"
+        style={{
+          display: "grid",
+          gridTemplateColumns: grid,
+          padding: "4px var(--row-pad-x)",
+          borderLeft: "2px solid transparent",
+          gap: "var(--row-pad-x)",
+          borderBottom: "1px solid hsl(var(--border))",
+        }}
+        className="text-xs text-muted-foreground font-medium select-none"
+      >
+        <span>When</span>
+        <span>Handler</span>
+        <span>Status</span>
+        <span>Pool</span>
+        <span>Scope</span>
+        <span>Correlation</span>
+        <span>Duration</span>
+        {!narrow && <span>Attempts</span>}
+      </div>
+
+      {/* Data rows */}
+      <div role="rowgroup">
         {items.map((item) => {
           const focused = item.id === focusId;
           return (
-            <TableRow
+            <div
               key={item.id}
               ref={focused ? focusedRef : null}
               data-testid="jobs-row"
               data-run-id={item.id}
-              className={cn(
-                focused &&
-                  "bg-primary/5 border-l-4 border-l-primary animate-[pulse_1.5s_ease-in-out_1]",
-              )}
             >
-              <TableCell>
-                <Timestamp value={item.createdAt} format="both" />
-              </TableCell>
-              <TableCell>
-                <Badge variant={STATUS_VARIANT[item.status]}>
-                  {item.status}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                {isPoolId(item.pool) ? (
-                  <PoolChip pool={item.pool} />
-                ) : (
-                  <span className="text-xs text-muted-foreground">
-                    {item.pool}
-                  </span>
-                )}
-              </TableCell>
-              <TableCell className="font-mono text-xs">{item.jobType}</TableCell>
-              <TableCell>
-                {item.scopeEntityType && item.scopeEntityId ? (
-                  <IdTag
-                    id={`${item.scopeEntityType}_${item.scopeEntityId}`}
-                    copyable={false}
-                  />
-                ) : (
-                  <span className="text-xs text-muted-foreground">—</span>
-                )}
-              </TableCell>
-              <TableCell>
-                <CorrelationId
-                  rootRunId={item.rootRunId}
-                  onOpen={onSelectCorrelation}
-                />
-              </TableCell>
-              <TableCell>
-                {item.durationMs !== null ? (
-                  <Duration ms={item.durationMs} />
-                ) : item.status === "running" ? (
-                  <span className="text-xs text-muted-foreground">···</span>
-                ) : (
-                  <span className="text-xs text-muted-foreground">—</span>
-                )}
-              </TableCell>
-              <TableCell className="font-mono text-xs text-muted-foreground">
-                {item.attempts}
-              </TableCell>
-            </TableRow>
+              <Row
+                onClick={() => onSelectCorrelation?.(item.rootRunId)}
+                selected={focused}
+              >
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: grid,
+                    alignItems: "center",
+                    width: "100%",
+                    gap: "var(--row-pad-x)",
+                  }}
+                >
+                  {/* When */}
+                  <div>
+                    <Timestamp value={item.createdAt} format="both" />
+                  </div>
+
+                  {/* Handler — 1fr, min-w-0 to prevent blowout */}
+                  <div className="min-w-0">
+                    <ID value={item.jobType} copyable={true} />
+                  </div>
+
+                  {/* Status */}
+                  <div>
+                    <StatusBadge status={item.status} />
+                  </div>
+
+                  {/* Pool */}
+                  <div>
+                    {isPoolId(item.pool)
+                      ? <PoolChip pool={item.pool} size="sm" />
+                      : <EmptyCell />}
+                  </div>
+
+                  {/* Scope */}
+                  <div className="min-w-0">
+                    {item.scopeEntityType && item.scopeEntityId
+                      ? <ID value={`${item.scopeEntityType}_${item.scopeEntityId}`} copyable={false} />
+                      : <EmptyCell />}
+                  </div>
+
+                  {/* Correlation — rootRunId is non-nullable on JobRunView */}
+                  <div>
+                    <ID value={item.rootRunId} truncate={8} copyable={true} />
+                  </div>
+
+                  {/* Duration */}
+                  <div>
+                    {item.durationMs !== null
+                      ? <Duration ms={item.durationMs} />
+                      : item.status === "running"
+                        ? <span className="font-mono text-xs text-muted-foreground">···</span>
+                        : <EmptyCell />}
+                  </div>
+
+                  {/* Attempts — hidden in narrow mode */}
+                  {!narrow && (
+                    <div className="font-mono text-xs text-muted-foreground">
+                      {item.attempts}
+                    </div>
+                  )}
+                </div>
+              </Row>
+            </div>
           );
         })}
-      </TableBody>
-    </Table>
+      </div>
+    </div>
   );
 }

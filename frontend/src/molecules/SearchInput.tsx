@@ -43,6 +43,7 @@ export function SearchInput({
       onChange={handle}
       placeholder={placeholder}
       aria-label="Search events or paste correlation id"
+      // TODO(phase-2-followup): align font-size with --fz-small token
       className={cn("font-mono text-sm", className)}
     />
   );

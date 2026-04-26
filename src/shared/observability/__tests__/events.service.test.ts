@@ -160,4 +160,41 @@ describeE2E('ObservabilityEventsService (integration)', () => {
     expect(ours.length).toBe(1);
     expect(ours[0]?.direction).toBe('inbound');
   });
+
+  it('derives source from direction when metadata.source is absent', async () => {
+    await insertEvent({ occurredAtMsAgo: 5_000, direction: 'inbound' });
+    await insertEvent({ occurredAtMsAgo: 6_000, direction: 'outbound' });
+    await insertEvent({ occurredAtMsAgo: 7_000, direction: 'change' });
+    await insertEvent({ occurredAtMsAgo: 8_000, direction: null });
+
+    const result = await service.list({ limit: 100 });
+    const ours = result.items.filter((i) => i.aggregateId.startsWith(testPrefix));
+    expect(ours.length).toBe(4);
+
+    const inboundEvent = ours.find((e) => e.direction === 'inbound');
+    expect(inboundEvent?.source).toBe('inbound');
+
+    const outboundEvent = ours.find((e) => e.direction === 'outbound');
+    expect(outboundEvent?.source).toBe('emitted');
+
+    const changeEvent = ours.find((e) => e.direction === 'change');
+    expect(changeEvent?.source).toBe('emitted');
+
+    const nullDirEvent = ours.find((e) => e.direction === null);
+    expect(nullDirEvent?.source).toBe('emitted');
+  });
+
+  it('preserves explicit metadata.source when present', async () => {
+    await insertEvent({
+      occurredAtMsAgo: 5_000,
+      direction: 'outbound',
+      metadata: { source: 'inbound' },
+    });
+
+    const result = await service.list({ limit: 100 });
+    const ours = result.items.filter((i) => i.aggregateId.startsWith(testPrefix));
+    expect(ours.length).toBe(1);
+    expect(ours[0]?.direction).toBe('outbound');
+    expect(ours[0]?.source).toBe('inbound');
+  });
 });
