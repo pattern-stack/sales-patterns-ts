@@ -349,10 +349,26 @@ pool token, gantt lane labels, empty states).
 **Correlation drawer** mounts globally via `?corr=<rootRunId-uuid>` on any
 route. Paste a UUID into the topbar search → drawer opens via URL update.
 
-**Related upstream:** `pattern-stack/codegen-patterns#219` filed but not yet
-merged — introduces `tier: audit` event classification for bridge-inert
-lifecycle events. When it lands, migrate `crm_sync_started / _completed /
-_failed` YAMLs to `tier: audit`.
+**Related upstream:** `pattern-stack/codegen-patterns#219` (design merged)
++ epic `#242` (in-flight implementation, AUDIT-1..5) introduce `tier: audit`
+event classification for bridge-inert lifecycle events.
+
+**Consumer migration plan:** `specs/2026-04-26-audit-tier-consumer-migration.md`.
+Mirrors AUDIT-1..5 locally (M1..M5) so `metadata.tier` shape matches the
+upstream Zod contract byte-for-byte before AUDIT-3 ships. Locked decisions:
+
+- M1 (schema CHECK) and M3 (lifecycle stamping) ship in **one atomic PR** —
+  the CHECK rejects every lifecycle insert without M3.
+- **No band-aid stamps.** Lifecycle events route through `TypedEventBus`
+  (registered in `generated/registry.ts` with `tier: audit`), not via a
+  `metadata.tier` stamp on the raw `buildLifecycleEvent` builders. Cost is
+  a `BaseService` constructor signature change; codegen-emitted services
+  regenerate cleanly.
+- WARN log text in M4 is **copied verbatim** from upstream §AUDIT-4 so
+  cutover diff is text-identical.
+- Cutover when upstream releases AUDIT-2/3: regen `generated/registry.ts`
+  + `generated/bus.ts`, expect shape-identical diff, drop the
+  `HAND-EXTENDED GENERATED FILE` banners.
 
 **Handoff for continuing the refinement loop:**
 `docs/handoff-design-loop-2026-04-24.md` — single entry point for a fresh
