@@ -37,6 +37,12 @@ import { OpportunitySink } from '../sinks/opportunity.sink';
 import { CrmSyncJob } from '../../jobs/crm-sync.job';
 import { CrmSyncFactory } from '../../use-cases/crm-sync.factory';
 import { CrmSyncModule } from '../crm-sync.module';
+import { HubSpotOpportunityPollFetchFactory } from '../change-sources/hubspot-opportunity-poll-fetch';
+import {
+  OPPORTUNITY_SYNC_ADAPTER,
+  OPPORTUNITY_SYNC_LOOPBACK_STORE,
+  OpportunitySyncSourceModule,
+} from '../change-sources/opportunity-sync-source.module';
 
 type ProviderEntry =
   | { provide: unknown; useExisting?: unknown; useFactory?: unknown; useValue?: unknown }
@@ -101,5 +107,36 @@ describe('CrmSyncModule wiring', () => {
     const exports = (Reflect.getMetadata('exports', CrmSyncModule) as unknown[]) ?? [];
     expect(exports).toContain(CrmSyncOrchestrator);
     expect(exports).toContain(CrmSyncFactory);
+  });
+
+  // ── Phase 2 (config-driven change sources) ───────────────────────────
+  it('imports OpportunitySyncSourceModule (Phase 2 config-driven source)', () => {
+    const imports = (Reflect.getMetadata('imports', CrmSyncModule) as unknown[]) ?? [];
+    expect(imports).toContain(OpportunitySyncSourceModule);
+  });
+
+  it('declares HubSpotOpportunityPollFetchFactory as a provider', () => {
+    expect(providers.some((p) => isClassProvider(p, HubSpotOpportunityPollFetchFactory))).toBe(true);
+  });
+
+  it('binds OPPORTUNITY_SYNC_ADAPTER token (the PollFetchCallback)', () => {
+    expect(hasTokenBinding(providers, OPPORTUNITY_SYNC_ADAPTER)).toBe(true);
+  });
+
+  it('binds OPPORTUNITY_SYNC_LOOPBACK_STORE token (the LoopbackStoreAdapter)', () => {
+    expect(hasTokenBinding(providers, OPPORTUNITY_SYNC_LOOPBACK_STORE)).toBe(true);
+  });
+
+  it('wires HUBSPOT_POLL_OPPORTUNITY_CHANGE_SOURCE to the config-driven SYNC_CHANGE_SOURCE', () => {
+    // Phase 2: the orchestrator symbol token aliases the new module's generic token.
+    const binding = providers.find(
+      (p) =>
+        typeof p === 'object' &&
+        p !== null &&
+        (p as { provide?: unknown }).provide === HUBSPOT_POLL_OPPORTUNITY_CHANGE_SOURCE,
+    ) as { provide?: unknown; useExisting?: string } | undefined;
+    expect(binding).toBeDefined();
+    // useExisting is the SYNC_CHANGE_SOURCE string token from the upstream package.
+    expect(binding?.useExisting).toBe('SYNC_CHANGE_SOURCE');
   });
 });

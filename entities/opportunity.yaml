@@ -99,3 +99,50 @@ queries:
   - by: [user_id, canonical_state]
   - by: [user_id, external_id]
     unique: true
+
+# Config-driven change-source detection (#226-7, ADR-033).
+# Pilot: hubspot-crm × opportunity (Phase 2 of feat/59-config-driven-change-sources).
+# The `detection:` block is passed to the codegen-emitted
+# `OpportunitySyncSourceModule`; the factory constructs a `PollChangeSource`
+# with this config inlined at construction time (no runtime Zod parse).
+#
+# Cursor kind `timestamp` matches HubSpot's `hs_lastmodifieddate` (ISO
+# datetime string). `systemModstamp` is SFDC-specific; `timestamp` is the
+# generic watermark kind for any ISO datetime field.
+#
+# Mapping: the entry with `target: external_id` is REQUIRED by
+# `PollChangeSource<T>` — it reads `record['external_id']` to derive
+# `Change.externalId`. The adapter callback adds `external_id` to the
+# yielded record via `{ ...opp, external_id: opp.externalId }`.
+#
+# Filters: none required — HubSpot's search API excludes archived records
+# by default when using the /search endpoint with a date filter. The
+# existing `HubSpotRestClient.searchForSync` does not need an explicit
+# archived=false filter.
+detection:
+  mode: poll
+  poll:
+    cursor:
+      kind: timestamp
+      field: hs_lastmodifieddate
+  mapping:
+    - source: id
+      target: external_id
+    - source: dealname
+      target: name
+    - source: amount
+      target: amount
+      transform: decimal-string
+    - source: closedate
+      target: close_date
+      transform: date-iso
+    - source: dealstage
+      target: stage_name
+    - source: pipeline
+      target: pipeline_external_id
+    - source: hubspot_owner_id
+      target: owner_external_id
+    - source: hs_lastmodifieddate
+      target: last_modified_at
+      transform: datetime-iso
+  filters: []
