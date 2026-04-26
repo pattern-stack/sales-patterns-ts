@@ -18,7 +18,11 @@ function formatRelative(date: Date, now: Date): string {
   const abs = Math.abs(diffMs);
   const suffix = diffMs >= 0 ? "ago" : "from now";
 
-  if (abs < 60_000) return "just now";
+  if (abs < 5_000) return "just now";
+  if (abs < 60_000) {
+    const s = Math.floor(abs / 1_000);
+    return `${s}s ${suffix}`;
+  }
   if (abs < 3_600_000) {
     const m = Math.floor(abs / 60_000);
     return `${m}m ${suffix}`;
@@ -61,9 +65,12 @@ export function Timestamp({
   const absolute = formatAbsolute(date, tz);
   const relative = formatRelative(date, now);
 
-  const display =
-    format === "relative" ? relative : absolute;
-  const title = format === "both" ? relative : undefined;
+  // format="relative" → relative display + absolute on hover (DESIGN-3 default).
+  // format="both"     → absolute display + relative on hover (legacy callers).
+  // format="absolute" → absolute display, no hover.
+  const display = format === "relative" ? relative : absolute;
+  const title =
+    format === "relative" ? absolute : format === "both" ? relative : undefined;
 
   return (
     <time

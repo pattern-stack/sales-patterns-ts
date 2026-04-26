@@ -24,8 +24,8 @@ describe("Timestamp", () => {
     expect(screen.getByText("2m ago")).toBeInTheDocument();
   });
 
-  it("formats as 'just now' when under 60s", () => {
-    render(<Timestamp value="2026-04-23T11:59:30Z" />);
+  it("formats as 'just now' when under 5s", () => {
+    render(<Timestamp value="2026-04-23T11:59:58Z" />);
     expect(screen.getByText("just now")).toBeInTheDocument();
   });
 
@@ -41,8 +41,23 @@ describe("Timestamp", () => {
 
   it("includes title attribute when format=both", () => {
     render(<Timestamp value="2026-04-23T11:55:00Z" format="both" />);
-    const el = screen.getByText("5m ago");
-    expect(el).toHaveAttribute("title");
-    expect(el.getAttribute("title")?.length ?? 0).toBeGreaterThan(0);
+    // format="both" → display absolute, title relative.
+    const time = document.querySelector("time");
+    expect(time).not.toBeNull();
+    expect(time?.getAttribute("title")).toMatch(/ago|now/);
+  });
+
+  it("formats seconds when between 5s and 60s ago (relative)", () => {
+    render(<Timestamp value="2026-04-23T11:59:55Z" format="relative" />);
+    expect(screen.getByText("5s ago")).toBeInTheDocument();
+  });
+
+  it("format=relative includes absolute string in title (DESIGN-3 default)", () => {
+    render(<Timestamp value="2026-04-23T11:55:00Z" format="relative" />);
+    const time = document.querySelector("time");
+    expect(time).not.toBeNull();
+    const title = time?.getAttribute("title") ?? "";
+    expect(title.length).toBeGreaterThan(0);
+    expect(title).not.toMatch(/ago|now/);
   });
 });
