@@ -170,9 +170,9 @@ describe("HubSpotOpportunityPollFetchFactory", () => {
 		await collectChanges(factory.build()(makeContext("int-1")));
 
 		expect(adapter.sync).toHaveBeenCalledTimes(1);
-		const [, entityType, , config] = adapter.sync.mock.calls[0]!;
+		const [, entityType, , config] = adapter.sync.mock.calls[0] as unknown as [unknown, string, unknown, { userId: string }];
 		expect(entityType).toBe("opportunity");
-		expect((config as { userId: string }).userId).toBe("user-xyz");
+		expect(config.userId).toBe("user-xyz");
 	});
 
 	it("throws when integration is not found", async () => {
@@ -202,8 +202,8 @@ describe("HubSpotOpportunityPollFetchFactory", () => {
 		await collectChanges(factory.build()(makeContext("int-1", cursor)));
 
 		expect(adapter.sync).toHaveBeenCalledTimes(1);
-		const [, , cursorBag] = adapter.sync.mock.calls[0]!;
-		expect((cursorBag as Record<string, unknown>).opportunity).toBe(
+		const [, , cursorBag] = adapter.sync.mock.calls[0] as unknown as [unknown, unknown, Record<string, unknown>, unknown];
+		expect(cursorBag.opportunity).toBe(
 			"2026-04-25T10:00:00.000Z",
 		);
 	});
