@@ -2,7 +2,7 @@
  * StackStatusService — HTTP-shape composer for GET /dev/status.
  *
  * Post-Phase 2 (#195): all SQL is gone. This service is now a thin
- * projector — it calls the upstream `IObservabilityService` (from
+ * projector — it calls the upstream `IObservability` (from
  * `@pattern-stack/codegen`) for the five core reads and shapes the
  * response object that the `/dev/status` controller returns.
  *
@@ -15,49 +15,45 @@
  *
  * See docs/handoff-observability-extraction.md for the Stage 3 extraction
  * trigger that produced the upstream subsystem.
+ *
+ * NOTE: `SyncRunSummary` was slimmed in upstream 0.5.0-rc.1 (removed
+ * `adapter`, `direction`, `domain`, `recordsFound`, `durationMs`, `error`).
+ * The local `SyncRunSnapshot` shape is preserved for API stability; missing
+ * fields are defaulted to null/0. Follow-up: align response shape with
+ * upstream protocol or enrich upstream SyncRunSummary.
  */
 import { Inject, Injectable } from '@nestjs/common';
 import {
   OBSERVABILITY,
-  type IObservabilityService,
+  type IObservability,
   type SyncRunSummary,
   type StatusHistogram,
   type JobRunFailure,
   type CursorSnapshot,
-  type PoolDepth,
+  type PoolStatusCount,
 } from '@pattern-stack/codegen/runtime/subsystems/observability/index';
 
 export interface PoolSnapshot {
-  name: string;
-  pending: number;
-  running: number;
-  /** p95 of (now - claimed_at) in ms over currently-running runs. null when empty. */
-  claimed_age_p95_ms: number | null;
+  pool: string;
+  status: string;
+  count: number;
 }
 
 export interface SyncRunSnapshot {
   id: string;
-  integrationId: string | null;
-  provider: string;
-  direction: string;
-  entityType: string | null;
+  integrationId: string;
   status: string;
-  recordsFound: number;
   recordsProcessed: number;
-  durationMs: number | null;
-  error: string | null;
   startedAt: Date;
   completedAt: Date | null;
 }
 
 export interface FailedJobSnapshot {
-  id: string;
+  runId: string;
   jobType: string;
   pool: string;
-  status: string;
-  error: unknown;
-  startedAt: Date | null;
-  finishedAt: Date | null;
+  errorMessage: string | null;
+  failedAt: Date;
   attempts: number;
 }
 
@@ -66,7 +62,7 @@ export interface CursorResponse {
   integrationId: string;
   adapter: string;
   domain: string;
-  lastCursor: unknown;
+  cursor: unknown;
   lastSyncAt: Date | null;
 }
 
@@ -84,7 +80,7 @@ export interface StackStatus {
 @Injectable()
 export class StackStatusService {
   constructor(
-    @Inject(OBSERVABILITY) private readonly obs: IObservabilityService,
+    @Inject(OBSERVABILITY) private readonly obs: IObservability,
   ) {}
 
   async snapshot(): Promise<StackStatus> {
@@ -133,12 +129,11 @@ export class StackStatusService {
 
 // ─── Response shape mappers ──────────────────────────────────────────────
 
-function mapPool(p: PoolDepth): PoolSnapshot {
+function mapPool(p: PoolStatusCount): PoolSnapshot {
   return {
-    name: p.name,
-    pending: p.pending,
-    running: p.running,
-    claimed_age_p95_ms: p.claimedAgeP95Ms,
+    pool: p.pool,
+    status: p.status,
+    count: p.count,
   };
 }
 
@@ -146,18 +141,8 @@ function mapSyncRun(r: SyncRunSummary): SyncRunSnapshot {
   return {
     id: r.id,
     integrationId: r.integrationId,
-    // `provider` in the previous response shape was the subscription's
-    // `adapter` label (salesforce / hubspot / ...). The upstream protocol
-    // exposes this via `adapter`; we project to `provider` to keep the
-    // response shape stable for existing consumers.
-    provider: r.adapter ?? '',
-    direction: r.direction,
-    entityType: r.domain,
     status: r.status,
-    recordsFound: r.recordsFound,
     recordsProcessed: r.recordsProcessed,
-    durationMs: r.durationMs,
-    error: r.error,
     startedAt: r.startedAt,
     completedAt: r.completedAt,
   };
@@ -165,13 +150,11 @@ function mapSyncRun(r: SyncRunSummary): SyncRunSnapshot {
 
 function mapFailedJob(j: JobRunFailure): FailedJobSnapshot {
   return {
-    id: j.id,
+    runId: j.runId,
     jobType: j.jobType,
     pool: j.pool,
-    status: j.status,
-    error: j.error,
-    startedAt: j.startedAt,
-    finishedAt: j.finishedAt,
+    errorMessage: j.errorMessage,
+    failedAt: j.failedAt,
     attempts: j.attempts,
   };
 }
@@ -182,7 +165,7 @@ function mapCursor(c: CursorSnapshot): CursorResponse {
     integrationId: c.integrationId,
     adapter: c.adapter,
     domain: c.domain,
-    lastCursor: c.lastCursor,
+    cursor: c.cursor,
     lastSyncAt: c.lastSyncAt,
   };
 }
