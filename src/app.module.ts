@@ -52,8 +52,13 @@ class OpenApiModule {}
     // `reporters.bridgeMetrics` opts into the 60s bridge_delivery log
     // sampler — relocated from this repo into @pattern-stack/codegen.
     ObservabilityModule.forRoot({
-      backend: 'drizzle',
-      reporters: { bridgeMetrics: true },
+      reporters: {
+        bridgeMetrics: {
+          enabled: true,
+          intervalMs: 60_000,
+          windowHours: 1,
+        },
+      },
     }),
     // Local HTTP glue for /dev/status (dealbrain-specific route + shape).
     DevStatusModule,

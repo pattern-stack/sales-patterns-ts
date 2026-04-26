@@ -99,3 +99,27 @@ queries:
   - by: [user_id, canonical_state]
   - by: [user_id, external_id]
     unique: true
+
+# Config-driven change-source detection (#226-7, ADR-033).
+# Phase 2 pilot: hubspot-crm × opportunity. Phase 3 adds salesforce-crm.
+#
+# Detection configs are inlined as TypeScript constants in the hand-authored
+# sync-source modules (opportunity-sync-source.module.ts, etc.) because the
+# ProviderSyncSchema does not yet accept a nested `detection` block — that
+# extension is tracked in the upstream RFC (codegen-patterns#226-7).
+#
+# Documented here for reference:
+#
+# hubspot-crm detection:
+#   mode: poll, watermark: hs_lastmodifieddate (ISO datetime)
+#   mapping: id→external_id, dealname→name, amount→amount, closedate→close_date,
+#            dealstage→stage_name, pipeline→pipeline_external_id,
+#            hubspot_owner_id→owner_external_id, hs_lastmodifieddate→last_modified_at
+#   filters: []
+#
+# salesforce-crm detection:
+#   mode: poll, watermark: SystemModstamp (ISO datetime)
+#   mapping: Id→external_id, Name→name, Amount→amount, CloseDate→close_date,
+#            StageName→stage_name, AccountId→account_external_id,
+#            OwnerId→owner_external_id, SystemModstamp→last_modified_at
+#   filters: []

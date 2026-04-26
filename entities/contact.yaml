@@ -69,3 +69,24 @@ queries:
   - by: [user_id, email]
   - by: [user_id, external_id]
     unique: true
+
+# Config-driven change-source detection (#226-7, ADR-033).
+# Phase 3 of feat/59-config-driven-change-sources adds both providers.
+#
+# Detection configs are inlined as TypeScript constants in contact-sync-source.module.ts
+# because ProviderSyncSchema does not yet accept a nested `detection` block.
+# Tracked upstream: codegen-patterns#226-7.
+#
+# hubspot-crm detection:
+#   mode: poll, watermark: hs_lastmodifieddate (ISO datetime)
+#   mapping: vid→external_id, firstname→first_name, lastname→last_name,
+#            email→email, associatedcompanyid→account_external_id,
+#            hs_lastmodifieddate→last_modified_at
+#   filters: []
+#
+# salesforce-crm detection:
+#   mode: poll, watermark: SystemModstamp (ISO datetime)
+#   mapping: Id→external_id, FirstName→first_name, LastName→last_name,
+#            Email→email, AccountId→account_external_id,
+#            SystemModstamp→last_modified_at
+#   filters: []

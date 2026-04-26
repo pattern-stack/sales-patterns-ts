@@ -51,8 +51,9 @@ export abstract class CrmPollStrategyBase<
 
 	async *listChanges(
 		subscription: SyncSubscription,
+		cursor: unknown | null,
 	): AsyncIterable<Change<{ externalId: string }>> {
-		const stored = (subscription.cursor as TCursor | null) ?? ({} as TCursor);
+		const stored = (cursor as TCursor | null) ?? ({} as TCursor);
 		const cursorBag: CrmSyncCursor = {};
 		const storedValue = stored[this.cursorKey] as string | undefined;
 		if (storedValue) cursorBag[this.entityType] = storedValue;

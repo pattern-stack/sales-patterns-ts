@@ -26,17 +26,47 @@ import {
 import { CrmModule } from "../crm.module";
 import { CrmSyncJob } from "../jobs/crm-sync.job";
 import { StubLoopbackFingerprintStore } from "../loopback";
+import { LoopbackStoreAdapter } from "../loopback/loopback-store.adapter";
 import { CrmSyncFactory } from "../use-cases/crm-sync.factory";
 import { LOOPBACK_FINGERPRINT_STORE } from "../wiring/constants";
 import { createOpportunityContactAssociationSyncPort } from "../wiring/association-sync-port";
+// Phase 2 — opportunity × hubspot-crm adapter callback.
+import { HubSpotOpportunityPollFetchFactory } from "./change-sources/hubspot-opportunity-poll-fetch";
+// Phase 3 — new adapter callbacks for remaining 5 tuples.
+import { SalesforceOpportunityPollFetchFactory } from "./change-sources/salesforce-opportunity-poll-fetch";
+import { HubSpotAccountPollFetchFactory } from "./change-sources/hubspot-account-poll-fetch";
+import { SalesforceAccountPollFetchFactory } from "./change-sources/salesforce-account-poll-fetch";
+import { HubSpotContactPollFetchFactory } from "./change-sources/hubspot-contact-poll-fetch";
+import { SalesforceContactPollFetchFactory } from "./change-sources/salesforce-contact-poll-fetch";
+// Phase 2 — opportunity sync-source module (extended in Phase 3 to include SFDC).
 import {
-	HubSpotPollAccountChangeSource,
-	HubSpotPollContactChangeSource,
-	HubSpotPollOpportunityChangeSource,
-	SalesforcePollAccountChangeSource,
-	SalesforcePollContactChangeSource,
-	SalesforcePollOpportunityChangeSource,
-} from "./change-sources";
+	OPPORTUNITY_SYNC_ADAPTER,
+	OPPORTUNITY_SYNC_LOOPBACK_STORE,
+	HUBSPOT_OPPORTUNITY_CHANGE_SOURCE,
+	SALESFORCE_OPPORTUNITY_SYNC_ADAPTER,
+	SALESFORCE_OPPORTUNITY_SYNC_LOOPBACK_STORE,
+	SALESFORCE_OPPORTUNITY_CHANGE_SOURCE,
+	OpportunitySyncSourceModule,
+} from "./change-sources/opportunity-sync-source.module";
+// Phase 3 — account + contact sync-source modules.
+import {
+	HUBSPOT_ACCOUNT_SYNC_ADAPTER,
+	HUBSPOT_ACCOUNT_SYNC_LOOPBACK_STORE,
+	HUBSPOT_ACCOUNT_CHANGE_SOURCE,
+	SALESFORCE_ACCOUNT_SYNC_ADAPTER,
+	SALESFORCE_ACCOUNT_SYNC_LOOPBACK_STORE,
+	SALESFORCE_ACCOUNT_CHANGE_SOURCE,
+	AccountSyncSourceModule,
+} from "./change-sources/account-sync-source.module";
+import {
+	HUBSPOT_CONTACT_SYNC_ADAPTER,
+	HUBSPOT_CONTACT_SYNC_LOOPBACK_STORE,
+	HUBSPOT_CONTACT_CHANGE_SOURCE,
+	SALESFORCE_CONTACT_SYNC_ADAPTER,
+	SALESFORCE_CONTACT_SYNC_LOOPBACK_STORE,
+	SALESFORCE_CONTACT_CHANGE_SOURCE,
+	ContactSyncSourceModule,
+} from "./change-sources/contact-sync-source.module";
 import {
 	CrmAssociationPostPass,
 	OPPORTUNITY_CONTACT_ASSOCIATION_SYNC_PORT,
@@ -70,32 +100,30 @@ import {
 } from "./strategies/salesforce-poll.strategy";
 
 /**
- * Phase 1 + 2a sync engine module.
+ * CRM sync engine module — Phase 1 + 2a + Phase 2 + Phase 3 (config-driven).
  *
  * Phase 1 wired the per-canonical strategies/sinks/cursor-store/recorder as
- * first-class providers. Phase 2a (this commit) registers the new orchestration
- * graph that replaces `SyncCrmEntitiesUseCase` for HubSpot:
- *   - `OpportunitySink` / `AccountSink` / `ContactSink` (the new
- *     ISyncSink<Canonical*> impls — bound to the symbol tokens consumed by
- *     CrmSyncOrchestrator).
- *   - `HubSpotPollOpportunity/Account/ContactChangeSource` (the new
- *     IChangeSource<Canonical*> impls — bound to the symbol tokens).
- *   - `CrmAssociationPostPass` / `CrmSubscriptionSeeder` / `CrmSyncOrchestrator`
- *     (`@Injectable` — direct providers).
- *   - `OPPORTUNITY_CONTACT_ASSOCIATION_SYNC_PORT` — the existing wiring
- *     factory (used today by the legacy `SyncCrmEntitiesUseCase`) re-bound
- *     under the new token so the post-pass can `@Inject` it.
- *   - `'ICursorStore'` (string token) — the orchestrator reads cursor state
- *     post-sync to surface in the completed event.
- *   - `ExecuteSyncUseCase` — instantiated via `useFactory` because the class
- *     is generic over T and has no constructor.
+ * first-class providers. Phase 2a registered the orchestration graph replacing
+ * `SyncCrmEntitiesUseCase`. Phase 2 piloted the config-driven path for
+ * opportunity × hubspot-crm. Phase 3 (this commit) rolls out the config-driven
+ * path to all 5 remaining (entity, provider) tuples.
  *
- * The dead `*-sync.sink.ts` providers + the dead Salesforce/HubSpot
- * `*PollStrategy` providers stay registered through Phase 3 cleanup
- * (per spec §Phase 3 — bulk delete after Phase 2b live validation).
+ * Bindings added in Phase 3:
+ *   - `AccountSyncSourceModule` + `ContactSyncSourceModule` imported — each
+ *     exports two `PollChangeSource` instances (one per provider).
+ *   - `OpportunitySyncSourceModule` extended: now exports both
+ *     `HUBSPOT_OPPORTUNITY_CHANGE_SOURCE` and `SALESFORCE_OPPORTUNITY_CHANGE_SOURCE`.
+ *   - Six adapter-callback factories registered (one per tuple):
+ *       HubSpotAccountPollFetchFactory, SalesforceAccountPollFetchFactory,
+ *       HubSpotContactPollFetchFactory, SalesforceContactPollFetchFactory,
+ *       (opportunity hubspot already in Phase 2), SalesforceOpportunityPollFetchFactory.
+ *   - Six loopback-store adapters registered (one per tuple).
+ *   - Orchestrator symbol tokens (HUBSPOT/SALESFORCE_POLL_*_CHANGE_SOURCE)
+ *     rebound to the new config-driven sources for all 6 tuples.
+ *   - All 6 hand-authored change-source classes deleted (Phase 4).
  *
- * Per spec 2026-04-19-sync-engine-protocols.md — Phase 2a hoisted the
- * Protocol/Backend/Factory split to `src/subsystems/sync/`.
+ * The dead `*-sync.sink.ts` providers + `*PollStrategy` providers remain
+ * (legacy path + live validation still ongoing — separate cleanup).
  */
 @Module({
 	imports: [
@@ -111,6 +139,12 @@ import {
 		SyncRunsModule,
 		SyncRunItemsModule,
 		SyncSubscriptionsModule,
+		// Phase 2 — config-driven change sources for opportunity (both providers).
+		// Exports HUBSPOT_OPPORTUNITY_CHANGE_SOURCE + SALESFORCE_OPPORTUNITY_CHANGE_SOURCE.
+		OpportunitySyncSourceModule,
+		// Phase 3 — config-driven change sources for account + contact (both providers).
+		AccountSyncSourceModule,
+		ContactSyncSourceModule,
 	],
 	providers: [
 		// ── Phase 1 (live, untouched) ────────────────────────────────
@@ -129,9 +163,6 @@ import {
 		SyncRunRecorderService,
 
 		// ── Phase 2a — new orchestration providers ───────────────────
-		// Concrete sinks bound under symbol tokens consumed by the
-		// orchestrator. The class itself is also registered (so DI can
-		// resolve the constructor); the symbol-token providers re-export it.
 		AccountSink,
 		ContactSink,
 		OpportunitySink,
@@ -139,60 +170,129 @@ import {
 		{ provide: CONTACT_SINK, useExisting: ContactSink },
 		{ provide: OPPORTUNITY_SINK, useExisting: OpportunitySink },
 
-		// HubSpot poll change sources, bound under symbol tokens.
-		HubSpotPollAccountChangeSource,
-		HubSpotPollContactChangeSource,
-		HubSpotPollOpportunityChangeSource,
+		// ── Phase 2 — opportunity × hubspot-crm (config-driven) ──────
+		// Adapter callback factory + loopback-store adapter token.
+		// HUBSPOT_OPPORTUNITY_CHANGE_SOURCE is exported by OpportunitySyncSourceModule.
+		HubSpotOpportunityPollFetchFactory,
 		{
-			provide: HUBSPOT_POLL_ACCOUNT_CHANGE_SOURCE,
-			useExisting: HubSpotPollAccountChangeSource,
+			provide: OPPORTUNITY_SYNC_ADAPTER,
+			useFactory: (factory: HubSpotOpportunityPollFetchFactory) =>
+				factory.build(),
+			inject: [HubSpotOpportunityPollFetchFactory],
 		},
 		{
-			provide: HUBSPOT_POLL_CONTACT_CHANGE_SOURCE,
-			useExisting: HubSpotPollContactChangeSource,
+			provide: OPPORTUNITY_SYNC_LOOPBACK_STORE,
+			useFactory: (store: StubLoopbackFingerprintStore) =>
+				new LoopbackStoreAdapter(store, "opportunity"),
+			inject: [{ token: LOOPBACK_FINGERPRINT_STORE, optional: false }],
 		},
+		// Bind orchestrator token to the config-driven source.
 		{
 			provide: HUBSPOT_POLL_OPPORTUNITY_CHANGE_SOURCE,
-			useExisting: HubSpotPollOpportunityChangeSource,
+			useExisting: HUBSPOT_OPPORTUNITY_CHANGE_SOURCE,
 		},
 
-		// Salesforce poll change sources, bound under symbol tokens.
-		// Auth resolves via CRM_AUTH_STRATEGY (exported by CrmModule, imported
-		// here via CrmModule). SalesforceCrmAdapter is similarly re-exported.
-		SalesforcePollAccountChangeSource,
-		SalesforcePollContactChangeSource,
-		SalesforcePollOpportunityChangeSource,
+		// ── Phase 3 — opportunity × salesforce-crm (config-driven) ───
+		SalesforceOpportunityPollFetchFactory,
 		{
-			provide: SALESFORCE_POLL_ACCOUNT_CHANGE_SOURCE,
-			useExisting: SalesforcePollAccountChangeSource,
+			provide: SALESFORCE_OPPORTUNITY_SYNC_ADAPTER,
+			useFactory: (factory: SalesforceOpportunityPollFetchFactory) =>
+				factory.build(),
+			inject: [SalesforceOpportunityPollFetchFactory],
 		},
 		{
-			provide: SALESFORCE_POLL_CONTACT_CHANGE_SOURCE,
-			useExisting: SalesforcePollContactChangeSource,
+			provide: SALESFORCE_OPPORTUNITY_SYNC_LOOPBACK_STORE,
+			useFactory: (store: StubLoopbackFingerprintStore) =>
+				new LoopbackStoreAdapter(store, "opportunity"),
+			inject: [{ token: LOOPBACK_FINGERPRINT_STORE, optional: false }],
 		},
 		{
 			provide: SALESFORCE_POLL_OPPORTUNITY_CHANGE_SOURCE,
-			useExisting: SalesforcePollOpportunityChangeSource,
+			useExisting: SALESFORCE_OPPORTUNITY_CHANGE_SOURCE,
 		},
 
-		// ICursorStore — bound to the existing PostgresCursorStore (already
-		// declared above). String token because the orchestrator declares the
-		// dependency as `@Inject('ICursorStore')`.
+		// ── Phase 3 — account × hubspot-crm (config-driven) ─────────
+		HubSpotAccountPollFetchFactory,
+		{
+			provide: HUBSPOT_ACCOUNT_SYNC_ADAPTER,
+			useFactory: (factory: HubSpotAccountPollFetchFactory) =>
+				factory.build(),
+			inject: [HubSpotAccountPollFetchFactory],
+		},
+		{
+			provide: HUBSPOT_ACCOUNT_SYNC_LOOPBACK_STORE,
+			useFactory: (store: StubLoopbackFingerprintStore) =>
+				new LoopbackStoreAdapter(store, "account"),
+			inject: [{ token: LOOPBACK_FINGERPRINT_STORE, optional: false }],
+		},
+		{
+			provide: HUBSPOT_POLL_ACCOUNT_CHANGE_SOURCE,
+			useExisting: HUBSPOT_ACCOUNT_CHANGE_SOURCE,
+		},
+
+		// ── Phase 3 — account × salesforce-crm (config-driven) ───────
+		SalesforceAccountPollFetchFactory,
+		{
+			provide: SALESFORCE_ACCOUNT_SYNC_ADAPTER,
+			useFactory: (factory: SalesforceAccountPollFetchFactory) =>
+				factory.build(),
+			inject: [SalesforceAccountPollFetchFactory],
+		},
+		{
+			provide: SALESFORCE_ACCOUNT_SYNC_LOOPBACK_STORE,
+			useFactory: (store: StubLoopbackFingerprintStore) =>
+				new LoopbackStoreAdapter(store, "account"),
+			inject: [{ token: LOOPBACK_FINGERPRINT_STORE, optional: false }],
+		},
+		{
+			provide: SALESFORCE_POLL_ACCOUNT_CHANGE_SOURCE,
+			useExisting: SALESFORCE_ACCOUNT_CHANGE_SOURCE,
+		},
+
+		// ── Phase 3 — contact × hubspot-crm (config-driven) ──────────
+		HubSpotContactPollFetchFactory,
+		{
+			provide: HUBSPOT_CONTACT_SYNC_ADAPTER,
+			useFactory: (factory: HubSpotContactPollFetchFactory) =>
+				factory.build(),
+			inject: [HubSpotContactPollFetchFactory],
+		},
+		{
+			provide: HUBSPOT_CONTACT_SYNC_LOOPBACK_STORE,
+			useFactory: (store: StubLoopbackFingerprintStore) =>
+				new LoopbackStoreAdapter(store, "contact"),
+			inject: [{ token: LOOPBACK_FINGERPRINT_STORE, optional: false }],
+		},
+		{
+			provide: HUBSPOT_POLL_CONTACT_CHANGE_SOURCE,
+			useExisting: HUBSPOT_CONTACT_CHANGE_SOURCE,
+		},
+
+		// ── Phase 3 — contact × salesforce-crm (config-driven) ───────
+		SalesforceContactPollFetchFactory,
+		{
+			provide: SALESFORCE_CONTACT_SYNC_ADAPTER,
+			useFactory: (factory: SalesforceContactPollFetchFactory) =>
+				factory.build(),
+			inject: [SalesforceContactPollFetchFactory],
+		},
+		{
+			provide: SALESFORCE_CONTACT_SYNC_LOOPBACK_STORE,
+			useFactory: (store: StubLoopbackFingerprintStore) =>
+				new LoopbackStoreAdapter(store, "contact"),
+			inject: [{ token: LOOPBACK_FINGERPRINT_STORE, optional: false }],
+		},
+		{
+			provide: SALESFORCE_POLL_CONTACT_CHANGE_SOURCE,
+			useExisting: SALESFORCE_CONTACT_CHANGE_SOURCE,
+		},
+
+		// ICursorStore — string token the orchestrator @Injects.
 		{ provide: "ICursorStore", useExisting: PostgresCursorStore },
 
-		// LOOPBACK_FINGERPRINT_STORE is provided by CrmModule (re-exported
-		// here via the import). The new HubSpot change-sources @Inject the
-		// token directly.
-
-		// ExecuteSyncUseCase — class is generic over T and has no constructor.
-		// Instantiate once via useFactory; the orchestrator passes typed
-		// strategies/sinks per call so the single instance serves all entity types.
+		// ExecuteSyncUseCase — generic, no constructor; single instance.
 		{ provide: ExecuteSyncUseCase, useFactory: () => new ExecuteSyncUseCase() },
 
-		// Association post-pass needs an OpportunityContactAssociationSyncPort.
-		// The existing factory (already used by legacy SyncCrmEntitiesUseCase)
-		// closes over the OpportunityContact service + repos; rebind the result
-		// under the new token so CrmAssociationPostPass can @Inject it.
 		{
 			provide: OPPORTUNITY_CONTACT_ASSOCIATION_SYNC_PORT,
 			useFactory: (
@@ -219,11 +319,6 @@ import {
 		CrmAssociationPostPass,
 		CrmSyncOrchestrator,
 
-		// ── Per-integration dispatch + job handler ───────────────────
-		// Both moved here from CrmModule so CrmSyncFactory can @Inject
-		// CrmSyncOrchestrator without a module cycle (CrmModule has no
-		// visibility into CrmSyncModule because the relationship is
-		// CrmSyncModule -> imports -> CrmModule).
 		CrmSyncFactory,
 		CrmSyncJob,
 	],

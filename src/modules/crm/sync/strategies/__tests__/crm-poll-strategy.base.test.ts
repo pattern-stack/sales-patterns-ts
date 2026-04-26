@@ -94,7 +94,7 @@ describe("CrmPollStrategyBase", () => {
 			records: [],
 			cursor: {},
 		});
-		await Array.fromAsync(strategy.listChanges(makeSub(null)));
+		await Array.fromAsync(strategy.listChanges(makeSub(null), null));
 
 		expect(runAdapterSync).toHaveBeenCalledTimes(1);
 		const [, bag] = (runAdapterSync as ReturnType<typeof mock>).mock
@@ -122,7 +122,7 @@ describe("CrmPollStrategyBase", () => {
 			records: [],
 			cursor: {},
 		});
-		await Array.fromAsync(strategy.listChanges(makeSub({ fakeTs: stored })));
+		await Array.fromAsync(strategy.listChanges(makeSub(), { fakeTs: stored }));
 
 		const [, bag] = (runAdapterSync as ReturnType<typeof mock>).mock
 			.calls[0] as [string, CrmSyncCursor];
@@ -139,7 +139,7 @@ describe("CrmPollStrategyBase", () => {
 			cursor: { opportunity: "2026-04-19T00:00:00.000Z" },
 		});
 
-		const changes = await Array.fromAsync(strategy.listChanges(makeSub()));
+		const changes = await Array.fromAsync(strategy.listChanges(makeSub(), null));
 
 		expect(changes).toHaveLength(2);
 		for (const change of changes) {
@@ -158,7 +158,7 @@ describe("CrmPollStrategyBase", () => {
 		});
 
 		const changes = await Array.fromAsync(
-			strategy.listChanges(makeSub({ fakeTs: "2026-04-18T00:00:00.000Z" })),
+			strategy.listChanges(makeSub(), { fakeTs: "2026-04-18T00:00:00.000Z" }),
 		);
 
 		expect(changes[0].cursor).toEqual({ fakeTs: newTs });
@@ -173,7 +173,7 @@ describe("CrmPollStrategyBase", () => {
 		});
 
 		const changes = await Array.fromAsync(
-			strategyWithRecord.listChanges(makeSub({ fakeTs: prior })),
+			strategyWithRecord.listChanges(makeSub(), { fakeTs: prior }),
 		);
 
 		// cursor[entityType] is undefined → falls back to stored fakeTs
