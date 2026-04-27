@@ -1,35 +1,36 @@
 import { render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  PROVIDER_REGISTRY,
-  ProviderIcon,
-  type ProviderIconSize,
-} from "../../atoms/ProviderIcon";
+import { describe, expect, it, vi } from "vitest";
+
+// Mock the registry module BEFORE importing ProviderIcon so the atom resolves
+// against our seeded data instead of the real registry.
+vi.mock("../../features/auth/provider-registry", () => ({
+  PROVIDER_REGISTRY: {
+    salesforce: {
+      key: "salesforce",
+      name: "Salesforce",
+      iconUrl: "/icons/salesforce.svg",
+      iconMonochromeUrl: "/icons/salesforce-mono.svg#icon",
+    },
+    hubspot: {
+      key: "hubspot",
+      // Color-only — no monochrome variant.
+      name: "HubSpot",
+      iconUrl: "/icons/hubspot.svg",
+    },
+  },
+}));
+
+import { ProviderIcon, type ProviderIconSize } from "../../atoms/ProviderIcon";
 
 const SEEDED = {
   salesforce: {
-    name: "Salesforce",
     iconUrl: "/icons/salesforce.svg",
     iconMonochromeUrl: "/icons/salesforce-mono.svg#icon",
   },
   hubspot: {
-    // Color-only — no monochrome variant.
-    name: "HubSpot",
     iconUrl: "/icons/hubspot.svg",
   },
 } as const;
-
-beforeEach(() => {
-  for (const [key, entry] of Object.entries(SEEDED)) {
-    PROVIDER_REGISTRY[key] = entry;
-  }
-});
-
-afterEach(() => {
-  for (const key of Object.keys(SEEDED)) {
-    delete PROVIDER_REGISTRY[key];
-  }
-});
 
 describe("ProviderIcon", () => {
   it("returns null for an unknown provider key", () => {
@@ -75,11 +76,9 @@ describe("ProviderIcon", () => {
     );
     const svg = container.querySelector("svg");
     expect(svg).not.toBeNull();
-    // currentColor must be present so the icon inherits text color.
     expect(svg?.getAttribute("fill")).toBe("currentColor");
     const use = svg?.querySelector("use");
     expect(use?.getAttribute("href")).toBe(SEEDED.salesforce.iconMonochromeUrl);
-    // No <img> in this branch.
     expect(container.querySelector("img")).toBeNull();
   });
 

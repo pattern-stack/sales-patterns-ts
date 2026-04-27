@@ -42,5 +42,3 @@ export type {
 export { IntegrationsIndexPage } from "./pages/IntegrationsIndexPage";
 export { IntegrationDetailPage } from "./pages/IntegrationDetailPage";
 export { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
-export { ReauthShell } from "./reauth-shell";
-export type { ReauthShellProps } from "./reauth-shell";

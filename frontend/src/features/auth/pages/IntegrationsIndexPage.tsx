@@ -13,7 +13,7 @@
 
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { T } from "../../../atoms/tokens";
+import { DashboardTemplate } from "@pattern-stack/frontend-patterns";
 import { ConnectionGrid } from "../../../organisms/ConnectionGrid";
 import { PROVIDER_REGISTRY } from "../provider-registry";
 import { useIntegrations } from "../hooks/use-integrations";
@@ -39,53 +39,25 @@ export function IntegrationsIndexPage() {
   const providers = useMemo(() => Object.values(PROVIDER_REGISTRY), []);
 
   return (
-    <div
-      data-testid="integrations-index-page"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--space-6)",
-        padding: "var(--space-6) var(--space-4)",
-      }}
+    <DashboardTemplate
+      title="Integrations"
+      description="Connect your CRM, calendar, and meeting tools."
     >
-      <header
-        data-testid="integrations-page-header"
-        style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}
-      >
-        <h1
-          style={{
-            fontFamily: T.font.serif,
-            fontSize: T.fz.xxl,
-            lineHeight: T.lh.tight,
-            margin: 0,
-          }}
-        >
-          Integrations
-        </h1>
-        <p
-          style={{
-            fontFamily: T.font.sans,
-            fontSize: T.fz.base,
-            color: "hsl(var(--muted-foreground))",
-            margin: 0,
-          }}
-        >
-          Connect your CRM, calendar, and meeting tools.
-        </p>
-      </header>
-
-      <ConnectionGrid
-        providers={providers}
-        integrationsByProvider={integrationsByProvider}
-        groupBy="category"
-        onConnect={(provider) =>
-          navigate(`/auth/oauth/start?provider=${encodeURIComponent(provider)}`)
-        }
-        onManage={(integrationId) =>
-          navigate(`/settings/integrations/${integrationId}`)
-        }
-        onReconnect={(integrationId) => reconnect.mutate(integrationId)}
-      />
-    </div>
+      <div data-testid="integrations-index-page">
+        <ConnectionGrid
+          providers={providers}
+          integrationsByProvider={integrationsByProvider}
+          groupBy="category"
+          layout="list"
+          onConnect={(provider) =>
+            navigate(`/auth/oauth/start?provider=${encodeURIComponent(provider)}`)
+          }
+          onManage={(integrationId) =>
+            navigate(`/settings/integrations/${integrationId}`)
+          }
+          onReconnect={(integrationId) => reconnect.mutate(integrationId)}
+        />
+      </div>
+    </DashboardTemplate>
   );
 }

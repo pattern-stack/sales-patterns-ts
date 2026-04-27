@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { ReauthBanner } from "../../organisms/ReauthBanner";
 import { useIntegrations } from "./hooks/use-integrations";
 import { useReauthEvents } from "./hooks/use-reauth-events";
@@ -59,10 +60,24 @@ export interface ReauthShellProps {
   children: React.ReactNode;
 }
 
+/**
+ * Routes where the reauth banner is suppressed entirely. Avoids the
+ * jarring "HubSpot needs to reconnect" banner appearing above the
+ * "HubSpot connected" celebration on the OAuth callback page (validation
+ * report TOP-3 #2).
+ */
+const SUPPRESS_PATHS = ["/auth/callback"] as const;
+
+function shouldSuppress(pathname: string): boolean {
+  return SUPPRESS_PATHS.some((p) => pathname.startsWith(p));
+}
+
 export function ReauthShell({ children }: ReauthShellProps) {
   const { data: integrations } = useIntegrations();
   const [dismissed, setDismissed] = useSessionDismiss();
   const reconnect = useReconnect();
+  const location = useLocation();
+  const suppressed = shouldSuppress(location.pathname);
 
   const broken = useMemo(
     () => (integrations ?? []).filter((i) => i.status === "requires_reauth"),
@@ -97,16 +112,29 @@ export function ReauthShell({ children }: ReauthShellProps) {
     [broken],
   );
 
-  const showBanner = !dismissed && bannerEntries.length > 0;
+  const showBanner = !dismissed && !suppressed && bannerEntries.length > 0;
 
   return (
     <>
       {showBanner ? (
-        <ReauthBanner
-          brokenIntegrations={bannerEntries}
-          onReconnect={(id) => reconnect.mutate(id)}
-          onDismiss={() => setDismissed(true)}
-        />
+        <div
+          style={{
+            padding: "var(--space-4) var(--space-6) 0",
+            // Cap to a reasonable max so the banner doesn't stretch full
+            // viewport width on wide screens — matches the showcase /
+            // page-content gutter.
+            maxWidth: "1200px",
+            margin: "0 auto",
+            width: "100%",
+            boxSizing: "border-box",
+          }}
+        >
+          <ReauthBanner
+            brokenIntegrations={bannerEntries}
+            onReconnect={(id) => reconnect.mutate(id)}
+            onDismiss={() => setDismissed(true)}
+          />
+        </div>
       ) : null}
       {children}
     </>

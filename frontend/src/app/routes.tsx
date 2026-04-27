@@ -10,6 +10,7 @@ import {
   IntegrationDetailPage,
   OAuthCallbackPage,
 } from "../features/auth";
+import { SettingsPage } from "../features/settings/pages/SettingsPage";
 
 interface RouteEntry {
   path: string;
@@ -75,6 +76,15 @@ export const routes: RouteEntry[] = [
     component: (
       <>
         <ComingSoonPage title="Bridge" />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+  {
+    path: "/settings",
+    component: (
+      <>
+        <SettingsPage />
         <CorrelationTraceDrawerMount />
       </>
     ),

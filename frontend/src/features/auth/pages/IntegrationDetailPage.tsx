@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
+import { DashboardTemplate } from "@pattern-stack/frontend-patterns";
 import { Card, EmptyCell, KV, T, Timestamp } from "../../../atoms";
 import { ConnectionCard, ScopeList } from "../../../molecules";
 import {
@@ -60,20 +61,30 @@ function resolveScopes(
   }));
 }
 
-function PageShell({ children }: { children: React.ReactNode }) {
+function PageShell({
+  children,
+  title,
+  description,
+}: {
+  children: React.ReactNode;
+  title?: string;
+  description?: string;
+}) {
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--space-4)",
-        padding: "var(--space-4)",
-        maxWidth: 880,
-        margin: "0 auto",
-      }}
+    <DashboardTemplate
+      title={title ?? "Integration"}
+      description={description}
     >
-      {children}
-    </div>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--space-4)",
+        }}
+      >
+        {children}
+      </div>
+    </DashboardTemplate>
   );
 }
 
@@ -100,6 +111,10 @@ function BackLink() {
 }
 
 function destructiveButtonStyle(disabled: boolean): CSSProperties {
+  // Neutral ghost — recovery (Reconnect) is the primary positive affordance
+  // on this page; Disconnect should be present but not visually compete.
+  // Validation report TOP-3 polish: two red buttons (Reconnect + Disconnect)
+  // of similar weight on the same surface confused affordance hierarchy.
   return {
     fontFamily: T.font.sans,
     fontSize: T.fz.small,
@@ -109,9 +124,9 @@ function destructiveButtonStyle(disabled: boolean): CSSProperties {
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.5 : 1,
     background: "transparent",
-    color: "hsl(var(--status-failed))",
-    border: "1px solid hsl(var(--status-failed))",
-    transition: `background ${T.motion.fast} ${T.motion.ease}`,
+    color: "hsl(var(--muted-foreground))",
+    border: "1px solid hsl(var(--border))",
+    transition: `background ${T.motion.fast} ${T.motion.ease}, color ${T.motion.fast} ${T.motion.ease}`,
     width: "fit-content",
   };
 }
@@ -211,7 +226,7 @@ export function IntegrationDetailPage() {
   );
 
   return (
-    <PageShell>
+    <PageShell title={provider.name} description={provider.description}>
       <BackLink />
 
       <ConnectionCard

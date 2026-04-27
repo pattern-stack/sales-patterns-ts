@@ -77,38 +77,39 @@ function resolveCta(
 }
 
 function buttonStyle(variant: CtaSpec["variant"], disabled: boolean): CSSProperties {
+  // Slim button — matches the chip-derived register the rest of the app uses
+  // (no Button atom yet; mirrors Row.onClick + Chip vocabulary).
   const base: CSSProperties = {
     fontFamily: T.font.sans,
     fontSize: T.fz.small,
-    fontWeight: 600,
-    padding: "var(--space-2) var(--space-4)",
+    fontWeight: 500,
+    padding: "5px 12px",
     borderRadius: T.radius.md,
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.5 : 1,
-    border: "1px solid transparent",
+    border: "1px solid hsl(var(--border))",
     transition: `background ${T.motion.fast} ${T.motion.ease}`,
+    background: "hsl(var(--card))",
+    color: "hsl(var(--foreground))",
   };
   if (variant === "primary") {
     return {
       ...base,
-      background: "hsl(var(--primary))",
-      color: "hsl(var(--primary-foreground))",
+      background: "hsl(var(--foreground))",
+      color: "hsl(var(--background))",
+      border: "1px solid hsl(var(--foreground))",
     };
   }
   if (variant === "destructive") {
     return {
       ...base,
-      background: `hsl(var(--status-failed-bg))`,
-      color: `hsl(var(--status-failed-ink))`,
-      border: `1px solid hsl(var(--status-failed))`,
+      background: "hsl(var(--status-failed))",
+      color: "hsl(var(--background))",
+      border: "1px solid hsl(var(--status-failed))",
     };
   }
-  return {
-    ...base,
-    background: "transparent",
-    color: "hsl(var(--foreground))",
-    border: "1px solid hsl(var(--border))",
-  };
+  // ghost
+  return base;
 }
 
 function MetaRow({ children }: { children: ReactNode }) {
@@ -146,12 +147,12 @@ export function ConnectionCard({
 }: ConnectionCardProps) {
   const cta = resolveCta(integration, onConnect, onManage, onReconnect);
   const isLg = size === "lg";
-  const iconSize = isLg ? 32 : 24;
+  const iconSize = isLg ? 40 : 28;
   const requiresReauth = integration?.status === "requires_reauth";
 
-  // Elevated treatment for requires_reauth: red-tinted card surface +
-  // hairline red border using the failed status tokens.
-  const reauthSurfaceStyle: CSSProperties | undefined = requiresReauth
+  // Elevated treatment for requires_reauth: subtle red-tinted surface +
+  // 3px left rule using the failed status tokens. Subtle — not saturated.
+  const requiresReauthStyle: CSSProperties | undefined = requiresReauth
     ? {
         background: `hsl(var(--status-failed-bg))`,
         borderLeft: `3px solid hsl(var(--status-failed))`,
@@ -161,8 +162,9 @@ export function ConnectionCard({
   return (
     <Card
       className={className}
-      pad={isLg ? "var(--space-6)" : "var(--space-4)"}
+      pad={isLg ? "var(--space-5)" : "var(--space-4)"}
       bodyClassName="connection-card-body"
+      style={requiresReauthStyle}
     >
       <div
         data-testid="connection-card"
@@ -173,13 +175,7 @@ export function ConnectionCard({
           display: "flex",
           flexDirection: isLg ? "column" : "row",
           alignItems: isLg ? "stretch" : "center",
-          gap: isLg ? "var(--space-4)" : "var(--space-3)",
-          // The Card atom owns the outer border; layer the elevated
-          // treatment as an inset surface so we don't fight the atom.
-          ...reauthSurfaceStyle,
-          padding: requiresReauth ? "var(--space-3)" : 0,
-          borderRadius: requiresReauth ? T.radius.md : undefined,
-          margin: requiresReauth ? "calc(var(--space-1) * -1)" : 0,
+          gap: isLg ? "var(--space-3)" : "var(--space-3)",
         }}
       >
         <div
@@ -192,42 +188,52 @@ export function ConnectionCard({
           }}
         >
           <ProviderIcon provider={provider.key} size={iconSize} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-            <span
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 2,
+              minWidth: 0,
+              flex: 1,
+            }}
+          >
+            <div
               style={{
-                fontFamily: T.font.sans,
-                fontSize: isLg ? T.fz.lg : T.fz.base,
-                fontWeight: 600,
-                color: "hsl(var(--foreground))",
+                display: "flex",
+                alignItems: "baseline",
+                gap: "var(--space-2)",
+                flexWrap: "wrap",
               }}
             >
-              {provider.name}
-            </span>
+              <span
+                style={{
+                  fontFamily: T.font.sans,
+                  fontSize: isLg ? T.fz.lg : T.fz.base,
+                  fontWeight: 600,
+                  color: "hsl(var(--foreground))",
+                }}
+              >
+                {provider.name}
+              </span>
+              {integration && <ConnectionStatusBadge status={integration.status} />}
+            </div>
             <span
               style={{
                 fontFamily: T.font.sans,
                 fontSize: T.fz.small,
                 color: "hsl(var(--muted-foreground))",
+                lineHeight: T.lh.snug,
               }}
             >
               {provider.description}
             </span>
-            {integration && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "var(--space-2)",
-                  marginTop: "var(--space-1)",
-                }}
-              >
-                <ConnectionStatusBadge status={integration.status} />
-              </div>
-            )}
             {isLg && integration && (
               <MetaRow>
                 {integration.externalAccountLabel && (
-                  <span data-testid="external-account">
+                  <span
+                    data-testid="external-account"
+                    style={{ fontFamily: T.font.mono }}
+                  >
                     {integration.externalAccountLabel}
                   </span>
                 )}

@@ -1,12 +1,7 @@
-// TODO(AUTH-3): replace with real registry import once features/auth/provider-registry exists.
-// Exported (vs. const) only so tests can seed entries; AUTH-3 swap will replace
-// this with `import { PROVIDER_REGISTRY } from "@/features/auth/provider-registry"`.
-export const PROVIDER_REGISTRY: Record<
-  string,
-  { name: string; iconUrl: string; iconMonochromeUrl?: string }
-> = {};
+import { HelpCircle } from "lucide-react";
+import { PROVIDER_REGISTRY } from "../features/auth/provider-registry";
 
-export type ProviderIconSize = 16 | 20 | 24 | 32;
+export type ProviderIconSize = 16 | 20 | 24 | 32 | 40 | 48 | 56 | 64;
 
 export interface ProviderIconProps {
   /** Provider key looked up in PROVIDER_REGISTRY (e.g. "salesforce", "hubspot") */
@@ -25,8 +20,10 @@ export interface ProviderIconProps {
 /**
  * ProviderIcon — renders a brand icon for an integration provider.
  *
- * Returns `null` when the provider key is not present in PROVIDER_REGISTRY,
- * keeping callers free of guarding logic for unknown providers.
+ * Falls back to a Lucide `<HelpCircle>` placeholder when the provider key
+ * is not present in PROVIDER_REGISTRY. Callers (e.g. ConnectionCard,
+ * OAuthCallbackPage) get a visible icon slot even on unknown providers
+ * instead of an empty rectangle (validation report TOP-3 polish).
  */
 export function ProviderIcon({
   provider,
@@ -35,7 +32,16 @@ export function ProviderIcon({
   className,
 }: ProviderIconProps) {
   const entry = PROVIDER_REGISTRY[provider];
-  if (!entry) return null;
+  if (!entry) {
+    return (
+      <HelpCircle
+        size={size}
+        aria-label={`Unknown provider: ${provider}`}
+        className={className}
+        style={{ color: "hsl(var(--muted-foreground))", flexShrink: 0 }}
+      />
+    );
+  }
 
   const ariaLabel = entry.name;
   const dim = `${size}px`;
@@ -60,6 +66,8 @@ export function ProviderIcon({
   }
 
   // Color fallback (default + monochrome-without-mono-asset).
+  // `object-fit: contain` letterboxes the SVG inside the requested box so
+  // non-square brand marks (e.g. Salesforce's 1.43:1 logo) don't distort.
   return (
     <img
       src={entry.iconUrl}
@@ -69,7 +77,12 @@ export function ProviderIcon({
       width={size}
       height={size}
       className={className}
-      style={{ width: dim, height: dim, flexShrink: 0 }}
+      style={{
+        width: dim,
+        height: dim,
+        flexShrink: 0,
+        objectFit: "contain",
+      }}
     />
   );
 }

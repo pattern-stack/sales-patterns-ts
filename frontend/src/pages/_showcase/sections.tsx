@@ -31,6 +31,10 @@ export interface ShowcaseSection {
   title: string;
   code: string;
   render: () => ReactNode;
+  /** When true, the render slot stacks above the code (full-width). Use for
+   * full-width organisms (e.g. ConnectionGrid) that get squeezed in the
+   * default side-by-side render+code layout. */
+  fullWidth?: boolean;
 }
 
 const ALL_STATUSES: StatusVariant[] = [
@@ -418,6 +422,7 @@ export const sections: ShowcaseSection[] = [
     id: "auth-connection-grid",
     title: "AUTH · ConnectionGrid (groupBy=category, default)",
     code: `<ConnectionGrid providers={...} integrationsByProvider={Map} groupBy="category" />`,
+    fullWidth: true,
     render: () => {
       const integrationsByProvider = new Map<string, IntegrationSummary>(
         STUB_INTEGRATIONS.map((i) => [i.provider, i]),
@@ -437,6 +442,7 @@ export const sections: ShowcaseSection[] = [
     id: "auth-reauth-banner",
     title: "AUTH · ReauthBanner",
     code: `<ReauthBanner brokenIntegrations={[{ integrationId, provider, reason }]} onReconnect={...} />`,
+    fullWidth: true,
     render: () => {
       const broken = STUB_INTEGRATIONS
         .filter((i) => i.status === "requires_reauth")

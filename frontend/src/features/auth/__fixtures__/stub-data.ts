@@ -78,6 +78,21 @@ const HUBSPOT_REAUTH_DETAIL: IntegrationDetail = {
   ],
 };
 
+const SALESFORCE_DISCONNECTED_DETAIL: IntegrationDetail = {
+  ...STUB_INTEGRATIONS[2],
+  authMethod: "connected_app",
+  revision: 0,
+  // Disconnected integrations preserve their last-known scope set so the
+  // user can see what reconnecting will re-grant. `granted: false` on every
+  // entry surfaces them as pending in `<ScopeList>` (hatched chips).
+  scopes: [
+    { key: "api", label: "Read & write CRM data", icon: "Pencil", granted: false },
+    { key: "refresh_token", label: "Stay connected (refresh token)", icon: "RefreshCw", granted: false },
+    { key: "read_objects", label: "Read accounts, opportunities, contacts", icon: "Eye", granted: false },
+    { key: "bulk_query", label: "Bulk query for backfills", icon: "Database", granted: false },
+  ],
+};
+
 const HUBSPOT_REFRESHING_DETAIL: IntegrationDetail = {
   ...STUB_INTEGRATIONS[3],
   authMethod: "oauth2",
@@ -95,5 +110,6 @@ const HUBSPOT_REFRESHING_DETAIL: IntegrationDetail = {
 export const STUB_INTEGRATION_DETAILS: Record<string, IntegrationDetail> = {
   [SALESFORCE_DETAIL.id]: SALESFORCE_DETAIL,
   [HUBSPOT_REAUTH_DETAIL.id]: HUBSPOT_REAUTH_DETAIL,
+  [SALESFORCE_DISCONNECTED_DETAIL.id]: SALESFORCE_DISCONNECTED_DETAIL,
   [HUBSPOT_REFRESHING_DETAIL.id]: HUBSPOT_REFRESHING_DETAIL,
 };

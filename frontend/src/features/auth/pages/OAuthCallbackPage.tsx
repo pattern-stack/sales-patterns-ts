@@ -216,7 +216,7 @@ export function OAuthCallbackPage() {
                           `/auth/oauth/start?provider=${encodeURIComponent(providerKey)}`,
                         )
                       }
-                      style={ctaStyle("primary")}
+                      style={ctaStyle("failed-primary")}
                     >
                       Try again
                     </button>
@@ -239,22 +239,41 @@ export function OAuthCallbackPage() {
   );
 }
 
-function ctaStyle(kind: "primary" | "secondary"): React.CSSProperties {
-  const isPrimary = kind === "primary";
-  return {
+function ctaStyle(
+  kind: "primary" | "secondary" | "failed-primary",
+): React.CSSProperties {
+  const base: React.CSSProperties = {
     fontFamily: T.font.sans,
     fontSize: T.fz.small,
     fontWeight: 500,
     padding: "8px 14px",
     borderRadius: T.radius.md,
     cursor: "pointer",
-    background: isPrimary ? "hsl(var(--primary))" : "hsl(var(--muted))",
-    color: isPrimary
-      ? "hsl(var(--primary-foreground))"
-      : "hsl(var(--foreground))",
-    border: isPrimary
-      ? "1px solid hsl(var(--primary))"
-      : "1px solid hsl(var(--border))",
     transition: `background ${T.motion.fast} ${T.motion.ease}`,
   };
+  switch (kind) {
+    case "primary":
+      return {
+        ...base,
+        background: "hsl(var(--primary))",
+        color: "hsl(var(--primary-foreground))",
+        border: "1px solid hsl(var(--primary))",
+      };
+    case "failed-primary":
+      // Try again on the ERROR variant — red-filled so the action matches
+      // the failure surface; indigo primary clashed with the red error frame.
+      return {
+        ...base,
+        background: "hsl(var(--status-failed))",
+        color: "hsl(var(--background))",
+        border: "1px solid hsl(var(--status-failed))",
+      };
+    case "secondary":
+      return {
+        ...base,
+        background: "hsl(var(--muted))",
+        color: "hsl(var(--foreground))",
+        border: "1px solid hsl(var(--border))",
+      };
+  }
 }

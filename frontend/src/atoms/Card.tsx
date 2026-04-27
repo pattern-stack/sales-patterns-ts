@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cn } from "@pattern-stack/frontend-patterns";
 import { T } from "./tokens";
 
@@ -10,6 +11,8 @@ export interface CardProps {
   noPad?: boolean;
   className?: string;
   bodyClassName?: string;
+  /** Optional outer style override — merges over the default card surface. */
+  style?: CSSProperties;
 }
 
 export function Card({
@@ -21,6 +24,7 @@ export function Card({
   noPad = false,
   className,
   bodyClassName,
+  style,
 }: CardProps) {
   const hasHeader = title != null || subtitle != null || headerRight != null;
 
@@ -33,6 +37,7 @@ export function Card({
         borderRadius: T.radius.lg,
         boxShadow: T.shadow.s1,
         overflow: "hidden",
+        ...style,
       }}
     >
       {hasHeader && (

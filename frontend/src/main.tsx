@@ -14,16 +14,22 @@ import { ReauthShell } from "./features/auth";
  * upstream issue to either honor `enableAuth: false` without the useAuth
  * call, or make `NoAuthProvider` the default when auth isn't configured.
  */
-// TODO(upstream-frontend-patterns): AppHeader's "Frontend Template / Trial Mode" badge
-// and "Search models, tests, jobs, components..." global search are hardcoded with no
-// consumer-overridable props. Fix requires upstream @pattern-stack/frontend-patterns change.
-// Tracked in Pass D audit — pattern-stack/sales-patterns-ts#47.
+// AppHeader: branded chrome via @pattern-stack/frontend-patterns@0.2.0-alpha.12's
+// consumer-overridable header config. DESIGN-7 (#69 — TopBar) will replace this
+// with a fully custom topbar (entity search + time-range pill + live indicator);
+// until then this gives us correct branding and an entity-search placeholder.
 const app = createReactApp({
   title: "Dealbrain — Jobs & Events",
   description: "Observability viewer for jobs, events, and correlations",
   theme: "chalky-primary",
   auth: { mode: "none" },
   navigation,
+  header: {
+    branding: { title: "Dealbrain" },
+    searchPlaceholder: "find by correlation / event / job id…",
+    showConnectionStatus: false,
+    showUserMenu: false,
+  },
 });
 
 // AUTH-12: ReauthShell wraps every route so the broken-integration banner +

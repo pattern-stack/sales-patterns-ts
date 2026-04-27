@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { Card, ProviderIcon, T } from "../atoms";
+import { ProviderIcon, T } from "../atoms";
 import type { ProviderRegistryEntry } from "../features/auth/types";
 
 export type ReauthReason = "invalid_grant" | "revoked" | "scope_changed";
@@ -44,6 +44,9 @@ function ReconnectButton({
   providerName: string;
   onReconnect: (id: string) => void;
 }) {
+  // Ghost outline (not filled) — the canonical Reconnect CTA lives on the
+  // per-card Reconnect button (filled red); the banner Reconnect is a
+  // secondary path (validation report TOP-3 #3 — pick one weight).
   return (
     <button
       type="button"
@@ -53,11 +56,11 @@ function ReconnectButton({
         fontFamily: T.font.sans,
         fontSize: T.fz.small,
         fontWeight: 600,
-        background: FAILED_BORDER,
-        color: "hsl(var(--background))",
-        border: "none",
+        background: "transparent",
+        color: FAILED_INK,
+        border: `1px solid ${FAILED_BORDER}`,
         borderRadius: T.radius.md,
-        padding: "6px 12px",
+        padding: "5px 11px",
         cursor: "pointer",
         whiteSpace: "nowrap",
         flexShrink: 0,
@@ -153,36 +156,29 @@ export function ReauthBanner({
     <div
       role="alert"
       data-testid="reauth-banner"
-      style={{ marginBottom: "var(--space-3)" }}
+      style={{
+        marginBottom: "var(--space-3)",
+        background: FAILED_BG,
+        border: `1px solid hsl(var(--border))`,
+        borderLeft: `3px solid ${FAILED_BORDER}`,
+        borderRadius: T.radius.md,
+        padding: "var(--space-2) var(--space-4)",
+        boxShadow: T.shadow.s1,
+      }}
     >
-      <Card
-        className="reauth-banner-card"
-        bodyClassName="reauth-banner-body"
-      >
-        <div
-          style={{
-            background: FAILED_BG,
-            border: `1px solid ${FAILED_BORDER}`,
-            borderRadius: T.radius.md,
-            padding: "var(--space-3) var(--space-4)",
-            margin: "calc(var(--space-4) * -1)",
-          }}
-        >
-          {isSingle ? (
-            <SingleLayout
-              entry={brokenIntegrations[0]!}
-              onReconnect={onReconnect}
-              onDismiss={onDismiss}
-            />
-          ) : (
-            <MultiLayout
-              entries={brokenIntegrations}
-              onReconnect={onReconnect}
-              onDismiss={onDismiss}
-            />
-          )}
-        </div>
-      </Card>
+      {isSingle ? (
+        <SingleLayout
+          entry={brokenIntegrations[0]!}
+          onReconnect={onReconnect}
+          onDismiss={onDismiss}
+        />
+      ) : (
+        <MultiLayout
+          entries={brokenIntegrations}
+          onReconnect={onReconnect}
+          onDismiss={onDismiss}
+        />
+      )}
     </div>
   );
 }

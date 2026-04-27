@@ -23,6 +23,7 @@ export const CATEGORY_ORDER = [
 ] as const;
 
 export type ConnectionGroupBy = "category" | "status" | "none";
+export type ConnectionLayout = "grid" | "list";
 
 export interface ConnectionGridProps {
   providers: ProviderRegistryEntry[];
@@ -31,6 +32,10 @@ export interface ConnectionGridProps {
   onManage: (integrationId: string) => void;
   onReconnect: (integrationId: string) => void;
   groupBy?: ConnectionGroupBy;
+  /** `"grid"` (default): 3-col responsive grid. `"list"`: single column,
+   * full-width rows. Use `"list"` when descriptions deserve full reading
+   * width and the page hosts <10 integrations per category. */
+  layout?: ConnectionLayout;
 }
 
 interface Section {
@@ -139,6 +144,7 @@ export function ConnectionGrid({
   onManage,
   onReconnect,
   groupBy = "category",
+  layout = "grid",
 }: ConnectionGridProps) {
   const sections = useMemo(
     () => buildSections(providers, integrationsByProvider, groupBy),
@@ -194,8 +200,13 @@ export function ConnectionGrid({
             {section.label} · {section.providers.length}
           </h3>
           <div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-            style={{ gap: "var(--space-4)" }}
+            className={
+              layout === "list"
+                ? "grid grid-cols-1"
+                : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+            }
+            style={{ gap: layout === "list" ? "var(--space-3)" : "var(--space-4)" }}
+            data-layout={layout}
           >
             {section.providers.map((provider) => {
               const integration =
