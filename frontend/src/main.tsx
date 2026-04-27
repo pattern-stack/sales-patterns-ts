@@ -4,6 +4,7 @@ import "./app/theme-chalky-primary.css";
 import "./app/theme-chalkboard.css";
 import { navigation } from "./app/navigation";
 import { routes } from "./app/routes";
+import { ReauthShell } from "./features/auth";
 
 /**
  * Auth config note: the pkg's `AppLayout` invokes `useAuth` unconditionally,
@@ -25,8 +26,12 @@ const app = createReactApp({
   navigation,
 });
 
+// AUTH-12: ReauthShell wraps every route so the broken-integration banner +
+// reauth-toast subscriber are global. When DESIGN-7 (TopBar) lands the
+// shell sits BELOW the topbar and ABOVE the route content — for now the
+// pkg owns the topbar slot and we wrap at the route-content boundary.
 for (const { path, component } of routes) {
-  app.addRoutes(path, component);
+  app.addRoutes(path, <ReauthShell>{component}</ReauthShell>);
 }
 
 app.mount("root");
