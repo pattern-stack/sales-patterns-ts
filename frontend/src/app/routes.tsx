@@ -5,6 +5,7 @@ import { JobsPage } from "../pages/JobsPage";
 import { ComingSoonPage } from "../pages/ComingSoonPage";
 import { ShowcasePage } from "../pages/_ShowcasePage";
 import { CorrelationTraceDrawerMount } from "../organisms/CorrelationTraceDrawerMount";
+import { OAuthCallbackPage } from "../features/auth";
 
 interface RouteEntry {
   path: string;
@@ -73,5 +74,9 @@ export const routes: RouteEntry[] = [
         <CorrelationTraceDrawerMount />
       </>
     ),
+  },
+  {
+    path: "/auth/callback/:provider",
+    component: <OAuthCallbackPage />,
   },
 ];

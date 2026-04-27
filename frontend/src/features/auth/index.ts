@@ -18,6 +18,8 @@ export type {
 
 export { PROVIDER_REGISTRY } from "./provider-registry";
 
+export { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
+
 export {
   useIntegrations,
   useIntegration,
