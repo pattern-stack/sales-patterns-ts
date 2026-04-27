@@ -13,3 +13,8 @@ export type { TraceRowProps } from "./TraceRow";
 export { ConnectionStatusBadge } from "./ConnectionStatusBadge";
 export type { ConnectionStatusBadgeProps } from "./ConnectionStatusBadge";
 
+export { ScopeList } from "./ScopeList";
+export type { ScopeListProps } from "./ScopeList";
+
+export { ConnectionCard } from "./ConnectionCard";
+export type { ConnectionCardProps } from "./ConnectionCard";
