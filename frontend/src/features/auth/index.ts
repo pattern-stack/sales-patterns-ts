@@ -1,0 +1,37 @@
+/**
+ * Auth feature — barrel.
+ *
+ * Public API surface for the OAuth integration lifecycle UI.
+ * Pages, organisms and the app shell import from here so the internal
+ * file layout can move without touching consumers.
+ */
+
+export type {
+  IntegrationStatus,
+  IntegrationSummary,
+  IntegrationDetail,
+  IntegrationDetailScope,
+  ReauthEvent,
+  ProviderRegistryEntry,
+  ProviderRegistryScope,
+} from "./types";
+
+export { PROVIDER_REGISTRY } from "./provider-registry";
+
+export {
+  useIntegrations,
+  useIntegration,
+  useConnectFlow,
+  useReconnect,
+  useDisconnect,
+  useReauthEvents,
+} from "./hooks";
+
+export type {
+  UseIntegrationsResult,
+  UseIntegrationResult,
+  UseConnectFlowResult,
+  UseReconnectResult,
+  UseDisconnectResult,
+  UseReauthEventsOptions,
+} from "./hooks";
