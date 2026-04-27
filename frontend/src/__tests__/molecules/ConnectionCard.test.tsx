@@ -120,9 +120,7 @@ describe("ConnectionCard", () => {
         const card = screen.getByTestId("connection-card");
         expect(card).toHaveAttribute("data-size", size);
         expect(card).toHaveAttribute("data-status", status);
-        // AUTH-4 stub renders the status text; once swapped this assertion
-        // moves to the real badge's accessible name.
-        expect(screen.getByTestId("status-stub")).toHaveAttribute(
+        expect(screen.getByTestId("connection-status-badge")).toHaveAttribute(
           "data-status",
           status,
         );

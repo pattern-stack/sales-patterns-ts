@@ -1,26 +1,13 @@
-// TODO(AUTH-4): replace the local ConnectionStatusBadge stub below with
-//   `import { ConnectionStatusBadge } from "./ConnectionStatusBadge";`
-//   once AUTH-4 lands. The stub keeps AUTH-6 unblocked while AUTH-4 is in flight.
-
 import type { CSSProperties, ReactNode } from "react";
 import { Card } from "../atoms/Card";
 import { ProviderIcon } from "../atoms/ProviderIcon";
 import { T } from "../atoms/tokens";
+import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
 import type {
   IntegrationStatus,
   IntegrationSummary,
   ProviderRegistryEntry,
 } from "../features/auth/types";
-
-// --- AUTH-4 stub (delete on swap) -------------------------------------------
-function ConnectionStatusBadge({ status }: { status: IntegrationStatus }) {
-  return (
-    <span data-testid="status-stub" data-status={status}>
-      {status}
-    </span>
-  );
-}
-// ---------------------------------------------------------------------------
 
 export interface ConnectionCardProps {
   provider: ProviderRegistryEntry;
