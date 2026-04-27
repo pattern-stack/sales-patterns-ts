@@ -45,3 +45,6 @@ export type { SparklineProps } from "./Sparkline";
 
 export { Row } from "./Row";
 export type { RowProps } from "./Row";
+
+export { ProviderIcon } from "./ProviderIcon";
+export type { ProviderIconProps, ProviderIconSize } from "./ProviderIcon";
