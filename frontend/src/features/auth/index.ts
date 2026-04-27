@@ -35,3 +35,5 @@ export type {
   UseDisconnectResult,
   UseReauthEventsOptions,
 } from "./hooks";
+
+export { IntegrationDetailPage } from "./pages/IntegrationDetailPage";

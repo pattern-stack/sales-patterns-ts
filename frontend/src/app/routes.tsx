@@ -5,6 +5,7 @@ import { JobsPage } from "../pages/JobsPage";
 import { ComingSoonPage } from "../pages/ComingSoonPage";
 import { ShowcasePage } from "../pages/_ShowcasePage";
 import { CorrelationTraceDrawerMount } from "../organisms/CorrelationTraceDrawerMount";
+import { IntegrationDetailPage } from "../features/auth";
 
 interface RouteEntry {
   path: string;
@@ -70,6 +71,15 @@ export const routes: RouteEntry[] = [
     component: (
       <>
         <ComingSoonPage title="Bridge" />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+  {
+    path: "/settings/integrations/:id",
+    component: (
+      <>
+        <IntegrationDetailPage />
         <CorrelationTraceDrawerMount />
       </>
     ),
