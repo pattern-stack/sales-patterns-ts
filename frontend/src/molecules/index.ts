@@ -10,3 +10,6 @@ export type { PoolLegendProps } from "./PoolLegend";
 export { TraceRow } from "./TraceRow";
 export type { TraceRowProps } from "./TraceRow";
 
+export { ConnectionStatusBadge } from "./ConnectionStatusBadge";
+export type { ConnectionStatusBadgeProps } from "./ConnectionStatusBadge";
+
