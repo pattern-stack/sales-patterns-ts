@@ -22,6 +22,9 @@ export type { StatusVariant } from "./tokens";
 export { Chip } from "./Chip";
 export type { ChipProps } from "./Chip";
 
+export { ScopeChip } from "./ScopeChip";
+export type { ScopeChipProps } from "./ScopeChip";
+
 export { StatusBadge } from "./StatusBadge";
 export type { StatusBadgeProps } from "./StatusBadge";
 
