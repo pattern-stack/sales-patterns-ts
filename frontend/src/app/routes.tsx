@@ -5,6 +5,12 @@ import { JobsPage } from "../pages/JobsPage";
 import { ComingSoonPage } from "../pages/ComingSoonPage";
 import { ShowcasePage } from "../pages/_ShowcasePage";
 import { CorrelationTraceDrawerMount } from "../organisms/CorrelationTraceDrawerMount";
+import {
+  IntegrationsIndexPage,
+  IntegrationDetailPage,
+  OAuthCallbackPage,
+} from "../features/auth";
+import { SettingsPage } from "../features/settings/pages/SettingsPage";
 
 interface RouteEntry {
   path: string;
@@ -70,6 +76,42 @@ export const routes: RouteEntry[] = [
     component: (
       <>
         <ComingSoonPage title="Bridge" />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+  {
+    path: "/settings",
+    component: (
+      <>
+        <SettingsPage />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+  {
+    path: "/settings/integrations",
+    component: (
+      <>
+        <IntegrationsIndexPage />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+  {
+    path: "/settings/integrations/:id",
+    component: (
+      <>
+        <IntegrationDetailPage />
+        <CorrelationTraceDrawerMount />
+      </>
+    ),
+  },
+  {
+    path: "/auth/callback/:provider",
+    component: (
+      <>
+        <OAuthCallbackPage />
         <CorrelationTraceDrawerMount />
       </>
     ),

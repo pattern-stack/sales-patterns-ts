@@ -4,6 +4,7 @@ import "./app/theme-chalky-primary.css";
 import "./app/theme-chalkboard.css";
 import { navigation } from "./app/navigation";
 import { routes } from "./app/routes";
+import { ReauthShell } from "./features/auth";
 
 /**
  * Auth config note: the pkg's `AppLayout` invokes `useAuth` unconditionally,
@@ -13,20 +14,30 @@ import { routes } from "./app/routes";
  * upstream issue to either honor `enableAuth: false` without the useAuth
  * call, or make `NoAuthProvider` the default when auth isn't configured.
  */
-// TODO(upstream-frontend-patterns): AppHeader's "Frontend Template / Trial Mode" badge
-// and "Search models, tests, jobs, components..." global search are hardcoded with no
-// consumer-overridable props. Fix requires upstream @pattern-stack/frontend-patterns change.
-// Tracked in Pass D audit — pattern-stack/sales-patterns-ts#47.
+// AppHeader: branded chrome via @pattern-stack/frontend-patterns@0.2.0-alpha.12's
+// consumer-overridable header config. DESIGN-7 (#69 — TopBar) will replace this
+// with a fully custom topbar (entity search + time-range pill + live indicator);
+// until then this gives us correct branding and an entity-search placeholder.
 const app = createReactApp({
   title: "Dealbrain — Jobs & Events",
   description: "Observability viewer for jobs, events, and correlations",
   theme: "chalky-primary",
   auth: { mode: "none" },
   navigation,
+  header: {
+    branding: { title: "Dealbrain" },
+    searchPlaceholder: "find by correlation / event / job id…",
+    showConnectionStatus: false,
+    showUserMenu: false,
+  },
 });
 
+// AUTH-12: ReauthShell wraps every route so the broken-integration banner +
+// reauth-toast subscriber are global. When DESIGN-7 (TopBar) lands the
+// shell sits BELOW the topbar and ABOVE the route content — for now the
+// pkg owns the topbar slot and we wrap at the route-content boundary.
 for (const { path, component } of routes) {
-  app.addRoutes(path, component);
+  app.addRoutes(path, <ReauthShell>{component}</ReauthShell>);
 }
 
 app.mount("root");

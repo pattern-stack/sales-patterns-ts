@@ -39,5 +39,12 @@ export const navigation: NavigationConfig = {
       icon: "Share",
       category: 3,
     },
+    {
+      value: "settings",
+      label: "Settings",
+      path: "/settings",
+      icon: "Settings",
+      category: 9,
+    },
   ],
 };

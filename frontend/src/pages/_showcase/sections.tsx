@@ -13,12 +13,28 @@ import { Sparkline } from "../../atoms/Sparkline";
 import { Row } from "../../atoms/Row";
 import { POOL_IDS } from "../../atoms/pool-tokens";
 import type { StatusVariant } from "../../atoms/tokens";
+// AUTH feature primitives (Wave A/B/C — feat/auth-foundation)
+import { ProviderIcon } from "../../atoms/ProviderIcon";
+import { ScopeChip } from "../../atoms/ScopeChip";
+import { ConnectionStatusBadge } from "../../molecules/ConnectionStatusBadge";
+import { ScopeList } from "../../molecules/ScopeList";
+import { ConnectionCard } from "../../molecules/ConnectionCard";
+import { ConnectionGrid } from "../../organisms/ConnectionGrid";
+import { ReauthBanner } from "../../organisms/ReauthBanner";
+import { PROVIDER_REGISTRY } from "../../features/auth/provider-registry";
+import { STUB_INTEGRATIONS } from "../../features/auth/__fixtures__/stub-data";
+import type { IntegrationStatus, IntegrationSummary } from "../../features/auth/types";
+import { Eye, Pencil, Calendar, Database, RefreshCw } from "lucide-react";
 
 export interface ShowcaseSection {
   id: string;
   title: string;
   code: string;
   render: () => ReactNode;
+  /** When true, the render slot stacks above the code (full-width). Use for
+   * full-width organisms (e.g. ConnectionGrid) that get squeezed in the
+   * default side-by-side render+code layout. */
+  fullWidth?: boolean;
 }
 
 const ALL_STATUSES: StatusVariant[] = [
@@ -300,5 +316,160 @@ export const sections: ShowcaseSection[] = [
         </Row>
       </div>
     ),
+  },
+
+  // ── AUTH feature primitives (Wave A/B/C) ───────────────────────────────────
+  {
+    id: "auth-provider-icon",
+    title: "AUTH · ProviderIcon",
+    code: `<ProviderIcon provider="salesforce-crm" size={32} />
+<ProviderIcon provider="hubspot-crm" size={20} monochrome />`,
+    render: () => (
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-3)", alignItems: "center" }}>
+        {Object.keys(PROVIDER_REGISTRY).map((key) =>
+          ([16, 20, 24, 32] as const).map((size) => (
+            <ProviderIcon key={`${key}-${size}`} provider={key} size={size} />
+          )),
+        )}
+        <span style={{ width: "1px", background: "hsl(var(--border))", alignSelf: "stretch" }} />
+        <span style={{ fontSize: "11px", color: "hsl(var(--muted-foreground))" }}>monochrome:</span>
+        {Object.keys(PROVIDER_REGISTRY).map((key) => (
+          <ProviderIcon key={`${key}-mono`} provider={key} size={24} monochrome />
+        ))}
+      </div>
+    ),
+  },
+  {
+    id: "auth-scope-chip",
+    title: "AUTH · ScopeChip",
+    code: `<ScopeChip label="Read accounts" icon={Eye} />
+<ScopeChip label="Write opportunities" icon={Pencil} granted={false} />`,
+    render: () => (
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+        <ScopeChip label="Read accounts" icon={Eye} />
+        <ScopeChip label="Read meetings" icon={Calendar} />
+        <ScopeChip label="Write opportunities" icon={Pencil} />
+        <ScopeChip label="Bulk export" icon={Database} />
+        <ScopeChip label="Refresh token" icon={RefreshCw} />
+        <ScopeChip label="Pending consent" icon={Eye} granted={false} />
+        <ScopeChip label="No icon" />
+        <ScopeChip label="medium size" icon={Eye} size="md" />
+      </div>
+    ),
+  },
+  {
+    id: "auth-connection-status-badge",
+    title: "AUTH · ConnectionStatusBadge",
+    code: `<ConnectionStatusBadge status="connected" lastRefreshedAt={iso} />`,
+    render: () => {
+      const allStatuses: IntegrationStatus[] = [
+        "connected", "requires_reauth", "disconnected", "refreshing", "error",
+      ];
+      return (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+          {allStatuses.map((s) => (
+            <ConnectionStatusBadge
+              key={s}
+              status={s}
+              lastRefreshedAt={DEMO_DATE.toISOString()}
+            />
+          ))}
+        </div>
+      );
+    },
+  },
+  {
+    id: "auth-scope-list",
+    title: "AUTH · ScopeList",
+    code: `<ScopeList scopes={[{ key, label, icon, granted }]} density="comfortable" />`,
+    render: () => (
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+        <ScopeList
+          scopes={[
+            { key: "accounts.read", label: "Read accounts", icon: Eye, granted: true },
+            { key: "deals.write", label: "Write deals", icon: Pencil, granted: true },
+            { key: "calendar.read", label: "Read meetings", icon: Calendar, granted: false },
+          ]}
+          density="comfortable"
+        />
+        <ScopeList scopes={[]} emptyHint="No scopes recorded — reconnect to refresh" />
+      </div>
+    ),
+  },
+  {
+    id: "auth-connection-card",
+    title: "AUTH · ConnectionCard",
+    code: `<ConnectionCard provider={...} integration={...} onConnect={...} />`,
+    render: () => {
+      const integrationsByProvider = new Map(STUB_INTEGRATIONS.map((i) => [i.provider, i]));
+      return (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "var(--space-3)" }}>
+          {Object.values(PROVIDER_REGISTRY).map((provider) => (
+            <ConnectionCard
+              key={provider.key}
+              provider={provider}
+              integration={integrationsByProvider.get(provider.key) ?? null}
+              onConnect={() => undefined}
+              onManage={() => undefined}
+              onReconnect={() => undefined}
+            />
+          ))}
+        </div>
+      );
+    },
+  },
+  {
+    id: "auth-connection-grid",
+    title: "AUTH · ConnectionGrid (groupBy=category, default)",
+    code: `<ConnectionGrid providers={...} integrationsByProvider={Map} groupBy="category" />`,
+    fullWidth: true,
+    render: () => {
+      const integrationsByProvider = new Map<string, IntegrationSummary>(
+        STUB_INTEGRATIONS.map((i) => [i.provider, i]),
+      );
+      return (
+        <ConnectionGrid
+          providers={Object.values(PROVIDER_REGISTRY)}
+          integrationsByProvider={integrationsByProvider}
+          onConnect={() => undefined}
+          onManage={() => undefined}
+          onReconnect={() => undefined}
+        />
+      );
+    },
+  },
+  {
+    id: "auth-reauth-banner",
+    title: "AUTH · ReauthBanner",
+    code: `<ReauthBanner brokenIntegrations={[{ integrationId, provider, reason }]} onReconnect={...} />`,
+    fullWidth: true,
+    render: () => {
+      const broken = STUB_INTEGRATIONS
+        .filter((i) => i.status === "requires_reauth")
+        .map((i) => ({
+          integrationId: i.id,
+          provider: PROVIDER_REGISTRY[i.provider]!,
+          reason: "invalid_grant" as const,
+          sinceAt: i.lastRefreshedAt ?? undefined,
+        }));
+      return (
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+          <ReauthBanner brokenIntegrations={broken} onReconnect={() => undefined} onDismiss={() => undefined} />
+          <ReauthBanner
+            brokenIntegrations={[
+              ...broken,
+              {
+                integrationId: "fake-2",
+                provider: PROVIDER_REGISTRY["salesforce-crm"]!,
+                reason: "revoked",
+                sinceAt: DEMO_DATE.toISOString(),
+              },
+            ]}
+            onReconnect={() => undefined}
+            onDismiss={() => undefined}
+          />
+        </div>
+      );
+    },
   },
 ];
