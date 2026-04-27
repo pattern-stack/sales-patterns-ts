@@ -18,6 +18,9 @@ export type {
 
 export { PROVIDER_REGISTRY } from "./provider-registry";
 
+export { ReauthShell } from "./reauth-shell";
+export type { ReauthShellProps } from "./reauth-shell";
+
 export {
   useIntegrations,
   useIntegration,
