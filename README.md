@@ -1,4 +1,4 @@
-# Dealbrain v2
+# Sales Patterns 2 
 
 Greenfield CRM built on a domain-driven, hexagonal architecture. NestJS + Drizzle + PostgreSQL, driven by [`@pattern-stack/codegen`](https://github.com/pattern-stack/codegen-patterns) (Clean-Lite-PS pipeline).
 
