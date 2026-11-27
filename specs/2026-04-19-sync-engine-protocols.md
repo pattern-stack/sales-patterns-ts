@@ -239,7 +239,7 @@ When the first CDC or webhook source lands, finalize inbound staging (either plu
 
 ---
 
-## What Changes vs. V1 (dealbrain)
+## What Changes vs. V1 (the previous app)
 
 V1 built similar primitives in `domain/sync/` and `applications/use-cases/sync/` — credit for shape borrowed heavily. Deliberate divergences:
 

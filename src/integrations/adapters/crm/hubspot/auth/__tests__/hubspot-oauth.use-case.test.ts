@@ -71,7 +71,7 @@ describe('HubSpotOAuthUseCase.handleCallback', () => {
       if (u.startsWith('https://api.hubapi.com/oauth/v1/access-tokens/')) {
         return jsonResponse({
           hub_id: 343182496,
-          hub_domain: 'dealbrain-sandbox.hubspot.com',
+          hub_domain: 'example-sandbox.hubspot.com',
           user: 'dev@example.com',
           user_id: 42,
           token: 'hs-access',
@@ -96,7 +96,7 @@ describe('HubSpotOAuthUseCase.handleCallback', () => {
     expect(input.expiresAt).toBeInstanceOf(Date);
     expect(input.providerMetadata).toEqual({
       hubId: 343182496,
-      hubDomain: 'dealbrain-sandbox.hubspot.com',
+      hubDomain: 'example-sandbox.hubspot.com',
       tokenType: 'bearer',
       scopes: CONFIG.scopes,
       appId: 37177549,

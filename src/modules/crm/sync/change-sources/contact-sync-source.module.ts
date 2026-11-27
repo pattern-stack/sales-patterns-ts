@@ -5,7 +5,7 @@
  * the contact entity (both hubspot-crm and salesforce-crm providers, Phase 3
  * of feat/59-config-driven-change-sources). The upstream codegen template
  * (`sync-source.ejs.t`) gates emission on `isCleanArchitecture`, which is
- * `false` for dealbrain's `clean-lite-ps` pipeline. This file provides the
+ * `false` for this app's `clean-lite-ps` pipeline. This file provides the
  * equivalent wiring for this project.
  *
  * What this module wires (one tuple per provider):

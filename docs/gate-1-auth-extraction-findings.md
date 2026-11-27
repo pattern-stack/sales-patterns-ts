@@ -8,11 +8,11 @@
 
 ## Purpose
 
-Codegen-patterns issue [#59](https://github.com/pattern-stack/codegen-patterns/issues/59) proposes extracting dealbrain-v2's auth layer — `IAuthStrategy`, `withAuthRetry`, `IEncryptionKey`, `OAuth2RefreshStrategy` — into an upstream `subsystems/auth/` subsystem. The issue explicitly gates extraction on:
+Codegen-patterns issue [#59](https://github.com/pattern-stack/codegen-patterns/issues/59) proposes extracting sales-patterns' auth layer — `IAuthStrategy`, `withAuthRetry`, `IEncryptionKey`, `OAuth2RefreshStrategy` — into an upstream `subsystems/auth/` subsystem. The issue explicitly gates extraction on:
 
 > **Gate 1 — Second consumer validates shape.** "Extracting from one provider is premature; the shape question 'does `OAuth2RefreshStrategy` actually work unchanged for Google?' only has an honest answer after integration #2 lands."
 
-This document records what landing HubSpot as integration #2 revealed. Dealbrain's shipped code is the extraction-target; this doc is the "here's what the HubSpot pass found" narrative that drops into the upstream PR when #59 is actioned.
+This document records what landing HubSpot as integration #2 revealed. This app's shipped code is the extraction-target; this doc is the "here's what the HubSpot pass found" narrative that drops into the upstream PR when #59 is actioned.
 
 **TL;DR: the shape holds.** Four small overrides per subclass, zero base-class changes needed across SFDC + HubSpot. One SFDC-SFDC-only assumption ("refresh response carries `instance_url`") got correctly absorbed into the subclass.
 
@@ -22,7 +22,7 @@ This document records what landing HubSpot as integration #2 revealed. Dealbrain
 
 ### Abstract base class: `OAuth2RefreshStrategy`
 
-Path (dealbrain-v2): `src/subsystems/auth/runtime/oauth2-refresh.strategy.ts` (shim at `src/modules/crm/auth/oauth2-refresh.strategy.ts` for back-compat).
+Path (sales-patterns): `src/subsystems/auth/runtime/oauth2-refresh.strategy.ts` (shim at `src/modules/crm/auth/oauth2-refresh.strategy.ts` for back-compat).
 
 **Contract — four abstract hooks:**
 
@@ -191,11 +191,11 @@ src/subsystems/auth/
 
 3. **`IntegrationBrokenError` is the standard broken-token signal.** Ship it alongside `IAuthStrategy`. Consumers catch it at the outer sync/fetch boundary and mark the integration needs-reconnect.
 
-4. **`withAuthRetry` belongs in the subsystem runtime.** Provider-neutral. Dealbrain's one SFDC-ism (the `SalesforceSessionExpiredError instanceof` check) is a followup — the upstream version should discriminate via a provider-agnostic `ISessionExpiredError` interface. Dealbrain tracks this as a TODO in-file.
+4. **`withAuthRetry` belongs in the subsystem runtime.** Provider-neutral. This app's one SFDC-ism (the `SalesforceSessionExpiredError instanceof` check) is a followup — the upstream version should discriminate via a provider-agnostic `ISessionExpiredError` interface. This app tracks this as a TODO in-file.
 
-5. **`integrations` starter entity is the right first example.** Dealbrain's `entities/integration.yaml` fits every app; ship as `examples/auth-integrations/integration.yaml` alongside the `examples/eav/` starter already established.
+5. **`integrations` starter entity is the right first example.** This app's `entities/integration.yaml` fits every app; ship as `examples/auth-integrations/integration.yaml` alongside the `examples/eav/` starter already established.
 
-6. **Env-gated stub-vs-real dispatch is the right convention.** Dealbrain's CrmModule factory has ~15 LOC that picks `SalesforceAuthStrategy` vs `StubAuthStrategy` based on `SALESFORCE_CLIENT_ID+SECRET` env presence (same shape for HubSpot). This pattern should ship as a doc recipe, not as a codegen template.
+6. **Env-gated stub-vs-real dispatch is the right convention.** This app's CrmModule factory has ~15 LOC that picks `SalesforceAuthStrategy` vs `StubAuthStrategy` based on `SALESFORCE_CLIENT_ID+SECRET` env presence (same shape for HubSpot). This pattern should ship as a doc recipe, not as a codegen template.
 
 7. **Scope creep to avoid for Phase 1:** don't attempt the Redis-backed `IOAuthStateStore` or a KMS-backed `IEncryptionKey` implementation. Both are valuable but separable; ship with the in-memory + env-backed defaults only.
 
@@ -220,8 +220,8 @@ When #59 is picked up:
 2. Read `.claude/specs/2026-04-20-hubspot-integration-auth-extraction.md` for the full design
 3. Copy `src/subsystems/auth/` to `codegen-patterns/runtime/subsystems/auth/`
 4. Adapt `IntegrationService` reference in `OAuth2RefreshStrategy` to either an abstract port OR a narrow function interface (subsystem shouldn't import a module; DI injection at consumer boot)
-5. Ship `examples/auth-integrations/integration.yaml` borrowing from `dealbrain-v2/entities/integration.yaml`
+5. Ship `examples/auth-integrations/integration.yaml` borrowing from `sales-patterns/entities/integration.yaml`
 6. Update codegen-patterns CLAUDE.md subsystem list: add `auth`
-7. Update the dealbrain-v2 side to consume the upstream version — delete `src/subsystems/auth/` locally, point imports at `@pattern-stack/codegen/runtime/subsystems/auth`
+7. Update the sales-patterns side to consume the upstream version — delete `src/subsystems/auth/` locally, point imports at `@pattern-stack/codegen/runtime/subsystems/auth`
 
 Estimated size: ~2 days of focused work to upstream. Everything hard has been de-risked here.

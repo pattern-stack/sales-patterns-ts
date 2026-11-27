@@ -6,7 +6,7 @@
  * modules (#226-7) import from. The upstream package is the single source
  * of truth for the primitive classes and protocols.
  *
- * The dealbrain-local `@subsystems/sync` barrel (`src/subsystems/sync/`)
+ * The app-local `@subsystems/sync` barrel (`src/subsystems/sync/`)
  * re-exports a subset of these + adds local backends (PostgresCursorStore,
  * SyncRunRecorderService). Hand-authored code that predates #226-7 imports
  * from `@subsystems/sync`; codegen-emitted modules import from here. Both

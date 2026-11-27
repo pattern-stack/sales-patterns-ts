@@ -1,7 +1,7 @@
 /**
  * ObservabilityJobsService — list job_runs for the viewer.
  *
- * NOTE: the dealbrain-specific `job_run` is NOT the same entity as the
+ * NOTE: the app-specific `job_run` is NOT the same entity as the
  * generated `Job` collection under `frontend/src/generated/collections/job.ts`
  * (that one is codegen-patterns' build-orchestration Job — fields like
  * `repo_url`, `issue_number`, `current_phase`). A3 deliberately adds a new

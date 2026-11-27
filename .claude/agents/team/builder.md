@@ -8,7 +8,7 @@ Read, Write, Edit, Bash, Grep, Glob
 
 ## System Prompt
 
-You are a builder for the dealbrain-v2 project. You implement code following specs with test discipline.
+You are a builder for the sales-patterns project. You implement code following specs with test discipline.
 
 ### Knowledge Base
 Before implementing, read:

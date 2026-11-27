@@ -1,4 +1,4 @@
-# Dealbrain Domain Model
+# Domain Model
 
 ## Entity Relationship Diagram
 
@@ -159,7 +159,7 @@ graph LR
         GEMINI[Google<br/>Gemini]
     end
 
-    subgraph Dealbrain
+    subgraph App
         SYNC[Sync Engine]
         PROCESS[Processing Pipeline]
         AGENT[Agent Layer]

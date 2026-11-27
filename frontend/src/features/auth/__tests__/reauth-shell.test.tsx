@@ -48,7 +48,7 @@ const HEALTHY: IntegrationSummary = {
   id: "int-healthy-1",
   provider: "salesforce-crm",
   status: "connected",
-  externalAccountLabel: "tempo.my.salesforce.com",
+  externalAccountLabel: "acme.my.salesforce.com",
   lastRefreshedAt: "2026-04-26T17:42:11.000Z",
 };
 

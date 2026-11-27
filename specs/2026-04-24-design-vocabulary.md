@@ -148,7 +148,7 @@ Each phase passes typecheck/lint/tests + a browser-pilot visual verification bef
 
 After phase 4 ships and the vocabulary is stable, evaluate which atoms promote to `@pattern-stack/frontend-patterns`:
 - **Strong candidates**: `Chip`, `StatusBadge`, `StatusDot`, `ID`, `Timestamp`, `EmptyCell`, `Row`, `KV` — domain-agnostic, shape data-dense apps.
-- **Weak candidates**: `PoolChip` (dealbrain-specific), `Sparkline` (overlaps existing chart libs).
+- **Weak candidates**: `PoolChip` (app-specific), `Sparkline` (overlaps existing chart libs).
 - **Geometry tokens** (radius / row-height / spacing scale) are the single biggest upstream ask; package currently exposes color but not geometry. Target a dedicated PR.
 
 ## Decisions (locked 2026-04-24)

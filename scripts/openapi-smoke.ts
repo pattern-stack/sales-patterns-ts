@@ -74,13 +74,13 @@ async function main(): Promise<void> {
 
   const registry = app.get<OpenApiRegistry>(OPENAPI_REGISTRY);
   const registryDocument = await registry.build({
-    title: 'Dealbrain v2',
+    title: 'Sales Patterns',
     version: '0.1.0',
     description: 'CRM domain API — account, contact, opportunity + EAV.',
   });
 
   const docBuilder = new DocumentBuilder()
-    .setTitle('Dealbrain v2')
+    .setTitle('Sales Patterns')
     .setVersion('0.1.0')
     .addBearerAuth()
     .build();

@@ -1,4 +1,4 @@
-# Audit Tier — dealbrain-v2 consumer migration
+# Audit Tier — sales-patterns consumer migration
 
 **Status:** Plan — companion to upstream `pattern-stack/codegen-patterns#242`
 (epic in flight). Sequenced to land **before** AUDIT-3 ships upstream so the
@@ -7,7 +7,7 @@ hand-rolled stamping matches the upstream Zod contract byte-for-byte.
 ## 1. Why this exists now
 
 Upstream PR #219 (merged) defines the audit-tier design. Epic #242 ships the
-implementation as five PRs (AUDIT-1..5). Until AUDIT-2/3 land, dealbrain-v2's
+implementation as five PRs (AUDIT-1..5). Until AUDIT-2/3 land, sales-patterns'
 hand-rolled `generated/bus.ts` + `generated/registry.ts` are the canonical
 emit path here — so the consumer must stamp `tier` locally to avoid a silent
 migration when upstream catches up.
@@ -178,7 +178,7 @@ No `IObservability` read for audit-blocks in this epic. Per upstream
 real consumer asks. If we want a counter sooner, self-publish a
 `bridge.audit_blocked` audit event — AUDIT-5 viewer surfaces it for free.
 
-### M5 — Viewer (dealbrain-only; mirrors upstream AUDIT-5)
+### M5 — Viewer (app-only; mirrors upstream AUDIT-5)
 
 API — `src/shared/observability/events.controller.ts` +
 `events.service.ts`:
@@ -252,7 +252,7 @@ When `codegen-patterns` AUDIT-2/3 are released:
    upstream in M3 / M4 to minimize this).
 3. Drop the `HAND-EXTENDED GENERATED FILE` banners; remove the entries
    from `docs/hand-extended-generated-files.md`.
-4. Run `just test-baseline` (or dealbrain equivalent) — green = clean
+4. Run `just test-baseline` (or this app's equivalent) — green = clean
    cutover.
 5. Delete `scripts/regen-lifecycle-event-registry.ts` if upstream
    AUDIT-2 generator handles lifecycle entries automatically (likely

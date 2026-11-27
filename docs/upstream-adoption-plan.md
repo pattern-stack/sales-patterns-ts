@@ -13,7 +13,7 @@
 2. **CRM is more centralized than it looks.** The `ICrmPort` + canonical models + entity graph are 100% domain-centralized; provider adapters are thin. ~22% of CRM-adjacent code already lives in provider-agnostic subsystems (`src/subsystems/{auth,sync}/`).
 3. **Patterns primitive is gated on RFC** (`feat/patterns-primitive` branch, ADR-031). Until that lands, the `CrmEntity` Pattern stays in-repo. Auth + sync subsystems do NOT need Patterns and can hoist independently.
 4. **Events + Jobs Phase 1 is shipped upstream** (15 PRs merged 2026-04-20). We adopt now — and we own polish issues + the next phase.
-5. **The Event-to-Job Bridge (ADR-023) is greenfield.** Referenced as "Phase 2" in ADR-022 but no spec written. Given Dealbrain is the canonical use case (sync run + outbound write + webhook ingest all need bridging), we're the natural author. Material new upstream IP we'd contribute.
+5. **The Event-to-Job Bridge (ADR-023) is greenfield.** Referenced as "Phase 2" in ADR-022 but no spec written. Given this app is the canonical use case (sync run + outbound write + webhook ingest all need bridging), we're the natural author. Material new upstream IP we'd contribute.
 6. **Recommended sequence:** Events install + B7 emit (1 day) → Jobs install (3-5 days) → write ADR-023 + bridge implementation (1 week) → migrate sync orchestration to jobs through the bridge (1 week) → close upstream issues #59 + #60.
 
 ---
@@ -157,7 +157,7 @@ The "B7 deferred" event work in `docs/post-crm-sync-followups.md` is exactly thi
 | `WriteCrmFieldUseCase` (currently called inline by smoke scripts only) | Outbound-event subscriber spawns a write job in the `events_outbound` pool |
 | `StubLoopbackFingerprintStore` (in-memory) | Dedupe via `Job.dedupe_key` (built into job_run) |
 
-The `sync_runs` / `sync_run_items` schema overlaps heavily with `job_run` / `job_step`. ADR-022 explicitly cites Dealbrain-style "no hierarchy / no ownership" as the motivating pain point. We're literally the case study.
+The `sync_runs` / `sync_run_items` schema overlaps heavily with `job_run` / `job_step`. ADR-022 explicitly cites this app's style of "no hierarchy / no ownership" as the motivating pain point. We're literally the case study.
 
 ### Pool design for our domain
 
@@ -181,11 +181,11 @@ Slow CRM writes won't stall change-event propagation; outbound webhooks won't qu
 
 ## Part 5 — Sequence (App-Side + Upstream Interleaved)
 
-Because we're owners, every phase has both an **app-side** column (changes here in `dealbrain-v2`) and an **upstream** column (PRs/issues against `codegen-patterns`). Plan them together.
+Because we're owners, every phase has both an **app-side** column (changes here in `sales-patterns`) and an **upstream** column (PRs/issues against `codegen-patterns`). Plan them together.
 
 ### Phase A — Adopt Events + Emit B7 (1 day)
 
-| App-side (`dealbrain-v2`) | Upstream (`codegen-patterns`) |
+| App-side (`sales-patterns`) | Upstream (`codegen-patterns`) |
 |---|---|
 | `pts codegen subsystem install events` (EVT-8 scaffold) | None — Phase 1 stable. File polish PRs as we hit issues. |
 | Atlas migration: `domain_events` table | — |
@@ -217,7 +217,7 @@ That's the entire upstream artifact today. We write the ADR.
 
 | App-side | Upstream |
 |---|---|
-| Drive design via the dealbrain use case (CRM sync trigger, outbound write trigger, webhook trigger) | **Author `docs/adrs/ADR-023-event-to-job-bridge.md`** |
+| Drive design via this app's use case (CRM sync trigger, outbound write trigger, webhook trigger) | **Author `docs/adrs/ADR-023-event-to-job-bridge.md`** |
 | First `IJobBridge` consumer scaffold | **Open epic + child issues (BR-1..BR-N) following the JOB-1..8 / EVT-1..8 cadence** |
 | Bind `crm.sync.completed` event → `notify_dependents` job (proof-of-life trigger) | **PR sequence: schema → protocol → backends → tests → scaffold → docs/skill** |
 | Bind `crm.outbound.write.requested` event → `WriteCrmFieldJobHandler` | (same) |
@@ -281,7 +281,7 @@ Watch `feat/patterns-primitive` (commit `c6c9332`) + ADR-031. When merged:
 
 4. **`SyncRunRecorderService` deprecation.** It writes to CRM-specific tables and any UI/analytics consumers would need updating. No known consumers today (sync run data only consumed by the recorder itself + the smoke output). Verify before drop.
 
-5. **BullMQ deferral.** Upstream Phase 1 Jobs is Drizzle-backend-only. If we ever want Bull Board's UI or BullMQ FlowProducer's parent/child semantics, we wait until Phase 6+. As owners, we could prioritize a BullMQ backend if Dealbrain's debugging needs justify it — but Phase 1 Drizzle backend covers everything functional. UI is the only gap.
+5. **BullMQ deferral.** Upstream Phase 1 Jobs is Drizzle-backend-only. If we ever want Bull Board's UI or BullMQ FlowProducer's parent/child semantics, we wait until Phase 6+. As owners, we could prioritize a BullMQ backend if this app's debugging needs justify it — but Phase 1 Drizzle backend covers everything functional. UI is the only gap.
 
 6. **Patterns RFC convergence timeline.** Could be days, could be weeks. Don't block adoption — Events + Jobs are independent of Patterns. The `CrmEntity` Pattern (Phase F) waits.
 
@@ -308,4 +308,4 @@ Watch `feat/patterns-primitive` (commit `c6c9332`) + ADR-031. When merged:
 4. **Keep or drop the existing `sync_runs` / `sync_run_items` tables once jobs are migrated?** Decision deferred to Phase D — depends on whether any UI/analytics gets built against them in the meantime.
 5. **Atlas project-wide or subsystems-only?** Decide before Phase A. Quick ADR in this repo. If subsystems-only, we maintain two migration paths (codegen-emitted entity tables stay on `drizzle-kit push` / regen). If project-wide, we cut over everything at once.
 6. **BullMQ backend prioritization.** Do we want Bull Board badly enough to push BullMQ orchestrator backend to Phase 2 instead of Phase 6? Argument for: CRM sync visibility is worth it. Argument against: distracts from bridge + signals work that's actually new IP.
-7. **Bridge consumer-first or upstream-first?** When we author ADR-023, do we (a) ship the implementation in `dealbrain-v2` first, then extract upstream once it's working (per "build first, extract later" — `feedback_build_first_extract_later.md` memory), or (b) write the spec + scaffold upstream first and consume it here? The pattern from auth + sync extraction was option (a). Recommend same.
+7. **Bridge consumer-first or upstream-first?** When we author ADR-023, do we (a) ship the implementation in `sales-patterns` first, then extract upstream once it's working (per "build first, extract later" — `feedback_build_first_extract_later.md` memory), or (b) write the spec + scaffold upstream first and consume it here? The pattern from auth + sync extraction was option (a). Recommend same.

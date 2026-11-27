@@ -2,7 +2,7 @@
  * Unit tests for LoopbackStoreAdapter.
  *
  * Tests the upstream `ILoopbackFingerprintStore<T>` interface adapter that
- * wraps dealbrain's `StubLoopbackFingerprintStore` (check/clear interface)
+ * wraps the app's `StubLoopbackFingerprintStore` (check/clear interface)
  * in the `isEchoOfOwnWrite` interface required by `createLoopbackMiddleware`
  * (#226-5, ADR-033).
  */

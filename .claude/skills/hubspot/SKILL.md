@@ -1,6 +1,6 @@
 ---
 name: hubspot
-description: Query HubSpot objects (deals, companies, contacts) and inspect OAuth token metadata in the connected dealbrain-v2 sandbox via the app's HubSpotAuthStrategy + encrypted integration row. Use when smoke-testing the Gate-1 auth extraction, inspecting HubSpot sandbox data, verifying OAuth refresh behavior, or debugging the HubSpot adapter. Trigger words: "HubSpot", "HS deal", "hubspot portal", "refresh my HubSpot token", "list hubspot deals/companies/contacts".
+description: Query HubSpot objects (deals, companies, contacts) and inspect OAuth token metadata in the connected sales-patterns sandbox via the app's HubSpotAuthStrategy + encrypted integration row. Use when smoke-testing the Gate-1 auth extraction, inspecting HubSpot sandbox data, verifying OAuth refresh behavior, or debugging the HubSpot adapter. Trigger words: "HubSpot", "HS deal", "hubspot portal", "refresh my HubSpot token", "list hubspot deals/companies/contacts".
 allowed-tools: Bash, Read
 ---
 
@@ -79,7 +79,7 @@ Raw JSON from HubSpot. Example:
 
 ## Current portal state (seeded 2026-04-20)
 
-The `deal-brain-v2` HubSpot dev sandbox (portal `343182496`, domain `findtempo.co`) is populated via `bun scripts/hubspot-seed.ts`:
+The `sales-patterns` HubSpot dev sandbox (portal `343182496`, domain `example.com`) is populated via `bun scripts/hubspot-seed.ts`:
 
 - **1 pipeline** — `Sales Pipeline` (HubSpot's default; free-tier dev sandboxes cap at 1 deal pipeline)
 - **18 companies** — 13 Meridian SaaS ports (Linear, PostHog, Vercel, Retool, Supabase, Clerk, Sentry, LaunchDarkly, Railway, Render, PlanetScale, Axiom, Statsig) + 5 partnership orgs (Cloudflare, Stripe, Zapier, Segment, AWS Activate)

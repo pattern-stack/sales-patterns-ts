@@ -59,7 +59,7 @@ From the v1 design conversation, four criteria were named for "perfect package."
 
 ## Known open questions
 
-1. **`browser-pilot` is an Anthropic-managed agent**, not local to this repo. Listing it as a prereq is fine for dealbrain-v2; cross-repo portability assumes other consumers have it. If they don't, the auditor's screenshot capture step needs a fallback.
+1. **`browser-pilot` is an Anthropic-managed agent**, not local to this repo. Listing it as a prereq is fine for sales-patterns; cross-repo portability assumes other consumers have it. If they don't, the auditor's screenshot capture step needs a fallback.
 2. **`gh-attach-image`** is local to this repo (`.claude/skills/gh-attach-image/`). For external distribution, either inline its capability or list it as a hard prereq with install instructions.
 3. **The auditor's `<7 finding ceiling`** is a heuristic. Tune after first real use — may need to be theme-count-aware (more themes → more findings expected).
 4. **Phase-jumping detection** in the specifier is intent-stated, not algorithmically specified. Specifier may produce false positives. Refine after first use.
@@ -71,7 +71,7 @@ If picking up in a new session to ship the deferred items:
 
 1. **Smoke fixture** — create `.claude/skills/design-loop/examples/smoke/spec.md` (3 atoms, 1 theme, 1 phase) + a fixture React surface that satisfies it. Run `/design-loop` against it in a clean checkout to prove the loop completes one phase end-to-end.
 2. **Dry-run mode** — add an `arguments: [spec_path, mode]` second arg with default `live`, branch in SKILL.md choreography on `mode == "dry-run"` to print phase plan without spawning agents.
-3. **First real run** — pick a small UI surface in dealbrain-v2's frontend, write a v1 spec for it, run `/design-loop`. Capture failure modes; tune agent prompts.
+3. **First real run** — pick a small UI surface in sales-patterns' frontend, write a v1 spec for it, run `/design-loop`. Capture failure modes; tune agent prompts.
 
 If picking up to actually use the loop on a real epic:
 

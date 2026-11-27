@@ -19,13 +19,13 @@ import { ReauthShell } from "./features/auth";
 // with a fully custom topbar (entity search + time-range pill + live indicator);
 // until then this gives us correct branding and an entity-search placeholder.
 const app = createReactApp({
-  title: "Dealbrain — Jobs & Events",
+  title: "Sales Patterns — Jobs & Events",
   description: "Observability viewer for jobs, events, and correlations",
   theme: "chalky-primary",
   auth: { mode: "none" },
   navigation,
   header: {
-    branding: { title: "Dealbrain" },
+    branding: { title: "Sales Patterns" },
     searchPlaceholder: "find by correlation / event / job id…",
     showConnectionStatus: false,
     showUserMenu: false,

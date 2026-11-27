@@ -1,12 +1,12 @@
 /**
  * Meridian company dataset — canonical source list for HubSpot + SFDC seed scripts.
  *
- * Ported from `Tempo-Systems/dealbrain/scripts/salesforce/src/seed.ts` on
+ * Ported from the v1 app's Salesforce seed script on
  * 2026-04-20. 40 real tech SaaS companies with realistic metadata. This file
  * is the single source of truth; downstream seed scripts (Sales pipeline,
  * Renewals pipeline, etc.) pick subsets from here by name.
  *
- * Do NOT edit individual entries without coordinating with the Tempo-Systems
+ * Do NOT edit individual entries without coordinating with the v1
  * source — we want the shape to stay aligned so cross-provider canonical
  * comparison (HubSpot vs SFDC, same company) works.
  */

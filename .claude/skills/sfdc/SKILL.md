@@ -1,6 +1,6 @@
 ---
 name: sfdc
-description: Query, describe, and modify Salesforce records in the connected dealbrain-v2 sandbox via the app's existing auth path (SalesforceAuthStrategy + encrypted integration row). Use when smoke-testing the CRM sync engine, inspecting sandbox data, touching a record to force the next sync to see a change, or debugging field mappings. Trigger words: "SFDC", "Salesforce", "SOQL", "describe the Opportunity object", "touch an opportunity", "what fields does X have in SFDC", "update SFDC record".
+description: Query, describe, and modify Salesforce records in the connected sales-patterns sandbox via the app's existing auth path (SalesforceAuthStrategy + encrypted integration row). Use when smoke-testing the CRM sync engine, inspecting sandbox data, touching a record to force the next sync to see a change, or debugging field mappings. Trigger words: "SFDC", "Salesforce", "SOQL", "describe the Opportunity object", "touch an opportunity", "what fields does X have in SFDC", "update SFDC record".
 allowed-tools: Bash, Read
 ---
 

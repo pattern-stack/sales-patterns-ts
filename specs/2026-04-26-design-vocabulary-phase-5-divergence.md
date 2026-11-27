@@ -142,7 +142,7 @@ Spawn each agent into its own worktree under `.claude/worktrees/design-N-<slug>`
 Pre-existing pattern; the repo already has `.claude/worktrees/` populated
 from prior work.
 
-**Port allocation problem:** dealbrain-v2 doesn't have a clean
+**Port allocation problem:** sales-patterns doesn't have a clean
 multi-instance port story. Backend defaults to `9100`, frontend to
 `4000`. If two worktrees try to `pts dev` simultaneously, the second
 fails with EADDRINUSE.

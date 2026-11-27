@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Dealbrain v2 — greenfield rebuild using codegen-patterns (Clean-Lite-PS architecture).
+Sales Patterns — greenfield rebuild using codegen-patterns (Clean-Lite-PS architecture).
 
 ## Guiding Specs
 
@@ -53,7 +53,7 @@ External Systems ← Adapters ← Ports ← Use Cases
 - `external_id_tracking` — `external_id`, `provider`, `provider_metadata` columns
 
 **Subsystems (from codegen):** events, jobs, cache, storage, analytics. All follow Protocol → Backend → Factory.
-**Planned extensions (dealbrain-specific):** broadcast, integrations, llm, agents. Will follow the same pattern.
+**Planned extensions (app-specific):** broadcast, integrations, llm, agents. Will follow the same pattern.
 
 ## Codegen Workflow
 
@@ -119,7 +119,7 @@ pts codegen entity new <name>    # Generate a single entity
 pts doctor                       # Environment health check
 ```
 
-Ports are offset per project (current offset: +1000 — postgres=6432, backend=9000). See `.env` for the full map. DB URL pattern: `postgresql://dealbrain-v2:password@localhost:6432/dealbrain-v2`.
+Ports are offset per project (current offset: +1000 — postgres=6432, backend=9000). See `.env` for the full map. DB URL pattern: `postgresql://sales-patterns:password@localhost:6432/sales-patterns`.
 
 ## Code Style
 
@@ -132,7 +132,7 @@ Ports are offset per project (current offset: +1000 — postgres=6432, backend=9
 
 - **codegen-patterns** — `/Users/dug/Projects/sandbox/codegen-patterns` — template source of truth (`@pattern-stack/codegen`)
 - **agentic-patterns-ts** — `/Users/dug/Projects/sandbox/agentic-patterns-ts` — agent framework (`@agentic-patterns/core`, `@agentic-patterns/runtime`, `@agentic-patterns/server`)
-- **dealbrain v1** — `/Users/dug/Projects/dealbrain` — reference implementation (v1 patterns, not to be copied verbatim)
+- **v1** — a previous internal app — reference implementation (v1 patterns, not to be copied verbatim)
 
 ## Key Decisions
 
@@ -253,13 +253,13 @@ User pools registered today:
 - Reserved `events_inbound/change/outbound` (concurrency 32 each) — bridge drain only; never target with a user `@JobHandler`
 
 **When to revisit the embedded/standalone decision:** if deploy overhead
-measurably outweighs isolation benefit (not realistic for dealbrain at
+measurably outweighs isolation benefit (not realistic for this app at
 current scale) OR if a workload legitimately needs the API's NestJS
 container (unlikely; handler DI works standalone).
 
 ## HubSpot Sandbox State
 
-The connected HubSpot dev portal (`343182496`, `findtempo.co`) is seeded by
+The connected HubSpot dev portal (`343182496`, `example.com`) is seeded by
 `bun scripts/hubspot-seed.ts` with the Meridian dataset:
 - 1 pipeline (HubSpot default — free tier caps at 1 deal pipeline)
 - 18 companies (real SaaS company names — public entities, not PII),
@@ -277,7 +277,7 @@ section + `scripts/hubspot.ts` CLI usage.
 **Contact data policy:** `scripts/meridian/seed-data.ts` CONTACTS are
 invented — NO real executives, founders, or employees of the listed
 companies. Prior revisions used real public names (ported from
-`Tempo-Systems/dealbrain/scripts/salesforce/src/seed.ts` which predates
+the v1 app's Salesforce seed script, which predates
 this concern); those were replaced 2026-04-20. Do NOT re-port contacts
 from v1. If v1 data is ever needed as a reference, strip names before
 importing. Wipe script: `bun scripts/hubspot-wipe-seeded.ts`.

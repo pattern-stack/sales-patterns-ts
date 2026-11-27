@@ -1,11 +1,11 @@
-# Handoff — Observability layer (dealbrain-v2 + codegen-patterns)
+# Handoff — Observability layer (sales-patterns + codegen-patterns)
 
-**Goal:** Build a runtime observability surface for the live stack (pool depths, sync-run health, failed jobs, bridge delivery state). Prototype in dealbrain-v2 to unblock immediate debugging. Extract upstream into `codegen-patterns` once a second concrete consumer exists.
+**Goal:** Build a runtime observability surface for the live stack (pool depths, sync-run health, failed jobs, bridge delivery state). Prototype in sales-patterns to unblock immediate debugging. Extract upstream into `codegen-patterns` once a second concrete consumer exists.
 
 This work spans **two repos**:
 
 ```
-/Users/dug/Downloads/dealbrain-v2/          (primary — consumer + prototype)
+<this repo>/                                (primary — consumer + prototype)
 /Users/dug/Projects/codegen-patterns/       (upstream — eventual home)
 ```
 
@@ -28,7 +28,7 @@ The downstream blocker — the CRM_PORT_REGISTRY → factory → use-case dispat
 Per the user's validated **build-first-extract-later** principle (Gate-1 auth, HubSpot adapter findings):
 
 ```
-Stage 1 — Prototype in dealbrain-v2     ← start here
+Stage 1 — Prototype in sales-patterns     ← start here
   Extend the existing src/shared/observability/ module with on-demand
   status surface. Get debugging tooling we can use today.
 
@@ -43,7 +43,7 @@ Stage 3 — Extract upstream
   StackStatusService (new). That's the extraction trigger.
   
   File upstream issue for an `observability` subsystem in
-  codegen-patterns. Both dealbrain-side pieces become consumers of
+  codegen-patterns. Both app-side pieces become consumers of
   upstream primitives. Cleans up the long-standing bridge-metrics
   wart at the same time.
 ```
@@ -52,7 +52,7 @@ Stage 3 — Extract upstream
 
 ---
 
-## Stage 1 plan — dealbrain-v2
+## Stage 1 plan — sales-patterns
 
 ```
 src/shared/observability/                  (extend in place — module exists)
@@ -103,7 +103,7 @@ codegen-patterns proposed shape:
   ├── observability.drizzle-backend.ts   (queries each subsystem's tables)
   ├── observability.module.ts            (Module → Backend → Factory)
   └── reporters/
-      ├── bridge-metrics.reporter.ts     (relocated from dealbrain)
+      ├── bridge-metrics.reporter.ts     (relocated from this app)
       └── (room to grow)
 ```
 
@@ -112,7 +112,7 @@ codegen-patterns proposed shape:
 - StackStatusService (Stage 1)
 - The "every consumer of jobs/bridge/sync needs visibility into them" generic need
 
-**Then back in dealbrain:** delete `src/shared/observability/`, swap to `import { ObservabilitySubsystemModule } from '@pattern-stack/codegen/runtime/observability'`. Net negative LOC in dealbrain.
+**Then back in this app:** delete `src/shared/observability/`, swap to `import { ObservabilitySubsystemModule } from '@pattern-stack/codegen/runtime/observability'`. Net negative LOC in this app.
 
 ---
 
@@ -154,8 +154,8 @@ codegen-patterns@main (post-v0.4.2; not yet released):
 │            params resolve  ← prerequisite for ANY @JobHandler with deps
 └── c685a63  fix(jobs): same for memory backend (twin)
 
-dealbrain-v2 mirrors both fixes locally in src/shared/subsystems/jobs/.
-When upstream releases the next version, dealbrain can drop the local
+sales-patterns mirrors both fixes locally in src/shared/subsystems/jobs/.
+When upstream releases the next version, this app can drop the local
 mirror.
 ```
 
@@ -163,9 +163,9 @@ mirror.
 
 Phase 1 of App-Defined Patterns landed 2026-04-21 — ADR-031, PRs #142–#145.
 `docs/adrs/ADR-031-app-defined-patterns.md` in codegen-patterns is the binding
-design doc. Dealbrain entity YAML already uses `pattern: Synced`.
+design doc. This app's entity YAML already uses `pattern: Synced`.
 
-### What dealbrain has NOT adopted from Phase 1
+### What this app has NOT adopted from Phase 1
 
 Nothing missing for adoption — the YAML migration is done. There is no
 `CrmEntityRepository` base class to wrap (EAV dual-write lives in use cases
@@ -221,7 +221,7 @@ codegen-patterns:
 ├── docs/CONSUMER-SETUP.md                          (Patterns adoption recipe)
 └── docs/RUNBOOK-bridge.md                          (bridge sampler interpretation)
 
-dealbrain-v2:
+sales-patterns:
 ├── CLAUDE.md                                        (project overview)
 ├── docs/hand-extended-generated-files.md           (regen survival rules)
 ├── docs/post-crm-sync-followups.md                 (deferred work list)
@@ -244,7 +244,7 @@ dealbrain-v2:
 
 4. Check current DB state:
    PGPASSWORD=password psql -h localhost -p 6432 \
-     -U dealbrain-v2 -d dealbrain-v2 \
+     -U sales-patterns -d sales-patterns \
      -c "SELECT pool, status, count(*) FROM job_run \
          GROUP BY pool, status;"
    # Establishes "what counts existed when I started"

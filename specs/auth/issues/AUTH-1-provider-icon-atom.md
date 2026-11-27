@@ -45,4 +45,4 @@ Then change to `import { PROVIDER_REGISTRY } from '@/features/auth/provider-regi
 
 - Registry data itself (AUTH-3).
 - Sprite-sheet alternative (spec §E.5 deferred).
-- Per-provider accent colors (spec §B.3 — chrome stays dealbrain palette).
+- Per-provider accent colors (spec §B.3 — chrome stays app palette).

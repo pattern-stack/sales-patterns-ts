@@ -60,7 +60,7 @@ class OpenApiModule {}
         },
       },
     }),
-    // Local HTTP glue for /dev/status (dealbrain-specific route + shape).
+    // Local HTTP glue for /dev/status (app-specific route + shape).
     DevStatusModule,
     SearchModule,
     OpportunityContactsHandModule,

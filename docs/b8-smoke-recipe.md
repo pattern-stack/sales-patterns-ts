@@ -12,7 +12,7 @@ dev instance. Complements the automated B8 test at
 - Backend booted with `CRM_SYNC_V2=true` (default):
   ```
   CRM_SYNC_V2=true \
-  DATABASE_URL=postgresql://postgres:pass@localhost:54322/dealbrain_v2 \
+  DATABASE_URL=postgresql://postgres:pass@localhost:54322/sales_patterns \
   bun src/main.ts
   ```
 - Env vars (Stack D):
