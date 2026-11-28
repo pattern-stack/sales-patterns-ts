@@ -155,12 +155,12 @@ describe('hubspot-mapper', () => {
         id: '88',
         properties: {
           name: 'x',
-          domain: 'findtempo.co',
+          domain: 'example.com',
           hs_lastmodifieddate: '2026-04-20T00:00:00Z',
         },
       };
       const result = toCanonicalAccount(company);
-      expect(result.website).toBe('https://findtempo.co');
+      expect(result.website).toBe('https://example.com');
     });
 
     it('leaves website null when both website and domain are absent', () => {

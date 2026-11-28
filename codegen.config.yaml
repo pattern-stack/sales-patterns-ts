@@ -65,7 +65,7 @@ jobs:
   # Chosen after seeing embedded workers lock up the API on stale jobs
   # in a prior project. Switch criteria for going back to embedded:
   # deploy overhead outweighs isolation benefit (not realistic for
-  # dealbrain).
+  # this app).
   worker_mode: standalone
 
   # ── Pools (logical lanes; one worker per pool) ──
@@ -117,7 +117,7 @@ openapi:
   # ── Document metadata rendered in Swagger UI ──
   # `title` appears as the page heading; `version` in the header badge.
   # `description` is the paragraph beneath the title.
-  title: Dealbrain v2
+  title: Sales Patterns
   version: 0.1.0
   description: CRM domain API — account, contact, opportunity + EAV.
 

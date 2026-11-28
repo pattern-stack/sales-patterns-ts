@@ -1,7 +1,7 @@
 # Codegen Upstream Issues
 
 Cumulative log of bugs and gaps in `@pattern-stack/codegen` discovered while
-booting dealbrain-v2 from `codegen project init` + `codegen entity new --all`.
+booting sales-patterns from `codegen project init` + `codegen entity new --all`.
 
 Each entry: symptom → root cause → local workaround → suggested upstream fix.
 
@@ -9,7 +9,7 @@ Each entry: symptom → root cause → local workaround → suggested upstream f
 
 ## 1. `external_id_tracking` behavior fields are not injected into entity tables
 
-- **Symptom (dealbrain-v2):** `account.entity.ts`, `contact.entity.ts`,
+- **Symptom (sales-patterns):** `account.entity.ts`, `contact.entity.ts`,
   `opportunity.entity.ts` are missing `external_id`, `provider`, and
   `provider_metadata` columns even though their YAML lists
   `behaviors: [..., external_id_tracking]`. Yet the generated repository and
@@ -27,7 +27,7 @@ Each entry: symptom → root cause → local workaround → suggested upstream f
   (The repository templates correctly assume the columns are there, hence the
   asymmetry.)
 - **Local workaround:** Hand-added `externalId varchar`, `provider varchar`,
-  `providerMetadata jsonb` to all three synced entity tables in dealbrain-v2.
+  `providerMetadata jsonb` to all three synced entity tables in sales-patterns.
 - **Suggested upstream fix:** In `entity.ejs.t`, after the `hasSoftDelete`
   block, emit columns from every active behavior's `fields[]` (driven by
   `behaviors/index.ts`). Same for the `clpDrizzleImports` collection — it
@@ -38,7 +38,7 @@ Each entry: symptom → root cause → local workaround → suggested upstream f
 
 ## 2. clean-lite-ps entity template emits self-referential import for self-FK relationships
 
-- **Symptom (dealbrain-v2):** `account.entity.ts` was generated with
+- **Symptom (sales-patterns):** `account.entity.ts` was generated with
   `import { accounts } from '../accounts/account.entity';` at the top of its
   own file (a self-import) AND a duplicate `export const accounts = pgTable(...)`
   later — TS2300 "Duplicate identifier 'accounts'" / TS2440 import conflict.
@@ -64,7 +64,7 @@ Each entry: symptom → root cause → local workaround → suggested upstream f
 
 ## 3. `tokens.ts` shim authored by `codegen project init` only re-exports `DRIZZLE`
 
-- **Symptom (dealbrain-v2):** Generated services do
+- **Symptom (sales-patterns):** Generated services do
   `import { EVENT_BUS } from '@shared/constants/tokens'`, but the project-init
   scaffold of `src/shared/constants/tokens.ts` only re-exports `DRIZZLE`.
   Result: `Module has no exported member 'EVENT_BUS'`.
@@ -82,7 +82,7 @@ Each entry: symptom → root cause → local workaround → suggested upstream f
 
 ## 4. `codegen relationship new` emits import paths off by one directory level
 
-- **Symptom (dealbrain-v2):** `opportunity_contact.entity.ts` was generated
+- **Symptom (sales-patterns):** `opportunity_contact.entity.ts` was generated
   with `import { contacts } from '../../contacts/contact.entity';` and
   `import { opportunities } from '../../opportunities/opportunity.entity';`,
   but the file lives at `src/modules/opportunity_contacts/`, so the correct
@@ -104,7 +104,7 @@ Each entry: symptom → root cause → local workaround → suggested upstream f
 
 ## 5. Junction module from `codegen relationship new` is not added to the `GENERATED_MODULES` barrel
 
-- **Symptom (dealbrain-v2):** `src/generated/modules.ts` listed only the 5
+- **Symptom (sales-patterns):** `src/generated/modules.ts` listed only the 5
   entity modules, not the `OpportunityContactsModule` produced from
   `relationships/opportunity_contact.yaml`. `src/generated/schema.ts`
   similarly omitted `opportunity_contact.entity`. The relationship's tables,
@@ -125,7 +125,7 @@ Each entry: symptom → root cause → local workaround → suggested upstream f
 
 ## 6. Self-FK relationships generate a relation key named after the target entity, not the FK column
 
-- **Symptom (dealbrain-v2):** Account's self-FK `parent_account_id` produced
+- **Symptom (sales-patterns):** Account's self-FK `parent_account_id` produced
   `accountsRelations = relations(accounts, ({ one }) => ({ account: one(...)
   }))` — the relation key is `account`, which is misleading and collides if
   there were ever a non-parent account FK.
@@ -145,7 +145,7 @@ Each entry: symptom → root cause → local workaround → suggested upstream f
 
 ## 7. Drizzle "two copies" type clash when `@shared/base-classes/*` re-exports from the sibling repo
 
-- **Symptom (dealbrain-v2):** Out of the box, `bunx tsc --noEmit` produced ~30
+- **Symptom (sales-patterns):** Out of the box, `bunx tsc --noEmit` produced ~30
   errors of the form `Types have separate declarations of a private property
   'shouldInlineParams'` and "type 'PgTableWithColumns<...>' is not assignable
   to type 'PgTableWithColumns<any>'". Both projects had `drizzle-orm@0.45.2`
@@ -155,7 +155,7 @@ Each entry: symptom → root cause → local workaround → suggested upstream f
   `export * from '../../../../codegen-patterns/runtime/base-classes/...'`.
   TS resolves the runtime's drizzle types from
   `codegen-patterns/node_modules/drizzle-orm`, but the consumer's generated
-  code uses `dealbrain-v2/node_modules/drizzle-orm`. The resulting two
+  code uses `sales-patterns/node_modules/drizzle-orm`. The resulting two
   `PgTable` types don't unify even at identical versions. CONSUMER-SETUP.md
   even documents this in Troubleshooting and tells the user to vendor the
   files instead — but `codegen project init` writes the broken re-export

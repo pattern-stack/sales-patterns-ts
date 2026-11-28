@@ -1,8 +1,8 @@
-# Handoff — Dealbrain v2
+# Handoff — Sales Patterns
 
 **Last updated:** 2026-04-20
 **State:** Gate-1 auth extraction complete + HubSpot sandbox seeded. CRM Stack 3 (HubSpot adapter) specced as 9-child epic, ready to execute.
-**Repo:** `pattern-stack/sales-patterns-ts` (private; was dealbrain-v2)
+**Repo:** `pattern-stack/sales-patterns-ts` (private)
 
 ---
 
@@ -12,19 +12,19 @@
 # 1. Clone this repo and codegen-patterns as siblings of your Projects root
 #    (codegen.engine in patterns.yaml resolves as ../../Projects/codegen-patterns)
 cd ~/Projects && git clone <codegen-patterns-remote> codegen-patterns
-cd ~/Downloads && git clone <dealbrain-v2-remote> dealbrain-v2
-cd dealbrain-v2
+cd ~/Downloads && git clone <sales-patterns-remote> sales-patterns
+cd sales-patterns
 
 # 2. Install JS deps
 bun install
 
 # 3. Start services + push schema
 pts services up
-DATABASE_URL=postgresql://dealbrain-v2:password@localhost:6432/dealbrain-v2 \
+DATABASE_URL=postgresql://sales-patterns:password@localhost:6432/sales-patterns \
   bunx drizzle-kit push --force
 
 # 4. Boot app
-DATABASE_URL=postgresql://dealbrain-v2:password@localhost:6432/dealbrain-v2 \
+DATABASE_URL=postgresql://sales-patterns:password@localhost:6432/sales-patterns \
   bun src/main.ts
 ```
 
@@ -89,16 +89,16 @@ See CLAUDE.md's "CRM Sync Engine v2 — What's Stubbed" section. Four remaining 
 
 As of 2026-04-19, the following additional PRs have merged:
 - **#52** — `generate.writes` YAML flag so codegen emits trivial create/update/delete use cases.
-- **#53** — `eav: true` emits paired reads + transactional compound-write use cases. Includes 3 dogfooding fixes discovered via dealbrain-v2 first-consumer regen (delete use-case `Promise<void>`, decimal type alignment, `closeDate { mode: 'date' }`).
+- **#53** — `eav: true` emits paired reads + transactional compound-write use cases. Includes 3 dogfooding fixes discovered via sales-patterns first-consumer regen (delete use-case `Promise<void>`, decimal type alignment, `closeDate { mode: 'date' }`).
 - **#54** — Filter query generation (`queries: { filters, search, paginate }`), `ZodValidationPipe` runtime validation on generated controllers, 404 on GET after soft-delete.
 - **#55** — Slim EAV consumer contract: lifts tx-aware base classes + `ZodValidationPipe` + eav-helpers into `codegen init` scaffold, adds `eav_value_table: true` YAML flag that emits the compound EAV service methods directly (no more hand extension).
 
 All baseline test failures on codegen-patterns main were cleaned up in parallel (commits 53c83db, dbdd2a4, 118bace, 05788d6, b634f8c): 0 fail / 0 errors / 603 pass + 61 intentional skips gated behind `SCAFFOLD_INTEGRATION=1`.
 
 Relevant in-flight upstream work:
-- RFC `docs/RFC-app-defined-patterns.md` — Patterns primitive. Dealbrain-v2's CRM stack is the trigger case and first consumer demo.
+- RFC `docs/RFC-app-defined-patterns.md` — Patterns primitive. Sales Patterns' CRM stack is the trigger case and first consumer demo.
 
-**Consumer-bump opportunity:** once PR #55 is released as a `@pattern-stack/codegen` version tag, re-running `pts codegen init` + `pts codegen gen-all` in dealbrain-v2 would replace A0/A0.5/A0.6's hand base-class work with scaffolded equivalents. Pure cleanup — current hand work still functions. Track as a future follow-up.
+**Consumer-bump opportunity:** once PR #55 is released as a `@pattern-stack/codegen` version tag, re-running `pts codegen init` + `pts codegen gen-all` in sales-patterns would replace A0/A0.5/A0.6's hand base-class work with scaffolded equivalents. Pure cleanup — current hand work still functions. Track as a future follow-up.
 
 ---
 

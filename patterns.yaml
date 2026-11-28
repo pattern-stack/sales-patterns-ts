@@ -1,4 +1,4 @@
-project: dealbrain-v2
+project: sales-patterns
 services:
   postgres:
     enabled: true

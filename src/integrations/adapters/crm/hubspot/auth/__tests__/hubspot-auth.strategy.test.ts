@@ -28,7 +28,7 @@ function makeIntegration(
 		expiresAt: new Date("2026-04-20T01:00:00Z"),
 		providerMetadata: {
 			hubId: 343182496,
-			hubDomain: "dealbrain-sandbox.hubspot.com",
+			hubDomain: "example-sandbox.hubspot.com",
 		},
 		createdAt: new Date("2026-04-20T00:00:00Z"),
 		updatedAt: new Date("2026-04-20T00:00:00Z"),

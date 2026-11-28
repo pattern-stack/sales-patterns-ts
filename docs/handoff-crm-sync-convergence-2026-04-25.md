@@ -151,7 +151,7 @@ tests, tsc clean.
 
 Demonstrates the convergence pattern reuses cleanly for a non-CRM domain
 (Transcript with Fathom-mock provider). Ground-truth shape mirrors
-dealbrain v1's transcript entity + Tempo-Systems/dealbrain#1504's Fathom
+the v1 app's transcript entity + a v1 PR's Fathom
 adapter.
 
 **Pending user evaluation** — user noted transcripts likely won't be EAV
@@ -178,7 +178,7 @@ merges.
 ## Resuming from this handoff
 
 ```bash
-cd /Users/dug/Downloads/dealbrain-v2
+cd <repo root>
 git checkout feat/crm-sync-converge-on-subsystem
 git log --oneline -3                     # verify HEAD = f0d033e or later
 bun x tsc --noEmit                       # should be clean

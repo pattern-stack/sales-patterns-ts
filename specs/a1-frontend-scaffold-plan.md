@@ -1,6 +1,6 @@
 # A1 — Frontend Scaffold + Chalky Primary Theme + Atoms (Implementation Spec)
 
-- **Parent spec (source of truth):** `/Users/dug/Downloads/dealbrain-v2/specs/2026-04-22-jobs-events-viewer-mvp.md`
+- **Parent spec (source of truth):** `specs/2026-04-22-jobs-events-viewer-mvp.md`
 - **Issue:** `pattern-stack/sales-patterns-ts#34`
 - **Stack:** A1 of A1–A4 (blocks A2, A3)
 - **Foundation pkg (pinned, exact):** `@pattern-stack/frontend-patterns@0.2.0-alpha.11`
@@ -32,10 +32,10 @@ This spec only replicates decisions that refine or resolve the parent spec. When
 - `frontend/package.json`, `vite.config.ts`, `tsconfig.json` + `tsconfig.app.json` + `tsconfig.node.json`, `tailwind.config.js`, `postcss.config.js`, `index.html`, `eslint.config.js`
 - `src/main.tsx` using `createReactApp({ title, theme, navigation })`
 - `src/app/routes.tsx`, `src/app/navigation.ts`, `src/app/theme-chalky-primary.css`
-- Seven dealbrain atoms under `src/atoms/` + Vitest-RTL smoke tests per atom (a11y asserts)
+- Seven app atoms under `src/atoms/` + Vitest-RTL smoke tests per atom (a11y asserts)
 - `/overview` route renders pkg `DashboardTemplate` (empty shell)
 - Placeholder "coming soon" pages for `/events`, `/jobs`, `/pools`, `/bridge`
-- ESLint design-system plugin wired at **error** severity for dealbrain rules (see §7)
+- ESLint design-system plugin wired at **error** severity for app rules (see §7)
 - **`<CorrelationTraceDrawerMount />` stub** at app root — renders `null` for now. A3 fills the body; A3 MUST NOT edit `routes.tsx` / `main.tsx`.
 - **`frontend/e2e/` Playwright harness** — `playwright.config.ts` + one `smoke.spec.ts` that visits `/overview` and asserts 200. A2/A3/A4 append spec files.
 - Optional port of `Jobs and Event System/src/data.js` → `src/__fixtures__/mock-data.ts` only if required for an atom test (no atom test in this spec requires it)
@@ -100,7 +100,7 @@ Fetched from `gh api repos/pattern-stack/frontend-patterns/contents/package.json
 
 ```json
 {
-  "name": "@dealbrain/frontend",
+  "name": "@sales-patterns/frontend",
   "private": true,
   "type": "module",
   "version": "0.0.0",
@@ -228,7 +228,7 @@ import { routes } from "./app/routes";
 import { CorrelationTraceDrawerMount } from "./organisms/CorrelationTraceDrawerMount";
 
 const app = createReactApp({
-  title: "Dealbrain — Jobs & Events",
+  title: "Sales Patterns — Jobs & Events",
   theme: "chalky-primary",
   enableAuth: false,          // MVP: internal tool, auth is backend dev-bypass
   navigation,
@@ -514,7 +514,7 @@ Inspected `pattern-stack/frontend-patterns@0.2.0-alpha.11:src/molecules/layout/S
 
 **Upstream issue to file (builder opens on `pattern-stack/frontend-patterns` during A1):**
 > **Title:** SidebarProvider should support resizable width with persistence
-> **Body:** Consumers need a draggable / resizable sidebar whose width persists across reloads (localStorage). Today `SidebarProvider` only exposes `isExpanded / setIsExpanded / toggleSidebar`. Proposal: extend the context with `width: number`, `setWidth: (n) => void`, and an internal `useLocalStorage('pattern-stack:sidebar-width', defaultWidth)` hook. Would unblock dealbrain's Jobs & Events viewer and any future consumer with a dense data UI.
+> **Body:** Consumers need a draggable / resizable sidebar whose width persists across reloads (localStorage). Today `SidebarProvider` only exposes `isExpanded / setIsExpanded / toggleSidebar`. Proposal: extend the context with `width: number`, `setWidth: (n) => void`, and an internal `useLocalStorage('pattern-stack:sidebar-width', defaultWidth)` hook. Would unblock this app's Jobs & Events viewer and any future consumer with a dense data UI.
 
 ### Q4 — Events backend shape (**CRITICAL for A2 — forwarded below**)
 Inspected `src/shared/subsystems/events/domain-events.schema.ts`, `src/shared/subsystems/jobs/*`, and `src/shared/observability/stack-status.service.ts` + `bridge-metrics.reporter.ts`.
@@ -527,7 +527,7 @@ Inspected `src/shared/subsystems/events/domain-events.schema.ts`, `src/shared/su
 **Deliverable for A2 architect:** proceed directly to authoring `GET /api/observability/events` on `stack-status.controller.ts` + `listEvents` on `stack-status.service.ts`; no investigation required.
 
 ### Q6 — ESLint severity (resolved)
-Rule IDs verified from upstream: `design-system/no-hardcoded-colors`, `...-spacing`, `...-radius`, `...-shadows`, `design-system/require-status-classes`, `design-system/require-category-classes`, `design-system/prefer-cn-utility`. All upgraded to `error` in our config (per §7 above). The ban on raw hex is enforced by `design-system/no-hardcoded-colors` — its regex catches Tailwind palette classes (`bg-red-500` etc.); hex literals in `style={{ color: '#...' }}` or CSS-in-JS are additionally forbidden by convention (code-review check, not rule) — dealbrain atoms use class-only styling.
+Rule IDs verified from upstream: `design-system/no-hardcoded-colors`, `...-spacing`, `...-radius`, `...-shadows`, `design-system/require-status-classes`, `design-system/require-category-classes`, `design-system/prefer-cn-utility`. All upgraded to `error` in our config (per §7 above). The ban on raw hex is enforced by `design-system/no-hardcoded-colors` — its regex catches Tailwind palette classes (`bg-red-500` etc.); hex literals in `style={{ color: '#...' }}` or CSS-in-JS are additionally forbidden by convention (code-review check, not rule) — app atoms use class-only styling.
 
 ## 10. Definition of done (A1)
 

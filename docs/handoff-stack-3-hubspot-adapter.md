@@ -3,7 +3,7 @@
 **Date created:** 2026-04-20
 **Target:** a fresh `/orchestrate` session that picks up this epic from cold.
 **Epic:** [`pattern-stack/sales-patterns-ts#1`](https://github.com/pattern-stack/sales-patterns-ts/issues/1)
-**Repo:** `pattern-stack/sales-patterns-ts` (was dealbrain-v2; same code, new remote)
+**Repo:** `pattern-stack/sales-patterns-ts`
 
 ---
 
@@ -35,7 +35,7 @@ This handoff is self-contained. Everything you need to execute is either in this
 - ✅ Salesforce CRM adapter + smoke fixes + SFDC CLI
 - ✅ Gate-1 auth extraction: `OAuth2RefreshStrategy` base class with 4 hooks, `HubSpotAuthStrategy` as second consumer, `src/subsystems/auth/` hoist
 - ✅ HubSpot OAuth end-to-end: install flow works, integration row persists with 13 scopes including `crm.schemas.*.write`
-- ✅ HubSpot Meridian seed: 22 deals / 18 companies / 44 contacts / 4 custom props / ~54 associations in portal `343182496` (`findtempo.co`)
+- ✅ HubSpot Meridian seed: 22 deals / 18 companies / 44 contacts / 4 custom props / ~54 associations in portal `343182496` (`example.com`)
 - ✅ HubSpot REST client has **read + write** methods (list, get, search, create, update, associate, listPipelines, listProperties, createPipeline, createProperty). Adapter will reuse these.
 
 ### Not done (this epic's scope)
@@ -155,13 +155,13 @@ Before starting, verify:
 
 ```bash
 # Docker services up
-docker ps | grep postgres   # expect dealbrain-v2-postgres
+docker ps | grep postgres   # expect sales-patterns-postgres
 
 # Backend env vars loaded
 grep -E "^(HUBSPOT|SALESFORCE|TOKEN_ENCRYPTION)" .env | sed 's/=.*/=<set>/'
 
 # HubSpot integration already installed
-docker exec dealbrain-v2-postgres psql -U dealbrain-v2 -d dealbrain-v2 \
+docker exec sales-patterns-postgres psql -U sales-patterns -d sales-patterns \
   -c "SELECT provider, external_account_id FROM integrations WHERE deleted_at IS NULL;"
 # expect: hubspot-crm | 343182496  (and optionally salesforce-crm too)
 

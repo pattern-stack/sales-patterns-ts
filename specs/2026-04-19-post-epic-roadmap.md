@@ -11,7 +11,7 @@
 
 The CRM Sync Engine epic shipped 2026-04-18 → 2026-04-19. Stack B delivered the sync engine; Stack D delivered OAuth + encrypted credential storage. Upstream codegen-patterns gained PRs #52/#53/#54/#55 covering write templates, EAV paired reads, declarative filters, runtime Zod validation, and slim consumer contract via init scaffolds.
 
-This doc captures the next horizon of work: **absorbing domain-specific code from dealbrain-v2 into reusable codegen-patterns primitives**, so future integrations (HubSpot, Gong, etc.) and future apps start from a richer baseline.
+This doc captures the next horizon of work: **absorbing domain-specific code from sales-patterns into reusable codegen-patterns primitives**, so future integrations (HubSpot, Gong, etc.) and future apps start from a richer baseline.
 
 Six epics are planned. This doc orders them, documents dependencies, and highlights the critical-path bottleneck (App-defined Patterns primitive, per ADR-14 + upstream RFC).
 
@@ -138,7 +138,7 @@ crm_providers:
 - **Transactional method composition:** when multiple patterns each wrap `create`/`syncUpsert`, use an explicit `@beforeWrite` / `@afterWrite` hook API or decorator-based compose. Python's `super()` chain doesn't port cleanly to TS mixin — hooks are the TS-idiomatic replacement.
 - **Tooling from v0:** `codegen pattern list`, `codegen pattern suggest <yaml>`, `codegen pattern validate` ship with the primitive, not in a later phase. Pull forward from RFC's Phase 3.
 
-**Dogfood coverage revision:** Phase 1 should port **two** library patterns (`SyncedPattern` + `EavPattern`), not one. Proves composition in Phase 1. Phase 2 then consumes them via `patterns: [CrmEntity, Eav]` on dealbrain-v2's entities.
+**Dogfood coverage revision:** Phase 1 should port **two** library patterns (`SyncedPattern` + `EavPattern`), not one. Proves composition in Phase 1. Phase 2 then consumes them via `patterns: [CrmEntity, Eav]` on sales-patterns' entities.
 
 **Deliverables:** RFC v2 with the above positions codified + any pushback resolved; primitive interface frozen; migration path locked. Open as a PR on codegen-patterns for review.
 
@@ -166,7 +166,7 @@ crm_providers:
 
 ### Stack J — CrmSync + Eav patterns (co-dogfooded)
 
-**Scope:** use the new primitive to define two app-level patterns and migrate dealbrain-v2 to them.
+**Scope:** use the new primitive to define two app-level patterns and migrate sales-patterns to them.
 
 **CrmSync pattern:**
 - Absorbs: graph registration, port binding, cursor + fingerprint wiring (via connectors subsystem), syncUpsert flow, association post-pass
@@ -177,7 +177,7 @@ crm_providers:
 - Absorbs: `eav: true` + `eav_value_table: true` YAML flags from PR #53/#55 → composable pattern
 - Consumer change: `patterns: [Eav]` replaces `eav: true` flag
 - Less LOC saved (flags already work), but validates composition — `patterns: [CrmSync, Eav]` on opportunity is the test
-- File dealbrain-v2 entities for migration
+- File sales-patterns entities for migration
 
 **Estimate:** ~1.5 weeks (pattern design + consumer migration + regression).
 **Depends on:** Stack I primitive landed, Stack F field mappers landed (CrmSync pattern consumes field mapping declarations).
@@ -234,7 +234,7 @@ Stack H (Patterns RFC) ─► Stack I (Patterns primitive) ─► Stack J (CrmSy
 | 2-2.5 | F + G (parallel) + H (design) | Field mappers, OAuth base, RFC v2 |
 | 3 | H closeout | RFC locked, primitive shape frozen |
 | 4-6 | I | Patterns primitive ships upstream |
-| 7-8 | J | CrmSync + Eav patterns live in dealbrain-v2 |
+| 7-8 | J | CrmSync + Eav patterns live in sales-patterns |
 | 9 | K | Canonical generator + package split |
 
 **Total:** ~8-9 weeks to land everything. Each stack delivers real value in isolation; no big-bang.

@@ -5,7 +5,7 @@
 **Status:** Approved for builder pickup. Decisions §E.1 + §E.3 locked 2026-04-26 PM. §E.2/4/5 remain open but non-blocking.
 
 This doc defines the **minimal set of frontend components** that cover the
-OAuth integration lifecycle for dealbrain-v2: connect, see status, reauth,
+OAuth integration lifecycle for sales-patterns: connect, see status, reauth,
 disconnect. Provider-agnostic by construction — adding a new provider is a
 1-file registry entry, not new components.
 
@@ -313,7 +313,7 @@ Standard mappings to use as starting palette:
 
 **Decision:** components use the existing chalkboard token system. Provider
 brand color appears **only** in the icon itself (the SVG). All chrome
-(card borders, text, status badges) stays in the dealbrain palette.
+(card borders, text, status badges) stays in the app palette.
 
 Why: per-provider accents fight the design system. Vercel and Linear both
 do this — the logo carries the brand, the chrome stays neutral. v1's
@@ -367,7 +367,7 @@ destructive-tinted reauth chip) — flips the icon to `currentColor`.
 ├─────────────────────────────────────────────────────────────────┤
 │  Card "Connection details"                                       │
 │    KV  Account            acme.my.salesforce.com                 │
-│    KV  Connected by       doug@findtempo.co                      │
+│    KV  Connected by       doug@example.com                      │
 │    KV  Connected at       2026-04-20 14:32                       │
 │    KV  Last refreshed     2 minutes ago                          │
 │    KV  Auth method        OAuth 2.0                              │

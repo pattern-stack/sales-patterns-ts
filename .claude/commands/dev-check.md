@@ -1,4 +1,4 @@
-Run a health check across all Dealbrain v2 services and report status.
+Run a health check across all Sales Patterns services and report status.
 
 <!-- NOTE: This command needs updating once Docker compose and service topology are defined for v2. -->
 <!-- The checks below are the target — actual container names, ports, and commands TBD. -->

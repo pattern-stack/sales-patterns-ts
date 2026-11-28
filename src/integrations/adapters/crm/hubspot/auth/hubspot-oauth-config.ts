@@ -25,7 +25,7 @@ export interface HubSpotOAuthConfig {
 export const HUBSPOT_OAUTH_CONFIG = Symbol.for('HUBSPOT_OAUTH_CONFIG');
 
 /**
- * Default scope set registered with the HubSpot app (deal-brain-v2).
+ * Default scope set registered with the HubSpot app (sales-patterns).
  *
  * Matches the authorize URL HubSpot accepted when the app was created on
  * 2026-04-20. If scopes change on the HubSpot side, update this array — the

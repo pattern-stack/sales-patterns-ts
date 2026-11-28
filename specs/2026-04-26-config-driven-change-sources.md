@@ -134,7 +134,7 @@ App-specific concerns — loopback prefilter, field-stability filtering, redacti
 ```typescript
 type ChangeMiddleware<T> = (change: Change<T> | null) => Promise<Change<T> | null>;
 
-// dealbrain-side
+// app-side
 const loopbackPrefilter = (store: ILoopbackFingerprintStore): ChangeMiddleware<unknown> =>
   async (change) => {
     if (change === null) return null;
@@ -158,7 +158,7 @@ new PollChangeSource(
 );
 ```
 
-Middleware order is significant. The framework runs them in declaration order; null-return drops the record. Subsystem ships zero middlewares — every middleware is app code. The subsystem doesn't need to know about loopback, fingerprints, or provider quirks; those are dealbrain's domain.
+Middleware order is significant. The framework runs them in declaration order; null-return drops the record. Subsystem ships zero middlewares — every middleware is app code. The subsystem doesn't need to know about loopback, fingerprints, or provider quirks; those are the app's domain.
 
 ### D5 — Codegen instantiates one source per logical tuple
 
@@ -220,7 +220,7 @@ Per-integration filters compose with watermark — the watermark is always part 
 
 The principle: **subsystem owns the universal mechanism; app owns the data, the integration with external systems, and the cross-cutting concerns specific to its domain.** Same model as Pattern Stack families/behaviors — the subsystem ships the abstract shape, the app composes concrete instances.
 
-This split passes the third-consumer test: a hypothetical Pattern Stack consumer (not dealbrain) building a sync engine for *contracts* would consume the same primitives, write its own adapter callbacks, and ship its own middleware (e.g., redaction for PII). Zero subsystem changes needed.
+This split passes the third-consumer test: a hypothetical Pattern Stack consumer (not this app) building a sync engine for *contracts* would consume the same primitives, write its own adapter callbacks, and ship its own middleware (e.g., redaction for PII). Zero subsystem changes needed.
 
 ---
 
@@ -248,9 +248,9 @@ Upstream PR adds `PollChangeSource<T>` / `CdcChangeSource<T>` / `WebhookChangeSo
 
 Codegen accepts the `sync.providers.<name>.detection` block in entity YAML. Emits the factory module. Existing entity YAMLs are unaffected until they opt in.
 
-### Phase 3 — dealbrain consumes
+### Phase 3 — this app consumes
 
-Dealbrain entity YAMLs (`opportunity.yaml`, `account.yaml`, `contact.yaml`) gain `detection` blocks for both providers. Codegen runs. Hand-authored classes are deleted (~600 LOC across HubSpot + SFDC change sources).
+This app's entity YAMLs (`opportunity.yaml`, `account.yaml`, `contact.yaml`) gain `detection` blocks for both providers. Codegen runs. Hand-authored classes are deleted (~600 LOC across HubSpot + SFDC change sources).
 
 ### Phase 4 — non-CRM domains
 
@@ -287,7 +287,7 @@ Transcript adapter (sibling demo #53), contract sync, etc. consume the same prim
 
 - This spec, merged.
 - Upstream RFC at `pattern-stack/codegen-patterns` proposing the three primitives + ADR-0002 amendment.
-- Reference implementation in dealbrain (consumed once upstream lands).
+- Reference implementation in this app (consumed once upstream lands).
 - Migration of existing HubSpot + SFDC change sources to the consolidated path (deletion PR).
 
 ---

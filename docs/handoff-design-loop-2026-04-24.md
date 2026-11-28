@@ -103,7 +103,7 @@ Wired into `src/shared/observability/dev-status.module.ts` (the module keeps its
 
 ### 4.2 Upstream codegen-patterns PR #219 (tier: audit)
 
-Filed, waiting for review. Merges in order: design + skill docs now, generator implementation whenever the events-codegen work lands next, bridge-dispatcher guard whenever the bridge formalizes. After merge, **dealbrain-local follow-up:** update hand-rolled `src/shared/subsystems/events/generated/bus.ts` to honor `tier: audit` — skip stamping `pool` / `direction` when the YAML declares it. Then migrate the three CRM lifecycle events to `tier: audit`:
+Filed, waiting for review. Merges in order: design + skill docs now, generator implementation whenever the events-codegen work lands next, bridge-dispatcher guard whenever the bridge formalizes. After merge, **app-local follow-up:** update hand-rolled `src/shared/subsystems/events/generated/bus.ts` to honor `tier: audit` — skip stamping `pool` / `direction` when the YAML declares it. Then migrate the three CRM lifecycle events to `tier: audit`:
 - `events/crm_sync_started.yaml`
 - `events/crm_sync_completed.yaml`
 - `events/crm_sync_failed.yaml`
@@ -123,7 +123,7 @@ Keep `events/crm_entity_persisted.yaml` on `tier: domain, direction: change` —
 
 ```bash
 # Refresh branch + services
-cd /Users/dug/Downloads/dealbrain-v2
+cd <repo root>
 git checkout main && git pull
 pts dev                                       # starts pg, redis, backend :9100, frontend :4000, workers
 
@@ -148,11 +148,11 @@ bun scripts/seed-observability.ts --touch
 - Re-propose the frontend MVP. It's merged. The four stacks (A1–A4) are `frontend-mvp` milestone complete.
 - Re-port v1's atomic component library. The foundation is `@pattern-stack/frontend-patterns@0.2.0-alpha.11` (pinned). See `memory/project_frontend_patterns_is_foundation.md`.
 - Re-argue about whether `pool` / `direction` on lifecycle events is a lie. It is. The fix is upstream PR #219 (`tier: audit`). Don't relitigate.
-- Touch the user's other project (referenced as "work") — they explicitly scoped this session to dealbrain-v2 only.
+- Touch the user's other project (referenced as "work") — they explicitly scoped this session to sales-patterns only.
 
 ## 7. Memory index snapshot (as of session end)
 
-See `~/.claude/projects/-Users-dug-Downloads-dealbrain-v2/memory/MEMORY.md`. New entries this session:
+See the project's Claude memory index (`MEMORY.md`). New entries this session:
 - `project_observability_mvp_complete.md`
 - `project_sync_emission_architecture.md`
 - `feedback_design_loop_pattern.md`

@@ -18,7 +18,7 @@ This is insufficient for:
 - Debugging loopback suppression ("did our writeback round-trip cleanly?")
 - Drift detection ("why do these two fields keep flipping back and forth?")
 
-V1 (dealbrain) built audit tables for this: `sync_runs` + `sync_run_items` + `sync_cdc_events`. V1's shape is sound but has one weakness: `sync_run_items.data: jsonb` is freeform — there's no enforced structure for "what changed."
+V1 (the previous app) built audit tables for this: `sync_runs` + `sync_run_items` + `sync_cdc_events`. V1's shape is sound but has one weakness: `sync_run_items.data: jsonb` is freeform — there's no enforced structure for "what changed."
 
 ## Decision
 

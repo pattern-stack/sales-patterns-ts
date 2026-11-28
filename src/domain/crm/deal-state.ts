@@ -1,7 +1,7 @@
 /**
  * DealState — the 6-bucket universal deal-lifecycle taxonomy (ADR-2).
  *
- * Dealbrain's domain vocabulary for classifying where a deal is in the sales
+ * This app's domain vocabulary for classifying where a deal is in the sales
  * cycle. Exists independent of any CRM integration — this is OUR classification,
  * not a translation from SFDC or HubSpot.
  *
@@ -16,7 +16,7 @@
  *             Modelled as `CanonicalDealStage` at the port boundary
  *             (src/integrations/canonical/crm/canonical-deal-stage.ts).
  *
- *   STATE  =  Dealbrain's 6-bucket universal classification.
+ *   STATE  =  This app's 6-bucket universal classification.
  *             OUR vocabulary. Fixed set. Cross-CRM.
  *             Modelled as `DealState` (this file).
  *

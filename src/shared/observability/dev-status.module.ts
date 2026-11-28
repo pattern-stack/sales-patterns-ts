@@ -10,7 +10,7 @@ import { CorrelationsService } from './correlations.service';
 import { HealthController } from './health.controller';
 
 /**
- * DevStatusModule — dealbrain-specific HTTP glue for `GET /dev/status`.
+ * DevStatusModule — app-specific HTTP glue for `GET /dev/status`.
  *
  * Post-#195: the heavy lifting (protocol + backend + BridgeMetricsReporter)
  * now lives upstream in `@pattern-stack/codegen` — see
@@ -21,7 +21,7 @@ import { HealthController } from './health.controller';
  *   - `StackStatusService` — response-shape composer that calls the
  *     upstream `IObservabilityService`.
  *
- * Both are dealbrain-specific:
+ * Both are app-specific:
  *   - The route path + 404-in-prod gating is our convention.
  *   - The "last-5-per-integration" sync-run fan-out response shape is
  *     our existing consumer contract; the upstream core contract is

@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "dealbrain-v2",
+      "name": "sales-patterns",
       "dependencies": {
         "@anatine/zod-openapi": "^2.2.8",
         "@jsforce/jsforce-node": "^3.10.14",

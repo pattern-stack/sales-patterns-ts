@@ -27,7 +27,7 @@ export default tseslint.config(
         "warn",
         { allowConstantExport: true },
       ],
-      // Dealbrain design-system — all at error per parent spec §3 non-negotiable.
+      // App design-system — all at error per parent spec §3 non-negotiable.
       "design-system/no-hardcoded-colors": "error",
       "design-system/no-hardcoded-spacing": "error",
       "design-system/no-hardcoded-radius": "error",

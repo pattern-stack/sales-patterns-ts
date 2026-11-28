@@ -14,7 +14,7 @@ Every external-system integration needs to detect changes upstream and apply the
 - **CDC / streaming** — provider pushes replay-addressable events (SFDC CDC, Stripe events)
 - **Webhooks** — provider POSTs a payload per change (Slack, GitHub, generic REST)
 
-V1 (dealbrain) modeled these as three separate domain ports:
+V1 (the previous app) modeled these as three separate domain ports:
 
 - `IEntityPoller.pollUpdatedRecords(...)` for polling
 - `ISyncCdcEventRepository` for CDC staging + a separate processor

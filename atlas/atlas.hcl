@@ -8,7 +8,7 @@ env "local" {
   src = "file://atlas/baseline-from-db.sql"
 
   // Target DB (the actual local Postgres on port 6432).
-  url = "postgresql://dealbrain-v2:password@localhost:6432/dealbrain-v2?sslmode=disable"
+  url = "postgresql://sales-patterns:password@localhost:6432/sales-patterns?sslmode=disable"
 
   // Ephemeral dev DB Atlas spins up to compute diffs in isolation.
   dev = "docker://postgres/15/dev?search_path=public"
@@ -21,7 +21,7 @@ env "local" {
 env "from_atlas_dir" {
   // Convenience env when running atlas commands from inside atlas/.
   src = "file://baseline-from-db.sql"
-  url = "postgresql://dealbrain-v2:password@localhost:6432/dealbrain-v2?sslmode=disable"
+  url = "postgresql://sales-patterns:password@localhost:6432/sales-patterns?sslmode=disable"
   dev = "docker://postgres/15/dev?search_path=public"
   migration {
     dir = "file://migrations"

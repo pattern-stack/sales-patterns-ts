@@ -219,7 +219,7 @@ All families inherit the standard CRUD set: `findById`, `findByIds`, `list`, `co
 | `knowledge` | `semanticSearch`, `findPendingByOpportunityId`, `updateStatus`, `updateStatusBatch` (pgvector at runtime) |
 | `base` | Standard CRUD only |
 
-**Dealbrain v2 usage:**
+**Sales Patterns usage:**
 - `synced` → `opportunity`, `account`, `contact` (CRM triad per `specs/2026-04-16-crm-sync-engine-overhaul.md`)
 - `metadata` → `field_definition` (definition), `field_value` (value, marked `eav_value_table: true`)
 - `base` → `integration` (OAuth creds, encrypted), `pipeline`, `stage`, `record_type`

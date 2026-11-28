@@ -85,19 +85,19 @@ bun install
 ### 2. Start Postgres
 
 ```bash
-docker run -d --name dealbrain-v2-postgres \
+docker run -d --name sales-patterns-postgres \
   -p 54322:5432 \
   -e POSTGRES_PASSWORD=pass \
-  -e POSTGRES_DB=dealbrain_v2 \
+  -e POSTGRES_DB=sales_patterns \
   postgres:16-alpine
 ```
 
-On later boots: `docker start dealbrain-v2-postgres`.
+On later boots: `docker start sales-patterns-postgres`.
 
 ### 3. Push schema
 
 ```bash
-export DATABASE_URL=postgresql://postgres:pass@localhost:54322/dealbrain_v2
+export DATABASE_URL=postgresql://postgres:pass@localhost:54322/sales_patterns
 bunx drizzle-kit push --force
 ```
 
@@ -108,7 +108,7 @@ Creates 9 tables: `accounts`, `contacts`, `opportunities`, `opportunity_contacts
 Minimum `.env` for boot:
 
 ```env
-DATABASE_URL=postgresql://postgres:pass@localhost:54322/dealbrain_v2
+DATABASE_URL=postgresql://postgres:pass@localhost:54322/sales_patterns
 TOKEN_ENCRYPTION_KEY=<32-byte base64 — generate with: openssl rand -base64 32>
 ```
 
@@ -231,7 +231,7 @@ bun test
 ### End-to-end (TestContainers, env-gated)
 
 ```bash
-CRM_E2E_DATABASE_URL=postgresql://postgres:pass@localhost:54322/dealbrain_e2e \
+CRM_E2E_DATABASE_URL=postgresql://postgres:pass@localhost:54322/sales_patterns_e2e \
 bun test tests/e2e/
 ```
 
@@ -278,4 +278,4 @@ All original epic work landed. Complete summary in [`docs/HANDOFF.md`](docs/HAND
 
 - [`codegen-patterns`](https://github.com/pattern-stack/codegen-patterns) — template source of truth (`@pattern-stack/codegen`). This project tracks it via a sibling checkout.
 - [`agentic-patterns-ts`](https://github.com/pattern-stack/agentic-patterns) — agent framework (planned integration).
-- `dealbrain` (v1) — reference implementation. Patterns have evolved significantly; v2 is the canonical shape.
+- v1 (a previous internal app) — reference implementation. Patterns have evolved significantly; v2 is the canonical shape.

@@ -9,7 +9,7 @@
  *             vocabulary. Many of them. Different per org + pipeline.
  *             `CanonicalDealStage` (this file).
  *
- *   STATE  =  Dealbrain's 6-bucket universal classification.
+ *   STATE  =  This app's 6-bucket universal classification.
  *             `DealState` (in canonical-deal-state.ts).
  *
  *   Each `CanonicalDealStage.dealState` points at one of the 6

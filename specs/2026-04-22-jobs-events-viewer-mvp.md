@@ -33,9 +33,9 @@ The Jobs & Events domain (jobs subsystem, events/bridge, pools, correlations) is
 ## 3. Non-negotiables
 
 - **Toolchain: bun only.** No `npm`, no `pnpm`. `bun.lock` is the committed lockfile. Canonical commands per layer: **frontend** `bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`, `bun run dev`; **backend** `bun test` + `just test`; **root** `pts dev` for both services.
-- **Atomic layering:** `atoms → molecules → organisms → features → pages`. Never skip a layer. Dealbrain-specific atoms live in `frontend/src/atoms/`; generic primitives come from `@pattern-stack/frontend-patterns`.
+- **Atomic layering:** `atoms → molecules → organisms → features → pages`. Never skip a layer. App-specific atoms live in `frontend/src/atoms/`; generic primitives come from `@pattern-stack/frontend-patterns`.
 - **One theme, no parallel tokens.** "Chalky Primary" is a `data-theme` attribute + CSS var overrides on top of the pkg's palette contract.
-- **ESLint design-system plugin enabled.** No raw hex in dealbrain-specific code.
+- **ESLint design-system plugin enabled.** No raw hex in app-specific code.
 - **Page = pkg template + organisms; organisms wrap pkg Table/etc. primitives directly.** `EnhancedDataTemplate` is mounted at the page level ONLY — organisms like `EventsTable` use pkg `Table` / rendering primitives, they do NOT re-mount `EnhancedDataTemplate` themselves (prevents double-template nesting).
 - **Type-safe data only.** Everything flows through generated Zod schemas. No `any`.
 - **Correlation primitive is `rootRunId`** (UUID, indexed first-class column on `job_runs`, upstream convention from codegen-patterns JOB-1). The prototype's `cor_xxx` prefix is **UX-only magic with no backend mapping** and is NOT used. URL params, API params, and DB paths all use the UUID. "Correlation" is kept as the user-facing word; `rootRunId` is the technical id.
@@ -85,7 +85,7 @@ frontend/
 
 ### 4.2 Component ownership
 
-| Layer | From pkg | Dealbrain adds |
+| Layer | From pkg | App adds |
 |---|---|---|
 | Atoms | Button, Card, Dialog, Input, Badge, Select, Sheet, Skeleton, Spinner, Table, Tabs | `StatusDot`, `PoolChip`, `IdTag`, `CorrelationId`, `Duration`, `Timestamp`, `LiveIndicator` |
 | Molecules | AuthForm, SectionHeader, AppLayout, SidebarProvider | `SearchInput` (id-prefix parser), `TimeRangePicker`, `PoolLegend`, `StatCard`, `TraceRow` |
@@ -111,7 +111,7 @@ Prototype tokens (`src/tokens.js` in the design dir) → pkg palette contract:
 
 Implementation: `src/app/theme-chalky-primary.css` sets `:root[data-theme="chalky-primary"] { --primary: ...; ... }`. Toggle via `createReactApp({ theme: "chalky-primary" })`. Fonts (`Inter`, `Newsreader`, `JetBrains Mono`, `Caveat`) declared once at root via `@import`.
 
-**Pool colors stay a dealbrain concern.** Seven pools → a map in `atoms/PoolChip.tsx` referencing pkg category tokens where possible (`events_inbound` → `category-1`, `events_change` → `category-2`, etc.). No raw hex.
+**Pool colors stay an app concern.** Seven pools → a map in `atoms/PoolChip.tsx` referencing pkg category tokens where possible (`events_inbound` → `category-1`, `events_change` → `category-2`, etc.). No raw hex.
 
 ### 4.4 Data flow
 

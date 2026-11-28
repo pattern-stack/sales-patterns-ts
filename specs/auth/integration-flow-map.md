@@ -13,8 +13,8 @@
 that precedes a build spec for the centralized `IntegrationTokenService`.
 
 **Inputs:**
-- Issue [#46](https://github.com/pattern-stack/sales-patterns-ts/issues/46) — auth architecture target (six-bug post-mortem from Tempo-Systems/dealbrain#1504)
-- v1 source at `/Users/dug/Projects/dealbrain/apps/backend/src/{infrastructure,domain}/integrations/`
+- Issue [#46](https://github.com/pattern-stack/sales-patterns-ts/issues/46) — auth architecture target (six-bug post-mortem from a v1 PR)
+- v1 source: the previous app's `apps/backend/src/{infrastructure,domain}/integrations/`
 - v1 recent merges: #1504 (auth incident), #1461/#1460/#1459 (Fathom/transcripts operational hardening)
 - v2 current state under `src/subsystems/auth/` + `src/modules/integrations/` + per-adapter strategies in `src/integrations/adapters/crm/{salesforce,hubspot}/auth/`
 
@@ -452,7 +452,7 @@ step 4 ship cleanly.
   becomes the proving ground for a third (non-CRM) provider entering the
   registry. Don't block on this; transcripts ship on stub auth and adopt
   the new service in a follow-up PR.
-- **v1 PRs to mine for shipped fixes:** Tempo-Systems/dealbrain#1504
+- **v1 PRs to mine for shipped fixes:** the v1 auth-incident PR
   (Bug 1–6 implementation reference), #1459 (Fathom rate-limit + headers
   parsing patterns), #1460 (per-page cursor durability — feeds the
   scheduler design), #1461 (batched DB work — feeds the refresh-storm

@@ -1,4 +1,4 @@
-# Dealbrain v2 SDLC Configuration
+# Sales Patterns SDLC Configuration
 
 language: typescript
 task_management: github
@@ -32,4 +32,3 @@ build_direction:
 references:
   codegen: /Users/dug/Projects/sandbox/codegen-patterns
   agents: /Users/dug/Projects/sandbox/agentic-patterns-ts
-  v1: /Users/dug/Projects/dealbrain

@@ -8,7 +8,7 @@
 
 ## Overview
 
-The knowledge pipeline is dealbrain's product differentiator. It transforms raw interaction signals (meetings, emails, documents) into structured intelligence (facts, entities, deal health assessments, field update proposals).
+The knowledge pipeline is this app's product differentiator. It transforms raw interaction signals (meetings, emails, documents) into structured intelligence (facts, entities, deal health assessments, field update proposals).
 
 Every knowledge entity relates back to the four pillars:
 
