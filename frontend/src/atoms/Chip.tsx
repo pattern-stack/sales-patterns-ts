@@ -8,6 +8,15 @@ export interface ChipProps {
   /** Any valid CSS color — text + border ink */
   inkColor: string;
   size?: "sm" | "md" | "lg";
+  /**
+   * Visual variant.
+   * - `filled` (default): solid `bgColor` background with `inkColor` text.
+   * - `ghost`: transparent background with a 1px `currentColor` border + muted ink.
+   *   Used for inactive filter-row chips so the active state reads clearly.
+   *   Consumers (e.g. PoolChip) keep the `filled` default — DESIGN-5/6 opt
+   *   filter rows into `variant="ghost"` for the inactive state.
+   */
+  variant?: "filled" | "ghost";
   /** 45-deg repeating stripe overlay for reserved/degraded states */
   hatched?: boolean;
   active?: boolean;
@@ -31,6 +40,7 @@ export function Chip({
   bgColor,
   inkColor,
   size = "md",
+  variant = "filled",
   hatched = false,
   active = false,
   onClick,
@@ -39,19 +49,24 @@ export function Chip({
   role,
 }: ChipProps) {
   const sz = SIZE_STYLES[size];
+  const isGhost = variant === "ghost";
 
   const restingRing = `inset 0 0 0 1px color-mix(in srgb, ${inkColor} 22%, transparent)`;
+  const ghostRing = `inset 0 0 0 1px currentColor`;
   const activeShadow = active
     ? `inset 0 0 0 1.5px ${inkColor}, var(--chalk-inset)`
-    : `${restingRing}, var(--chalk-inset)`;
+    : isGhost
+      ? ghostRing
+      : `${restingRing}, var(--chalk-inset)`;
 
-  const backgroundImage = hatched
-    ? `repeating-linear-gradient(
+  const backgroundImage =
+    hatched && !isGhost
+      ? `repeating-linear-gradient(
         45deg,
         transparent 0 3px,
         color-mix(in srgb, ${inkColor} 25%, transparent) 3px 4px
       )`
-    : undefined;
+      : undefined;
 
   return (
     <span
@@ -71,6 +86,7 @@ export function Chip({
       }
       className={cn(
         "inline-flex items-center gap-1 font-medium select-none whitespace-nowrap overflow-hidden",
+        isGhost && "bg-transparent text-muted-foreground",
         className,
       )}
       style={{
@@ -80,8 +96,8 @@ export function Chip({
         paddingLeft: sz.paddingX,
         paddingRight: sz.paddingX,
         borderRadius: "var(--radius-pill)",
-        backgroundColor: bgColor,
-        color: inkColor,
+        backgroundColor: isGhost ? "transparent" : bgColor,
+        color: isGhost ? "hsl(var(--muted-foreground))" : inkColor,
         boxShadow: activeShadow,
         backgroundImage,
         cursor: onClick ? "pointer" : "default",

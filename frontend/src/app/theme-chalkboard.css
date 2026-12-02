@@ -70,7 +70,8 @@
   --row-height:      32px;
   --row-height-cozy: 36px;
   --row-pad-x:       20px;
-  --row-pad-y:       10px;
+  /* DESIGN-8: keep density scale aligned with chalky-primary. */
+  --row-pad-y:       0.375rem;
 
   /* ── Spacing scale ────────────────────────────────── */
   --space-1: 4px;
